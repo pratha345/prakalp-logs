@@ -61,7 +61,6 @@ const AggregateTaskView = ({ project, dates, toggleShowTimeComplete, seconds2day
     const assignRole = decrypToken.Type;
     const projectName = project.projectName;
     const startDate = dates[0]?.ymdDate;
-    const userRole = decrypToken.Type;
 
     // Fetch project time details when project or dates change
     if (project.projectId && dates.length > 0) {
