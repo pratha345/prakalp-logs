@@ -13,7 +13,7 @@ router.post('/updateProjectSorting',projectController.updateProjectSorting);
 router.get('/projectOverview',projectController.projectOverview);
 router.get('/totalHrs',projectController.totalHrs);
 //router.get('/YTSWIPhrs',projectController.YTSWIPhrs);
-router.get('/CMP',projectController.CMP);
+// router.get('/CMP',projectController.CMP);
 
 
 module.exports = router;

@@ -233,6 +233,11 @@ const handleCloseSettingsDialog = () => {
         (acc, projectDetail) => acc + (projectDetail.CMPplanned || 0),
         0
       );
+      const totalCMPActualSum = Object.values(response.data.projects).reduce(
+        (acc, projectDetail) => acc + (projectDetail.CMPactual || 0),
+        0
+      );
+      
   
       setProjectDetails(response.data.projects);
       setTotalTaskCount(response.data.totalTaskCount);
@@ -246,6 +251,7 @@ const handleCloseSettingsDialog = () => {
       setTotalCMPNosSum(totalCMPNosSum);
       setTotalCMPPlannedSum(totalCMPPlannedSum);
       setTotalCMPActualSum(totalCMPActualSum);
+
     } catch (err) {
       console.error("Error fetching project details:", err);
     }
