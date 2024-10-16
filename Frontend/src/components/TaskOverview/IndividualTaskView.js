@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import TaskInfoDialog from './TaskInfoPopup';
 import { faEye, faEyeSlash, faCopyright, faPencilAlt, faCircleInfo, faTrashAlt, faL } from '@fortawesome/free-solid-svg-icons';
@@ -7,7 +7,6 @@ import EditTaskPopup from './EditTaskPopup';
 import DeleteTaskPopup from './DeleteTaskPopup';
 import TaskCompletePopup from './TaskCompletePopup';
 import AssignTaskDialog from '../Navbar/Dropdown/Assign Task/AssignTask';
-import { Buffer } from 'buffer';
 import { format } from 'date-fns';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 
@@ -63,7 +62,7 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
 
   const userData = getUserDataFromToken();
 
-  const fetchTaskDetails = async () => {
+  const fetchTaskDetails = useCallback(async () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/taskInfoDialog`, {
@@ -74,13 +73,13 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
     } catch (error) {
       console.error('Failed to fetch task details:', error);
     }
-  };
+  }, [task.taskId]);
 
   useEffect(() => {
     fetchTaskDetails();
-  }, [project, task]);
+  }, [project, task, fetchTaskDetails]);
 
-  const fetchTaskTimings = async () => {
+  const fetchTaskTimings = useCallback(async () => {
     try {
       const formattedDates = dates.map(item => format(new Date(item.date), 'yyyy-MM-dd'));
       const responses = await Promise.all(formattedDates.map(formattedDate => (
@@ -97,11 +96,11 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
     } catch (error) {
       console.error('Failed to fetch task timings:', error);
     }
-  };
+  }, [project.projectName, dates, userData.Type, userData.id]);
 
   useEffect(() => {
     fetchTaskTimings();
-  }, [project, dates]);
+  }, [project, dates, fetchTaskTimings]);
 
   const handleTaskInfoDialogOpen = () => {
     setTaskInfoDialogOpen(true);
@@ -190,7 +189,7 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
             <FontAwesomeIcon icon={faPencilAlt} title='Edit Task' style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} onClick={handleOpenEditTaskDialog} />
             {task.taskStatus === "1" && (<FontAwesomeIcon icon={faCopyright} color='#1cc88a' title='Marked as Complete' style={{ marginLeft: '0.4rem', verticalAlign: 'middle' }} />)}
             <FontAwesomeIcon icon={faCircleInfo} title='Task Info' style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} onClick={handleTaskInfoDialogOpen} />
-            {project.exactLastTask == task.taskId && (<FontAwesomeIcon icon={faL} title='Last Task' style={{ color: '#36b9cc', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} />)}
+            {project.exactLastTask === task.taskId && (<FontAwesomeIcon icon={faL} title='Last Task' style={{ color: '#36b9cc', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} />)}
             <FontAwesomeIcon title='Show/Hide Time' icon={localShowTimeDetails ? faEyeSlash : faEye} onClick={handleToggleShowTimeComplete} style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem' }} />
           </div>
 
