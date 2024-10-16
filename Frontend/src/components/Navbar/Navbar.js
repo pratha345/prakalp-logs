@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link, } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useLocation, Link, } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGear, faSquarePlus, faUser, faUsers, faBars, faCircleUser, faDiagramProject, faRightFromBracket, faHouse } from '@fortawesome/free-solid-svg-icons';
 import './Navbar.css';
@@ -12,25 +12,18 @@ import LogoutPopup from '../../components/Navbar/Dropdown/Logout/LogoutPopup'
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 import { useDispatch } from 'react-redux';
 import { openAddProjectModal } from '../../services/redux/AddEmployeeSlice';
-import { useSelector } from 'react-redux';
 
 function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved }) {
 
 
-  const [activeButton, setActiveButton] = useState(null);
-  const [showSettingsDropdown, setShowSettingsDropdown] = useState(false);
   const [showMenuDropdown, setShowMenuDropdown] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [addProjectDialogOpen, setAddProjectDialogOpen] = useState(false);
   const [assignTaskDialogOpen, setAssignTaskDialogOpen] = useState(false);
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [addTaskDialogOpen, setAddTaskDialogOpen] = useState(false);
   const [addEmployeeDialogOpen, setAddEmployeeDialogOpen] = useState(false);
-  const [isPopupVisible, setPopupVisible] = useState(false);
   const [logoutPopupOpen, setLogoutPopupOpen] = useState(false);
 
-  const addEmployeeModal = useSelector((state) => state.addEmployee.addEmployeeModal);
-  
   const dispatch = useDispatch();
 
   const handleOpenAddEmployeeModal = () => {
@@ -38,15 +31,7 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
     dispatch(openAddProjectModal());
 
   }
-  const navigate = useNavigate();
   const location = useLocation();
-
-  const pages = [
-    { PageName: 'Project' },
-    { PageName: 'Epmloyee' },
-    { PageName: 'Task' },
-    // Add more pages as needed
-  ];
 
   const handleOpenAddProjectDialog = () => {
     setShowMenuDropdown(!showMenuDropdown);
@@ -56,10 +41,6 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
     setAddProjectDialogOpen(false);
   };
 
-  const handleOpenAddEmployeeDialog = () => {
-    setShowMenuDropdown(!showMenuDropdown);
-    setAddEmployeeDialogOpen(true);
-  };
   const handleCloseAddEmployeeDialog = () => {
     setAddEmployeeDialogOpen();
   };
@@ -86,12 +67,10 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
 
   const handleMenuButtonClick = () => {
     setShowMenuDropdown(!showMenuDropdown);
-    setShowSettingsDropdown(false);
     setShowProfileDropdown(false);
   };
   const handleProfileButtonClick = () => {
     setShowProfileDropdown(!showProfileDropdown);
-    setShowSettingsDropdown(false);
     setShowMenuDropdown(false);
   };
 
@@ -103,14 +82,13 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
   const handleCloselogoutPopup = () => {
     setLogoutPopupOpen(false);
   };
-  const background = isPopupVisible ? 'blurred-background' : '';
 
   const fetchTaskDetails = () => {
     // This function does nothing but prevents errors when passed as a prop
   };
 
   return (
-    <div className={`App ${background}`}>
+    <div className={`App`}>
       <div className='navbar_bg'>
         <div className='title'>
           <Link style={{ fontSize: '24px', color: '#f8f9fc', textDecoration: 'none' }}>
@@ -133,9 +111,21 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
                 </Link>
               </li>
               <li className="next-nav-item dropdown no-arrow mx-1 p-0">
-                <a onClick={onNextDayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>
-                  - {dates[dates.length - 1].dateString ? dates[dates.length - 1].dateString : ''} &gt;
-                </a>
+                <li className="next-nav-item dropdown no-arrow mx-1 p-0">
+                  <Link
+                    onClick={onNextDayClick}
+                    className="nav-link text-white th1 p-0"
+                    style={{
+                      paddingRight: '10px',
+                      cursor: 'pointer',
+                      fontFamily: 'Nunito',
+                      textDecoration: 'none'
+                    }}
+                    aria-label="Go to the next day"
+                  >
+                    - {dates[dates.length - 1].dateString ? dates[dates.length - 1].dateString : ''} &gt;
+                  </Link>
+                </li>
               </li>
             </ul>
           )}
@@ -171,7 +161,7 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
           )}
           {userdata.accessdetails && (
             <div className='dropdown'>
-              <button className={activeButton === 'menu' ? 'home_bg active' : 'home_bg'} onClick={() => { handleMenuButtonClick('menu'); }}>
+              <button className='home_bg' onClick={() => { handleMenuButtonClick('menu'); }}>
                 <FontAwesomeIcon icon={faBars} style={{ fontSize: '1.6rem' }} color='white' />
               </button>
               {showMenuDropdown && (
@@ -270,15 +260,15 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
               )}
 
               <AddEmployee openDialog={addEmployeeDialogOpen} handleClose={handleCloseAddEmployeeDialog} />
-              <SettingsDialog open={settingsDialogOpen} onClose={onSettingsClose} onApply={onSettingsApply}  onSaveFetchProjects={onSaveFetchProjects} />
-              <AssignTaskDialog open={assignTaskDialogOpen} onClose={handleCloseAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} fetchTaskDetails={fetchTaskDetails}/>
+              <SettingsDialog open={settingsDialogOpen} onClose={onSettingsClose} onApply={onSettingsApply} onSaveFetchProjects={onSaveFetchProjects} />
+              <AssignTaskDialog open={assignTaskDialogOpen} onClose={handleCloseAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} fetchTaskDetails={fetchTaskDetails} />
               <AddNewProject open={addProjectDialogOpen} onClose={handleCloseAddProjectDialog} onSaveFetchProjects={onSaveFetchProjects} />
-              <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved}/>
+              <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
             </div>
           )}
 
           <div className='dropdown'>
-            <button className={activeButton === 'profile' ? 'home_bg active' : 'home_bg'} onClick={() => { handleProfileButtonClick('profile'); }}>
+            <button className='home_bg' onClick={() => { handleProfileButtonClick('profile'); }}>
               <FontAwesomeIcon icon={faCircleUser} size='2x' color='white' />
               {showProfileDropdown && (
                 <div className={`dropdown-profile-content  ${showProfileDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
