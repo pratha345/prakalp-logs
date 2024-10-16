@@ -477,12 +477,12 @@ const handleCloseSettingsDialog = () => {
                     const taskCount = projectDetail.task_count || 0;
                     const planned = projectDetail.planned || 0;
                     const actual = projectDetail.actual || 0;
-                    const YTSnos = projectDetail.YTSnos || 0;
+                    const YTSnos = projectDetail.YTSnos || '-';
                     const YTSplanned = projectDetail.YTSplanned || 0;
-                    const WIPnos = projectDetail.WIPnos || 0;
+                    const WIPnos = projectDetail.WIPnos || '-';
                     const WIPplanned = projectDetail.WIPplanned || 0;
                     const WIPactual = projectDetail.WIPactual || 0;
-                    const CMPnos = projectDetail.CMPnos || 0;
+                    const CMPnos = projectDetail.CMPnos || '-';
                     const CMPplanned  = projectDetail.CMPplanned || 0;
                     const CMPactual  = projectDetail.CMPactual || 0;
 
