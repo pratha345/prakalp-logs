@@ -60,7 +60,7 @@ function AggregateTableCellsView({ employee, isComplete, dates, onProjectsCountU
             .catch(error => {
                 console.error('There was an error fetching the data!', error);
             });
-    }, [employee.id, onProjectsCountUpdate]);
+    }, [dates]);
 
 
     useEffect(() => {
@@ -91,111 +91,111 @@ function AggregateTableCellsView({ employee, isComplete, dates, onProjectsCountU
         // Call the fetch function
         fetchTasksData();
 
-    }, [empId, isComplete]); // Dependency array, triggers on empId or isComplete changes
+    }, [dates]); // Dependency array, triggers on empId or isComplete changes
 
 
+    // Function to fetch time details data
+    const fetchTimeDetails = async () => {
+        try {
+            const filterState = JSON.parse(localStorage.getItem(
+                userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
+            ));
+
+            // Check if filterState exists and has 'ev' property
+            const status = filterState?.ev;
+
+            if (!Array.isArray(status)) {
+                console.error('Invalid status format. Expected an array.');
+                return;
+            }
+
+            // Make the API call with the empId, isComplete, and status array
+            const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/emptaskDtlsAggTimes`, {
+                empid: empId,
+                iscomplete: isComplete,
+                status
+            });
+
+            // Extract required and taken from response
+            const { required, taken } = response.data;
+
+
+            // Update projectTimeDetails with the response data
+            setProjectTimeDetails(prevDetails => ({
+                ...prevDetails,
+                required,
+                taken
+            }));
+        } catch (error) {
+            console.error('There was an error fetching the time details!', error);
+        }
+    };
 
     useEffect(() => {
-        // Function to fetch time details data
-        const fetchTimeDetails = async () => {
-            try {
-                const filterState = JSON.parse(localStorage.getItem(
-                    userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
-                ));
-
-                // Check if filterState exists and has 'ev' property
-                const status = filterState?.ev;
-
-                if (!Array.isArray(status)) {
-                    console.error('Invalid status format. Expected an array.');
-                    return;
-                }
-
-                // Make the API call with the empId, isComplete, and status array
-                const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/emptaskDtlsAggTimes`, {
-                    empid: empId,
-                    iscomplete: isComplete,
-                    status
-                });
-
-                // Extract required and taken from response
-                const { required, taken } = response.data;
-
-                // Update projectTimeDetails with the response data
-                setProjectTimeDetails(prevDetails => ({
-                    ...prevDetails,
-                    required,
-                    taken
-                }));
-            } catch (error) {
-                console.error('There was an error fetching the time details!', error);
-            }
-        };
-
         fetchTimeDetails();
-    }, [empId, isComplete]);
+    }, [dates]);
 
-    useEffect(() => {
-        const fetchAggTaskTimes = async () => {
-            try {
-                const filterState = JSON.parse(localStorage.getItem(
-                    userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
-                ));
-    
-                // Check if filterState exists and has 'ev' property
-                const status = filterState?.ev;
-    
-                if (!Array.isArray(status)) {
-                    console.error('Invalid status format. Expected an array.');
-                    return;
-                }
-    
-                // Convert dates to the required format (YYYY-MM-DD)
-                const startDate = new Date(dates[0].date).toISOString().slice(0, 10);
-                const endDate = new Date(dates[dates.length - 1].date).toISOString().slice(0, 10);
-    
-                // Make the API call to empAggtasktimes, passing the status array in params
-                const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empAggtasktimes`, {
-                    params: {
-                        startDate: startDate,
-                        endDate: endDate,
-                        assignedToEmp: empId,
-                        status: status // Pass status array here
-                    }
-                });
-    
-                // Process the response data
-                const data = response.data.reduce((acc, { taskDate, planned, actual }) => {
-                    const dateObject = new Date(taskDate);
-                    const formattedDateStr = dateObject.toLocaleDateString();
-                    const [day, month, year] = formattedDateStr.split("/").map(Number);
-                    const convertedDateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    
-                    acc.planned[convertedDateStr] = planned;
-                    acc.actual[convertedDateStr] = actual;
-                    return acc;
-                }, { planned: {}, actual: {} });
-    
-                // Update projectTimeDetails with the new data
-                setProjectTimeDetails(prevDetails => ({ ...prevDetails, ...data }));
-            } catch (error) {
-                console.error('Error fetching data for dates:', error);
+    const fetchAggTaskTimes = async () => {
+        try {
+            const filterState = JSON.parse(localStorage.getItem(
+                userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
+            ));
+
+            // Check if filterState exists and has 'ev' property
+            const status = filterState?.ev;
+
+            if (!Array.isArray(status)) {
+                console.error('Invalid status format. Expected an array.');
+                return;
             }
-        };
-    
+
+            // Convert dates to the required format (YYYY-MM-DD)
+            const startDate = new Date(dates[0].date).toISOString().slice(0, 10);
+            const endDate = new Date(dates[dates.length - 1].date).toISOString().slice(0, 10);
+
+            // Make the API call to empAggtasktimes, passing the status array in params
+            const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empAggtasktimes`, {
+                params: {
+                    startDate: startDate,
+                    endDate: endDate,
+                    assignedToEmp: empId,
+                    status: status // Pass status array here
+                }
+            });
+
+            // Process the response data
+            const data = response.data.reduce((acc, { taskDate, planned, actual }) => {
+                const dateObject = new Date(taskDate);
+                const formattedDateStr = dateObject.toLocaleDateString();
+                const [day, month, year] = formattedDateStr.split("/").map(Number);
+                const convertedDateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                acc.planned[convertedDateStr] = planned;
+                acc.actual[convertedDateStr] = actual;
+                console.log("emptaskDtlsAggTimes response : ", acc);
+                return acc;
+            }, { planned: {}, actual: {} });
+
+            // Update projectTimeDetails with the new data
+            setProjectTimeDetails(prevDetails => ({ ...prevDetails, ...data }));
+        } catch (error) {
+            console.error('Error fetching data for dates:', error);
+        }
+    };
+    useEffect(() => {
         fetchAggTaskTimes();
-    }, [empId, dates]);
-    
+    }, [dates]);
+
 
     return (
         <>
             {projectsCount > 0 && (
                 <>
                     <td style={{ fontSize: '13.5px', padding: '0.2rem', }}>
-                       <div className="card text-light font-weight-bold " style={{backgroundColor: '#6c3483'}} >
-                        <div>Total Projects Assigned: {projectsCount}</div>
-                        <div>Completed Tasks: {completedTasks}</div>
-                        <div>Average Completed Tasks: {averageCompletedTasks.toFixed(0)} %</div>
+                        <div className="card text-light font-weight-bold " style={{ backgroundColor: '#6c3483' }} >
+                            <div>Total Projects Assigned: {projectsCount}</div>
+                            <div>Completed Tasks: {completedTasks}</div>
+                            <div>Average Completed Tasks: {averageCompletedTasks.toFixed(0)} %</div>
                         </div>
                     </td>
                     <td style={{ display: 'flex', padding: '0', borderStyle: 'none' }}>
