@@ -226,7 +226,7 @@ return (
                   <div className="p-5">
                     <div className="text-center">
                       <h1 className="h4 text-gray-900 mb-4">
-                        {urlEmail ? `Hello ${urlEmail}!` : 'Hello World!'}
+                        {urlEmail ? `Hello ${urlEmail}!` : 'Welcome Back!'}
                       </h1>
                     </div>
                     <form className="user">
@@ -258,7 +258,7 @@ return (
                               id="showeye"
                               style={{
                                 borderRadius: "0rem 10rem 10rem 0rem",
-                                height: "3.1rem",
+                                height: "3.15rem",
                                 width: "43px",
                                 cursor: "pointer"
                               }}
@@ -301,7 +301,7 @@ return (
                       <div>
                         <button
                           id="loginbtn"
-                          style={{ width: '100%' }}
+                          style={{ width: '100%', borderRadius: "10rem" }}
                           className="btn btn-primary btn-user"
                           onClick={handleLogin}
                           type="button" // Use type="button" to prevent form submission
@@ -309,7 +309,7 @@ return (
                           <strong>Login</strong>
                         </button>
                       </div>
-                      <hr />
+                      {/*<hr />
                       <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}
                       >
 
@@ -318,16 +318,16 @@ return (
                           onFailure={handleGoogleLoginFailure}
                           className="google-login-button"
                         >
-                          {/* <img
+                           <img
                             src={googleIcon}
                             alt="Google Icon"
                             style={{ width: "1.5rem", marginRight: "1rem" }}
                             className="googleIcon"
                           />
                           <i className="fab fa-google fa-fw"></i>{" "}
-                          <strong>Login with Protovec Account.</strong> */}
+                          <strong>Login with Protovec Account.</strong> 
                         </GoogleLogin>
-                      </GoogleOAuthProvider>
+                      </GoogleOAuthProvider>*/}
                     </form>
                     {message && <p style={{ color: 'red' }}>{message}</p>}
                     <hr />
