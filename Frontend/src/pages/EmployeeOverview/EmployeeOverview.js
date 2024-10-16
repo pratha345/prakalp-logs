@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AggregateTableCellsView from '../../components/EmployeeOverview/AggregateTableCellsView';
 import IndividualTableCellsView from '../../components/EmployeeOverview/IndividualTableCellsView';
 import axios from 'axios';
-import { faEye, faEyeSlash, faTrashAlt, faPencilAlt, faPlus, faMinus, faCircleInfo, faD } from '@fortawesome/free-solid-svg-icons';
+import { faEye, faEyeSlash, faTrashAlt, faPencilAlt, faPlus, faMinus, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 
 import '../../pages/TaskOverview/TaskOverview.css';
 import LogsPopup from '../../components/EmployeeOverview/LogsPopup';
@@ -33,10 +33,7 @@ function EmployeeOverview() {
 
   const [showExpand, setShowExpand] = useState({});
   const [projects, setProjects] = useState([]);
-  const [showTimeDetails, setShowTimeDetails] = useState(true);
-  const [projectTimeDetails, setProjectTimeDetails] = useState({});
   const [editEmployeeOpen, setEditEmployeeOpen] = useState(false);
-  const [menuicons, setMenuicons] = useState(false);
   const [logsPopupOpen, setLogsPopupOpen] = useState(false);
   const [deleteEmployeeOpen, setDeleteEmployeeOpen] = useState(false);
   const [enableEmployeeOpen, setEnableEmployeeOpen] = useState(false);
@@ -162,40 +159,29 @@ function EmployeeOverview() {
   const [selectedEmployee, setSelectedEmployee] = useState("");
   const [employees, setEmployees] = useState([]);
 
+  const fetchEmployees = async () => {
+    try {
+      const apiUrl = settingsValue === "yes"
+        ? `${process.env.REACT_APP_API_BASE_URL}/allEmployeeOverview`
+        : `${process.env.REACT_APP_API_BASE_URL}/empDropdown`;
+
+      const response = await axios.post(apiUrl, {
+        token: localStorage.getItem("token"),
+      });
+
+      if (Array.isArray(response.data)) {
+        setEmployees(response.data);
+      } else {
+        console.error("Error: Expected an array but got", response.data);
+      }
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+    }
+  };
 
   useEffect(() => {
-    const fetchEmployees = async () => {
-      try {
-        const apiUrl = settingsValue === "yes"
-          ? `${process.env.REACT_APP_API_BASE_URL}/allEmployeeOverview`
-          : `${process.env.REACT_APP_API_BASE_URL}/empDropdown`;
-
-        const response = await axios.post(apiUrl, {
-          token: localStorage.getItem("token"),
-        });
-
-        if (Array.isArray(response.data)) {
-          setEmployees(response.data);
-        } else {
-          console.error("Error: Expected an array but got", response.data);
-        }
-      } catch (error) {
-        console.error("Error fetching employees:", error);
-      }
-    };
-
     fetchEmployees();
   }, [settingsValue, showComplete]);
-
-
-
-  useEffect(() => {
-    const initialProjectTimeDetails = {};
-    projects.forEach((project) => {
-      initialProjectTimeDetails[project.projectId] = showTimeDetails;
-    });
-    setProjectTimeDetails(initialProjectTimeDetails);
-  }, [projects, showTimeDetails]);
 
 
   const fetchProjects = async () => {
@@ -279,6 +265,14 @@ function EmployeeOverview() {
     setDeleteEmployeeOpen(false);
   };
 
+  const handleTaskSaved = () => {
+    // This function does nothing but prevents errors when passed as a prop
+  };
+
+  const handlefetchProjects = () => {
+    fetchProjects();
+  };
+
   const handleEmployeeEnable = () => {
     // Fetch updated employees list after enabling the employee
     axios
@@ -332,6 +326,7 @@ function EmployeeOverview() {
 
   const handleCloseEditEmployeeDialog = () => {
     setEditEmployeeOpen(false);
+    fetchEmployees();
   };
 
   return (
@@ -342,8 +337,9 @@ function EmployeeOverview() {
           onPreviousDayClick={handlePreviousDayClick}
           onNextDayClick={handleNextDayClick}
           dates={dates}
+          onTaskSaved={handleTaskSaved}
+          onSaveFetchProjects={handlefetchProjects}
           settingsDialogOpen={settingsDialogOpen} // Pass open state to Navbar
-          onSettingsApply={handleSettingsApply} // Pass apply handler to Navbar
           onSettingsClose={handleCloseSettingsDialog} // Pass close handler to Navbar
           onOpenSettingsDialog={handleOpenSettingsDialog} // Pass open handler to Navbar
         />
@@ -493,4 +489,3 @@ function EmployeeOverview() {
 }
 
 export default EmployeeOverview;
- 
