@@ -337,6 +337,7 @@ const handleCloseSettingsDialog = () => {
           settingsDialogOpen={settingsDialogOpen} 
           onSettingsClose={handleCloseSettingsDialog} 
           onOpenSettingsDialog={handleOpenSettingsDialog}
+          onSaveFetchProjects={fetchProjects}
         />
       )}
       <div className="container-fluid p-0" style={{ marginTop: "2.5rem" }}>
