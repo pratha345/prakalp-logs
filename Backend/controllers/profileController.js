@@ -404,7 +404,6 @@ exports.addemployee = async (req, res ) => {
       console.error('Error inserting employee:', err);
       return res.status(500).json({ message: 'Internal server error' });
     }
-    console.log('New employee inserted');
 
     // Fetch the ID of the latest created employee
     const fetchLatestId = 'SELECT id FROM Logincrd ORDER BY id DESC LIMIT 1';
@@ -439,7 +438,6 @@ exports.addemployee = async (req, res ) => {
 
       Promise.all(insertPromises)
         .then(() => {
-          console.log('Employee access inserted');
           res.status(200).json({ message: 'Employee and access inserted successfully' });
         })
 
