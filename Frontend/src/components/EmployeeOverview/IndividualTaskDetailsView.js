@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import TaskInfoDialog from '../TaskOverview/TaskInfoPopup';
 import EditTaskTeamLeadVersion from './EditTaskTeamLeadVersion';
@@ -27,7 +27,7 @@ function GradientCircularProgress() {
     );
 }
 
-function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths }) {
+function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths }) {
     const [deleteTaskDialogOpen, setDeleteTaskDialogOpen] = useState(false);
     const [editTaskDialogOpen, setEditTaskDialogOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState(null);
@@ -80,24 +80,25 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
         setTaskCompleteOpen(false);
     };
 
-    const fetchTaskDetails = async (assignBy, projectName) => {
-        if (cache.taskDetails) {
-            setTaskDetails(cache.taskDetails);
-            setLoading(false);
-            return;
-        }
-
+    const fetchTaskDetails = useCallback(async () => {
         try {
-            const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empOverviewTaskDtlsIndIndView`, {
-                params: { assignBy, projectName }
-            });
-            cache.taskDetails = response.data;
-            setTaskDetails(response.data);
-            setLoading(false);
+          const token = localStorage.getItem('token');
+          const taskIdAsNumber = parseInt(taskInfo.taskId);
+          
+          const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/taskInfoDialog`, {
+            token,
+            taskId: taskIdAsNumber,
+          });
+          setTaskDetails(response.data);
+          
         } catch (error) {
-            console.error('Error fetching task details:', error);
+          console.error('Failed to fetch task details:', error);
         }
-    };
+      }, [taskInfo.taskId]);      
+    
+      useEffect(() => {
+        fetchTaskDetails();
+      }, [project, taskInfo, fetchTaskDetails]);
 
     const fetchTaskTimings = async (assignBy, projectName, taskDate) => {
         try {
@@ -241,7 +242,7 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
                                             <FontAwesomeIcon icon={faPencilAlt} title="Edit Task" style={{ cursor: 'pointer', color: '#4e73df', paddingLeft: '0.5rem' }} onClick={() => handleOpenEditTaskDialog(task)} />
                                             {task.Status === "1" && <FontAwesomeIcon icon={faCopyright} color="#1cc88a" title="Marked as Complete" style={{ paddingLeft: '0.5rem' }} />}
                                             <FontAwesomeIcon icon={faCircleInfo} title="Task Info" style={{ cursor: 'pointer', color: '#4e73df', paddingLeft: '0.5rem' }} onClick={() => handleTaskInfoDialogOpen(task)} />
-                                            {project.exactLastTask == task.taskId && <FontAwesomeIcon icon={faL} title="Last Task" style={{ color: '#36b9cc', paddingLeft: '0.5rem' }} />}
+                                            {project.exactLastTask == taskInfo.taskId && <FontAwesomeIcon icon={faL} title="Last Task" style={{ color: '#36b9cc', paddingLeft: '0.5rem' }} />}
                                             <FontAwesomeIcon title="Show/Hide Time" icon={localShowTimeDetails ? faEyeSlash : faEye} onClick={handleToggleShowTimeComplete} style={{ cursor: 'pointer', color: '#4e73df', paddingLeft: '0.5rem' }} />
                                         </div>
                                     </div>

@@ -203,12 +203,19 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                                         {project.projectName}
                                     </div>
                                 </td>
-                                {expandedProjects[project.projectId] === 'individual' ? (
-                                    <IndividualTaskDetailsView dates={dates} localShowTimeDetails={localShowTimeDetails} handleToggleShowTimeComplete={handleToggleShowTimeComplete}
-                                        seconds2dayhrmin={seconds2dayhrmin} project={project} employee={employee} columnWidths={columnWidths} />
-                                ) : (
-                                    <AggregateTaskDetailsView columnWidths={columnWidths} dates={dates} localShowTimeDetails={localShowTimeDetails} handleToggleShowTimeComplete={handleToggleShowTimeComplete}
-                                        seconds2dayhrmin={seconds2dayhrmin} project={project} employee={employee} />
+                                {project.assigntaskpresent && (
+                                    <>
+                                        {expandedProjects[project.projectId] ? (
+                                            project.tasks
+                                                .map(task => (
+                                                    <IndividualTaskDetailsView dates={dates} localShowTimeDetails={localShowTimeDetails} handleToggleShowTimeComplete={handleToggleShowTimeComplete}
+                                                        seconds2dayhrmin={seconds2dayhrmin} taskInfo={task} project={project} employee={employee} columnWidths={columnWidths} />
+                                                ))
+                                        ) : (
+                                            <AggregateTaskDetailsView columnWidths={columnWidths} dates={dates} localShowTimeDetails={localShowTimeDetails} handleToggleShowTimeComplete={handleToggleShowTimeComplete}
+                                                seconds2dayhrmin={seconds2dayhrmin} project={project} employee={employee} />
+                                        )}
+                                    </>
                                 )}
                             </tr>
                         </React.Fragment>
