@@ -2,28 +2,27 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Dialog, DialogTitle, DialogContent, DialogActions, TextField, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel, InputAdornment, IconButton, } from '@mui/material';
 import Button from '@mui/material/Button';
-
-import AddEmployee from './AddEmployee';
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
-import DeleteEmployeePopup from '../../../EmployeeOverview/DeleteEmployeePopup';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
-import { useSelector } from 'react-redux';
+import DeleteEmployeePopup from '../../../EmployeeOverview/DeleteEmployeePopup'; // Assuming this exists
 import { useDispatch } from 'react-redux';
 import { openAddProjectModal } from '../../../../services/redux/AddEmployeeSlice';
 import { getUserDataFromToken } from '../../../../utils/tokenUtils';
 
-const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,openFromEmployeeOverview, handleCloseFromEmployeeOverview }) => {
-
+const EditEmployee = ({
+  openEditEmployeeModal,
+  handleCloseEditEmployeeModal,
+  openFromEmployeeOverview,
+  handleCloseFromEmployeeOverview,
+}) => {
   const dispatch = useDispatch();
-
   const [selectedEmployee, setSelectedEmployee] = useState('');
   const [employees, setEmployees] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
   const [showPasswordFields, setShowPasswordFields] = useState(true);
-
+  const [showPassword, setShowPassword] = useState(false);
   const userData = getUserDataFromToken();
-
   const [loadingAccessData, setLoadingAccessData] = useState(false);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(0);
   const [openDeletePopup, setOpenDeletePopup] = useState(false);
@@ -37,25 +36,27 @@ const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,open
     Password: '',
     confirmPassword: '',
     loginusinggmail: 0,
-    access: {}
+    access: {},
   });
 
-  const pages = [
-    { PageName: 'Project' },
-    { PageName: 'Employee' },
-    { PageName: 'Task' },
-  ];
+  const pages = [{ PageName: 'Project' }, { PageName: 'Employee' }, { PageName: 'Task' }];
 
   const handleOpenAddEmployee = () => {
     handleCloseModalForTemplate();
-    dispatch(openAddProjectModal(true))
-  }
+    dispatch(openAddProjectModal(true));
+  };
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword); // Toggle the password visibility state
+  };
 
   useEffect(() => {
     if (selectedEmployee) {
-      const employee = employees.find(emp => emp.Name === selectedEmployee);
+      const employee = employees.find((emp) => emp.Name === selectedEmployee);
       if (employee) {
-        const newPassword = employee.loginusinggmail ? `${employee.Email.split('@')[0]}@Protovec123` : atob(employee.Password);
+        const newPassword = employee.loginusinggmail
+          ? `${employee.Email.split('@')[0]}@Protovec123`
+          : atob(employee.Password);
         setFormData({
           id: employee.id || '',
           Name: employee.Name || '',
@@ -66,7 +67,7 @@ const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,open
           Password: newPassword,
           confirmPassword: newPassword,
           loginusinggmail: employee.loginusinggmail,
-          access: {}
+          access: {},
         });
         setShowPasswordFields(!employee.loginusinggmail);
       }
@@ -103,67 +104,64 @@ const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,open
         }, {});
       };
 
-      // Fetch employee access data
-      axios.get(`${process.env.REACT_APP_API_BASE_URL}/editEmpAccessData`, {
-        params: { Empid: formData.id } // Assuming the id is set before this request
-      })
-        .then(response => {
-          const employeeData = response.data; // Array of records
+      axios
+        .get(`${process.env.REACT_APP_API_BASE_URL}/editEmpAccessData`, {
+          params: { Empid: formData.id },
+        })
+        .then((response) => {
+          const employeeData = response.data;
           const transformedData = transformAccessData(employeeData);
 
-          setFormData(prevFormData => ({
+          setFormData((prevFormData) => ({
             ...prevFormData,
-            access: transformedData // Set access data here
+            access: transformedData,
           }));
         })
-        .catch(error => {
+        .catch((error) => {
           console.error('There was an error fetching the employee access data!', error);
         })
         .finally(() => {
-          setLoadingAccessData(false); // End loading access data
+          setLoadingAccessData(false);
         });
     }
   }, [formData.id]);
-
-
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     if (name === 'loginusinggmail') {
       setFormData({
         ...formData,
-        [name]: checked ? 1 : 0
+        [name]: checked ? 1 : 0,
       });
       setShowPasswordFields(!checked);
-    }  else if (name === 'Type') {
+    } else if (name === 'Type') {
       if (value === 'Admin') {
         const adminAccess = pages.reduce((acc, page) => {
           acc[page.PageName] = { add: true, edit: true, view: true };
           return acc;
         }, {});
-  
+
         setFormData({
           ...formData,
-          [name]: value, // Set Type to Admin
-          access: adminAccess // Set all access rights to true
+          [name]: value,
+          access: adminAccess,
         });
       } else {
-        // If not Admin, keep the current access
         setFormData({
           ...formData,
-          [name]: value
+          [name]: value,
         });
       }
     } else {
       setFormData({
         ...formData,
-        [name]: type === 'checkbox' ? checked : value
+        [name]: type === 'checkbox' ? checked : value,
       });
     }
   };
 
   const handleAccessChange = (pageName, accessType) => {
-    setFormData(prevState => {
+    setFormData((prevState) => {
       const newAccess = { ...prevState.access };
 
       if (!newAccess[pageName]) {
@@ -200,7 +198,7 @@ const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,open
 
       return {
         ...prevState,
-        access: newAccess
+        access: newAccess,
       };
     });
   };
@@ -209,7 +207,7 @@ const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,open
     e.preventDefault();
 
     if (formData.Password !== formData.confirmPassword) {
-      toast.error(`Passwords do not match`);
+      toast.error('Passwords do not match');
       return;
     }
 
@@ -218,18 +216,19 @@ const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,open
       toast.error(`Password must be in format 'Abc@123'`);
       return;
     }
-    const emailDomain = "@protovec.com";
+
+    const emailDomain = '@protovec.com';
     if (!formData.Email.endsWith(emailDomain)) {
       toast.error(`Email must end with ${emailDomain}`);
       return;
     }
 
     const pagename = Object.keys(formData.access);
-    const pagevalue = pagename.map(page => {
-      if (formData.access[page].add) return 0; // all permissions
-      if (formData.access[page].edit) return 3; // edit and view permissions
-      if (formData.access[page].view) return 1; // view permissions only
-      return 2; // default or no permissions
+    const pagevalue = pagename.map((page) => {
+      if (formData.access[page].add) return 0;
+      if (formData.access[page].edit) return 3;
+      if (formData.access[page].view) return 1;
+      return 2;
     });
 
     const requestData = {
@@ -242,361 +241,311 @@ const EditEmployee = ({ openEditEmployeeModal, handleCloseEditEmployeeModal,open
       Name: formData.Name,
       Nickname: formData.Nickname,
       pagename,
-      pagevalue
+      pagevalue,
     };
 
-    axios.put(`${process.env.REACT_APP_API_BASE_URL}/updateemployee`, requestData)
-      .then(response => {
-        toast.success("Employee updated successfully!");
-
+    axios
+      .put(`${process.env.REACT_APP_API_BASE_URL}/updateemployee`, requestData)
+      .then(() => {
+        toast.success('Employee updated successfully!');
       })
-      .catch(error => {
-        toast.error("Employee update failed!");
+      .catch((error) => {
+        toast.error('Employee update failed!');
         console.error('There was an error updating the employee!', error);
       });
   };
 
-
   useEffect(() => {
-    axios.post(`${process.env.REACT_APP_API_BASE_URL}/empDropdown`, {
-      token: localStorage.getItem('token'),
-    })
-      .then(response => {
+    axios
+      .post(`${process.env.REACT_APP_API_BASE_URL}/empDropdown`, {
+        token: localStorage.getItem('token'),
+      })
+      .then((response) => {
         if (Array.isArray(response.data)) {
           setEmployees(response.data);
         } else {
           console.error('Error: Expected an array but got', response.data);
         }
       })
-      .catch(error => {
-        console.error('Error fetching employees:', error);
+      .catch((error) => {
+        console.error('There was an error fetching employees!', error);
       });
   }, []);
 
+  const handleDeletePopup = () => setOpenDeletePopup(true);
+  const handleCloseDeletePopup = () => setOpenDeletePopup(false);
 
-  const handleEmployeeDeleted = () => {
-    // Fetch updated employees list
-    axios.post(`${process.env.REACT_APP_API_BASE_URL}/empDropdown`, {
-      token: localStorage.getItem("token"),
-    })
-      .then(response => {
-        if (Array.isArray(response.data)) {
-          setEmployees(response.data);
-        } else {
-          console.error("Error: Expected an array but got", response.data);
-        }
-      })
-      .catch(error => {
-        console.error("Error fetching employees:", error);
-      });
-  };
-
-
-
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleClickShowPassword = () => {
-    setShowPassword(!showPassword);
-  };
-
-  const handleOpenDeletePopup = (id) => {
-    setSelectedEmployeeId(id);
-    setOpenDeletePopup(true);
-  };
-
-  const handleCloseDeletePopup = () => {
-    setOpenDeletePopup(false);
-    setSelectedEmployeeId(null);
-  };
-
-  const handleOpenAddEmpPopup = () => {
-    setOpenDialog(true);
-  };
-
-  const handleCloseAddEmpPopup = () => {
-    setOpenDialog(false);
-  };
-
-
-  const handleOpenModalForTemplate = () => {
-    return openEditEmployeeModal ?? openFromEmployeeOverview; // Fallback to openFromEmployeeOverview if openEditEmployeeModal is undefined
-  };
-
-  // Handles which close function to call
   const handleCloseModalForTemplate = () => {
     if (openEditEmployeeModal) {
-      return handleCloseEditEmployeeModal(); // If openEditEmployeeModal is used, call its close function
-    } else {
-      return handleCloseFromEmployeeOverview?.(); // Use optional chaining to avoid errors if the function is not passed
+      handleCloseEditEmployeeModal();
+    } else if (openFromEmployeeOverview) {
+      handleCloseFromEmployeeOverview();
     }
   };
 
   return (
     <>
       <Dialog
-         open={handleOpenModalForTemplate}
-         onClose={handleCloseModalForTemplate}
+        open={openEditEmployeeModal || openFromEmployeeOverview}
+        onClose={handleCloseModalForTemplate}
+        maxWidth="md"
+        fullWidth
       >
-        <DialogTitle>Edit Employee
-          {userData.Type === "Admin" && (<Button className='addEmp-btn' style={{ marginLeft: '17rem' }} onClick={handleOpenAddEmployee} color='primary' variant='contained'>Add Employee</Button>)}
-          <hr style={{ marginTop: "0.3rem", marginBottom: "0" }} />
+        <DialogTitle>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>Edit Employee</span>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleOpenAddEmployee}  // Add your button action here
+              style={{ marginLeft: 'auto' }}  // Ensure the button is pushed to the right
+            >
+              Add Employee
+            </Button>
+          </div>
         </DialogTitle>
         <DialogContent>
-          <form onSubmit={handleSubmit} className='row'>
-            <div className='col-md-6'>
-              <FormControl fullWidth required variant="outlined">
-                <InputLabel>Select Employee</InputLabel>
-                <Select
-                  id="selempdrop"
-                  label="Select Employee"
-                  value={selectedEmployee}
-                  onChange={(e) => setSelectedEmployee(e.target.value)}
-                >
-                  {employees.map((employee) => (
-                    <MenuItem key={employee.id} value={employee.Name}>
-                      {employee.Name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              {/* Name Field */}
-              <InputLabel
-                htmlFor="Empnm"
-                className="form-control-label text-dark font-weight-bold"
-                style={{ color: "black" }}
-              >
-                Name
-              </InputLabel>
-              <TextField
-                placeholder="Enter Name"
-                variant="outlined"
-                name="Name"
-                value={formData.Name}
-                onChange={handleChange}
-                fullWidth
-                required
-                style={{ marginBottom: "1rem" }}
-              />
-              {/* Email Field */}
-              <InputLabel
-                htmlFor="EmpnameEmail"
-                className="form-control-label text-dark font-weight-bold"
-              >
-                Email
-              </InputLabel>
-              <TextField
-                placeholder="Enter Name eg.abc@protoevc.com"
-                variant="outlined"
-                name="Email"
-                value={formData.Email}
-                onChange={handleChange}
-                fullWidth
-                required
-                type="email"
-                style={{ marginBottom: "1rem" }}
-              />
-              <div className='row form-group1'>
-                <div className='col-md-6'>
-                  <div className='row'>
-                    <div className='col-md-12'>
-                      <InputLabel
-                        htmlFor="dropRole"
-                        className="form-control-label text-dark font-weight-bold"
-                      >
-                        Role
-                      </InputLabel>
+          <form onSubmit={handleSubmit}>
+            <div style={{ display: 'flex', gap: '2rem', marginTop: '1rem' }}> {/* Parent flex container with gap */}
 
-                      <FormControl fullWidth required variant="outlined">
-                        <Select
-                          value={formData.Type}
-                          onChange={handleChange}
-                          name="Type"
-                        >
-                          <MenuItem value="unset" disabled>
-                            Select Role
-                          </MenuItem>
-                          <MenuItem value="Admin">Admin</MenuItem>
-                          <MenuItem value="Team Leader">Team Leader</MenuItem>
-                          <MenuItem value="Employee">Employee</MenuItem>
-                        </Select>
-                      </FormControl>
-                    </div>
-                  </div>
+              {/* Left Column */}
+              <div style={{ flex: '1' }}> {/* Left column takes more space */}
+                <FormControl fullWidth style={{ marginBottom: '1rem' }}>
+                  <InputLabel>Select Employee</InputLabel>
+                  <Select
+                    label='Select Employee'
+                    value={selectedEmployee}
+                    onChange={(e) => setSelectedEmployee(e.target.value)}
+                    sx={{ '& .MuiSelect-select': { padding: 1 } }}
+                  >
+                    {employees.map((employee) => (
+                      <MenuItem key={employee.id} value={employee.Name}>
+                        {employee.Name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <TextField
+                  placeholder="Enter Name"
+                  variant="outlined"
+                  name="Name"
+                  label="Name"
+                  value={formData.Name}
+                  onChange={handleChange}
+                  fullWidth
+                  required
+                  style={{ marginBottom: '1rem' }}
+                  InputProps={{
+                    inputProps: { style: { padding: '0.6rem' } }
+                  }}
+                />
+
+                <TextField
+                  placeholder="Enter Email"
+                  variant="outlined"
+                  name="Email"
+                  label="Email"
+                  value={formData.Email}
+                  onChange={handleChange}
+                  fullWidth
+                  required
+                  style={{ marginBottom: '1rem' }}
+                  InputProps={{
+                    inputProps: { style: { padding: '0.6rem' } }
+                  }}
+                />
+
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
+                  <FormControl style={{ flex: 1 }}>
+                    <InputLabel>Select Type</InputLabel>
+                    <Select label='Select Type' name="Type" value={formData.Type} onChange={handleChange}
+                      sx={{ '& .MuiSelect-select': { padding: 1 } }}>
+                      <MenuItem value="Admin">Admin</MenuItem>
+                      <MenuItem value="Team Leader">Team Leader</MenuItem>
+                      <MenuItem value="Employee">Employee</MenuItem>
+                    </Select>
+                  </FormControl>
+
+                  <FormControl style={{ flex: 1 }}>
+                    <InputLabel>Select Location</InputLabel>
+                    <Select label='Select Location' name="Location" value={formData.Location} onChange={handleChange}
+                      sx={{ '& .MuiSelect-select': { padding: 1 } }}>
+                      <MenuItem value="Ratnagiri">Ratnagiri</MenuItem>
+                      <MenuItem value="Mumbai">Mumbai</MenuItem>
+                    </Select>
+                  </FormControl>
                 </div>
-                <div className='col-md-6'>
-                  <div className='row'>
-                    <div className='col-md-12'>
-                      <InputLabel
-                        htmlFor="dropLocation"
-                        className="form-control-label text-dark font-weight-bold"
-                      >
-                        Location
-                      </InputLabel>
-                      <FormControl fullWidth required variant="outlined">
-                        <Select
-                          value={formData.Location}
-                          onChange={handleChange}
-                          name="Location"
-                        >
-                          <MenuItem value="unset" disabled>
-                            Select Location
-                          </MenuItem>
-                          <MenuItem value="Mumbai">Mumbai</MenuItem>
-                          <MenuItem value="Ratnagiri">Ratnagiri</MenuItem>
-                        </Select>
-                      </FormControl>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className='col-md-12'>
-                {/* Use Email For Login Checkbox */}
+
                 <FormControlLabel
                   control={
                     <Checkbox
-                      checked={formData.loginusinggmail}
-                      onChange={handleChange}
                       name="loginusinggmail"
-                      color="default"
+                      checked={formData.loginusinggmail === 1}
+                      onChange={handleChange}
                     />
                   }
-                  label="Use Email For Login"
-                ></FormControlLabel>
+                  label="Login using Gmail"
+                  style={{ marginBottom: '1rem' }}
+                />
+
+                {showPasswordFields && (
+                  <>
+                    <TextField
+                      placeholder="Enter Password"
+                      variant="outlined"
+                      name="Password"
+                      label="Password"
+                      value={formData.Password}
+                      onChange={handleChange}
+                      fullWidth
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      style={{ marginBottom: '1rem' }}
+                      InputProps={{
+                        inputProps: { style: { padding: '0.6rem' } },
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <IconButton onClick={togglePasswordVisibility}>
+                              <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                            </IconButton>
+                          </InputAdornment>
+                        ),
+                      }}
+                    />
+
+                    <TextField
+                      placeholder="Confirm Password"
+                      variant="outlined"
+                      name="confirmPassword"
+                      label="Confirm Password"
+                      value={formData.confirmPassword}
+                      onChange={handleChange}
+                      fullWidth
+                      type="password"
+                      required
+                      style={{ marginBottom: '1rem' }}
+                      InputProps={{
+                        inputProps: { style: { padding: '0.6rem' } }
+                      }}
+                    />
+                  </>
+                )}
               </div>
-              {showPasswordFields && (
-                <>
-                  {/* Password Field */}
-                  <InputLabel
-                    htmlFor="Emppass"
-                    className="form-control-label text-dark font-weight-bold"
-                  >
-                    {" "}
-                    Password
-                  </InputLabel>
-                  <TextField
-                    placeholder="Enter Password eg.abc@Protovec123"
-                    variant="outlined"
-                    name="Password" // Corrected from "password"
-                    type={showPassword ? "text" : "password"}
-                    value={formData.Password}
-                    onChange={handleChange}
-                    fullWidth
-                    required
-                    style={{ marginBottom: "1rem" }}
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            aria-label="toggle password visibility"
-                            onClick={handleClickShowPassword}
-                            edge="end"
-                          >
-                            {showPassword ? (
-                              <FontAwesomeIcon icon={faEye} />
-                            ) : (
-                              <FontAwesomeIcon icon={faEyeSlash} />
-                            )}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    }}
-                  />
-                  {/* Confirm Password Field */}
-                  <InputLabel
-                    htmlFor="Emppass"
-                    className="form-control-label text-dark font-weight-bold"
-                  >
-                    Confirm Password
-                  </InputLabel>
-                  <TextField
-                    placeholder="Enter Confirm Password"
-                    variant="outlined"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    fullWidth
-                    required
-                    type="password"
-                    onClick={handleClickShowPassword}
-                  >
-                    {" "}
-                  </TextField>
-                </>
-              )}
-            </div>
-            <div className='col-md-6'>
-              {/* Nickname Field */}
-              <InputLabel
-                htmlFor="Empnicnm"
-                className="form-control-label text-dark font-weight-bold"
-              >
-                NickName
-              </InputLabel>
-              <TextField
-                placeholder="Enter Nickname"
-                variant="outlined"
-                name="Nickname"
-                value={formData.Nickname}
-                onChange={handleChange}
-                fullWidth
-                required
-                style={{ marginBottom: "1rem" }}
-              />
-              <label htmlFor="text-input1" className="form-control-label text-dark font-weight-bold">Access To</label>
-              <div className="table-responsive text-dark">
-                <table className="table-bordered text-dark" id="tableeditsave">
-                  <thead className="bg-primary text-white">
-                    <tr>
-                      <th></th>
-                      <th>Add</th>
-                      <th>Edit</th>
-                      <th>View</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pages && pages.map(page => (
-                      <tr key={page.PageName}>
-                        <th className="text-left pagenametable">{page.PageName}</th>
-                        <td className="text-center" name='project'>
-                          <Checkbox checked={formData.access[page.PageName]?.add || false} onChange={() => handleAccessChange(page.PageName, 'add')} />
-                        </td>
-                        <td className="text-center" name='employee'>
-                          <Checkbox checked={formData.access[page.PageName]?.edit || false} onChange={() => handleAccessChange(page.PageName, 'edit')} />
-                        </td>
-                        <td className="text-center" name='task'>
-                          <Checkbox checked={formData.access[page.PageName]?.view || false} onChange={() => handleAccessChange(page.PageName, 'view')} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+
+              {/* Right Column */}
+              <div style={{ flex: '1' }}> {/* Right column for Nickname and Access Table */}
+                <TextField
+                  placeholder="Enter Nickname"
+                  variant="outlined"
+                  name="Nickname"
+                  label="Nickname"
+                  value={formData.Nickname}
+                  onChange={handleChange}
+                  fullWidth
+                  required
+                  style={{ marginBottom: '1rem' }}
+                  InputProps={{
+                    inputProps: { style: { padding: '0.6rem' } }
+                  }}
+                />
+
+                {loadingAccessData ? (
+                  <p>Loading Access Data...</p>
+                ) : (
+                  <>
+                    <h6>Access To</h6>
+                    <table className="table table-bordered text-dark" id="tableeditsave">
+                      <thead className="bg-primary text-white">
+                        <tr>
+                          <th></th>
+                          <th>Add</th>
+                          <th>Edit</th>
+                          <th>View</th>
+                          <th style={{ display: 'none' }}>No Access</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pages.map((page) => (
+                          <tr key={page.PageName}>
+                            <th className="text-left pagenametable" id={page.PageName}>
+                              {page.PageName}
+                            </th>
+                            <td className="text-center">
+                              <input
+                                name={page.PageName}
+                                className={page.PageName}
+                                type="checkbox"
+                                value="0"
+                                checked={formData.access[page.PageName]?.add || false}
+                                onChange={() => handleAccessChange(page.PageName, 'add')}
+                                title="add"
+                              />
+                            </td>
+                            <td className="text-center">
+                              <input
+                                name={page.PageName}
+                                className={page.PageName}
+                                type="checkbox"
+                                value="3"
+                                checked={formData.access[page.PageName]?.edit || false}
+                                onChange={() => handleAccessChange(page.PageName, 'edit')}
+                                title="edit"
+                              />
+                            </td>
+                            <td className="text-center">
+                              <input
+                                name={page.PageName}
+                                className={page.PageName}
+                                type="checkbox"
+                                value="1"
+                                checked={formData.access[page.PageName]?.view || false}
+                                onChange={() => handleAccessChange(page.PageName, 'view')}
+                                title="view"
+                              />
+                            </td>
+                            <td className="text-center" style={{ display: 'none' }}>
+                              <input
+                                name={page.PageName}
+                                className={page.PageName}
+                                type="checkbox"
+                                value="2"
+                                title="none"
+                                checked={!formData.access[page.PageName]?.view &&
+                                  !formData.access[page.PageName]?.edit &&
+                                  !formData.access[page.PageName]?.add}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
               </div>
             </div>
           </form>
         </DialogContent>
         <DialogActions>
-          <Button className='close-btn' onClick={handleCloseModalForTemplate} variant='contained'>
+          <Button style={{ backgroundColor: 'red', color: 'white' }} onClick={handleCloseModalForTemplate} color="primary">
             Close
           </Button>
-          <Button className='close-btn' onClick={() => handleOpenDeletePopup(formData.id)} color="error" variant='contained'>
-            Remove
+          <Button style={{ backgroundColor: 'red', color: 'white' }} onClick={handleDeletePopup} color="primary">
+            Disable
           </Button>
-          <Button className='save-btn' onClick={handleSubmit} variant='contained' color='primary'>
+          <Button style={{ backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSubmit} color="primary">
             Save
           </Button>
         </DialogActions>
-        <DeleteEmployeePopup
-          open={openDeletePopup}
-          handleClose={handleCloseDeletePopup}
-          selectedEmployeeId={selectedEmployeeId}
-          onEmployeeDeleted={handleEmployeeDeleted} // Pass the callback function
-        />
       </Dialog>
-      <AddEmployee  />
 
+      <DeleteEmployeePopup
+        open={openDeletePopup}
+        handleClose={handleCloseDeletePopup}
+        empid={formData.id}
+      />
     </>
   );
 };
 
 export default EditEmployee;
-   
