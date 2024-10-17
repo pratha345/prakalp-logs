@@ -13,8 +13,6 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
   const [salesOrder, setSalesOrder] = useState('');
   const [projectName, setProjectName] = useState('');
   const [projectId, setProjectId] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
   const [projectStatus, setProjectStatus] = useState({
     planning: false,
     execution: false,
@@ -63,8 +61,8 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
 
 
   const handleSave = () => {
-    setSuccessMessage('');
-    setErrorMessage('');
+   
+   
 
     const payload = {
       ProjectName: projectName,
