@@ -1194,7 +1194,7 @@ exports.task = (req, res) => {
     return res.status(400).send('Project name is required');
   }
 
-  const query = 'SELECT * FROM `Task` WHERE `projectName` = ?';
+  const query = 'SELECT * FROM `Task` WHERE `projectName` = ? ORDER BY TaskName ASC';
   db.query(query, [projectName], (err, results) => {
     if (err) {
       console.error('Error fetching tasks:', err);
