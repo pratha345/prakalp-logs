@@ -2590,7 +2590,278 @@ exports.totalHrs = (req, res) => {
 //   }
 // };
 
+// run prafect api working 
+// exports.totalHrs = (req, res) => {
+//   const employeeId = req.query.employeeId;
+//   const projectNames = req.query.projectNames;
+//   const token = req.query.token;
 
+//   if (!token) {
+//     return res.status(400).send('Token is required');
+//   }
+
+//   let userRole;
+//   try {
+//     const decryptedToken = decryptToken(token);
+//     userRole = decryptedToken?.Type;
+//   } catch (error) {
+//     console.error('Error decrypting token:', error);
+//     return res.status(400).send('Invalid token');
+//   }
+
+//   if (!employeeId || !projectNames || !Array.isArray(projectNames)) {
+//     return res.status(400).send('employeeId and projectNames are required, and projectNames should be an array');
+//   }
+
+//   const getSortingPVQuery = `SELECT projsorting_pv FROM Logincrd WHERE id='${employeeId}'`;
+
+//   if (userRole === 'Employee') {
+//     const query1 = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp=${employeeId}`;
+
+//     db.query(query1, (err, taskIdsResult) => {
+//       if (err) {
+//         console.error('Error executing query 1:', err.stack);
+//         return res.status(500).send('Database query error');
+//       }
+//       const taskIds = taskIdsResult.map(row => row.taskid).join(',');
+
+//       if (!taskIds.length) {
+//         return res.status(200).json({
+//           projects: projectNames.reduce((acc, projectName) => {
+//             acc[projectName] = { planned: 0, task_count: 0, actual: 0, YTSnos: 0, YTSplanned: 0, WIPnos: 0, WIPplanned: 0, WIPactual: 0, CMPnos: 0, CMPplanned: 0, CMPactual: 0 };
+//             return acc;
+//           }, {}),
+//           totalTaskCount: 0,
+//           totalCMPactual: 0 // Add total CMPactual to the response object
+//         });
+//       }
+
+//       const projectQueries = projectNames.map(projectName => {
+//         return new Promise((resolve, reject) => {
+//           const taskIdsQuery = `
+//             SELECT id 
+//             FROM Task 
+//             WHERE projectName='${projectName}' AND id IN (${taskIds});
+//           `;
+
+//           db.query(taskIdsQuery, (err, taskIdResults) => {
+//             if (err) {
+//               console.error(`Error executing task IDs query for project ${projectName}:`, err.stack);
+//               return reject('Database query error');
+//             }
+
+//             const projectTaskIds = taskIdResults.map(row => row.id).join(',');
+
+//             if (!projectTaskIds.length) {
+//               resolve({
+//                 projectName,
+//                 planned: 0,
+//                 taskCount: 0,
+//                 actual: 0,
+//                 YTSnos: 0,
+//                 YTSplanned: 0,
+//                 WIPnos: 0,
+//                 WIPplanned: 0,
+//                 WIPactual: 0,
+//                 CMPnos: 0,
+//                 CMPplanned: 0,
+//                 CMPactual: 0
+//               });
+//               return;
+//             }
+
+//             const plannedQuery = `
+//               SELECT SUM(timetocomplete) as planned 
+//               FROM Task 
+//               WHERE projectName='${projectName}' AND id IN (${projectTaskIds});
+//             `;
+
+//             const taskCountQuery = `
+//               SELECT COUNT(*) as task_count 
+//               FROM Task 
+//               WHERE projectName='${projectName}' AND id IN (${projectTaskIds});
+//             `;
+
+//             const actualQuery = `
+//               SELECT SUM(actualtimetocomplete_emp) as actual 
+//               FROM Taskemp 
+//               WHERE taskid IN (${projectTaskIds});
+//             `;
+
+//             const YTSQuery = `
+//               SELECT COUNT(*) as YTSnos, SUM(timetocomplete) as YTSplanned 
+//               FROM Task 
+//               WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND Status=1;
+//             `;
+
+//             const WIPQuery = `
+//               SELECT COUNT(*) as WIPnos, SUM(timetocomplete) as WIPplanned 
+//               FROM Task 
+//               WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND Status=2;
+//             `;
+
+//             const WIPActualQuery = `
+//               SELECT SUM(actualtimetocomplete_emp) as WIPactual 
+//               FROM Taskemp 
+//               WHERE taskid IN (${projectTaskIds}) AND taskid IN (
+//                 SELECT id FROM Task WHERE Status=2 AND projectName='${projectName}'
+//               );
+//             `;
+
+//             const CMPplannedQuery = `
+//               SELECT SUM(timetocomplete) as CMPplanned 
+//               FROM Task 
+//               WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND aproved=1;
+//             `;
+
+//             const CMPnosQuery = `
+//               SELECT COUNT(*) as CMPnos 
+//               FROM Task 
+//               WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND aproved=1;
+//             `;
+
+//             const CMPActualQuery = `
+//               SELECT SUM(actualtimetocomplete_emp) as CMPactual 
+//               FROM Taskemp 
+//               WHERE taskid IN (${projectTaskIds}) AND taskid IN (
+//                 SELECT id FROM Task WHERE aproved=1 AND projectName='${projectName}'
+//               );
+//             `;
+
+//             db.query(plannedQuery, (err, plannedResult) => {
+//               if (err) {
+//                 console.error(`Error executing planned query for project ${projectName}:`, err.stack);
+//                 return reject('Database query error');
+//               }
+
+//               const planned = plannedResult[0]?.planned || 0;
+
+//               db.query(taskCountQuery, (err, taskCountResult) => {
+//                 if (err) {
+//                   console.error(`Error executing task count query for project ${projectName}:`, err.stack);
+//                   return reject('Database query error');
+//                 }
+
+//                 const taskCount = taskCountResult[0]?.task_count || 0;
+
+//                 db.query(actualQuery, (err, actualResult) => {
+//                   if (err) {
+//                     console.error(`Error executing actual query for project ${projectName}:`, err.stack);
+//                     return reject('Database query error');
+//                   }
+
+//                   const actual = actualResult[0]?.actual || 0;
+
+//                   db.query(YTSQuery, (err, YTSResult) => {
+//                     if (err) {
+//                       console.error(`Error executing YTS query for project ${projectName}:`, err.stack);
+//                       return reject('Database query error');
+//                     }
+
+//                     const YTSnos = YTSResult[0]?.YTSnos || 0;
+//                     const YTSplanned = YTSResult[0]?.YTSplanned || 0;
+
+//                     db.query(WIPQuery, (err, WIPResult) => {
+//                       if (err) {
+//                         console.error(`Error executing WIP query for project ${projectName}:`, err.stack);
+//                         return reject('Database query error');
+//                       }
+
+//                       const WIPnos = WIPResult[0]?.WIPnos || 0;
+//                       const WIPplanned = WIPResult[0]?.WIPplanned || 0;
+
+//                       db.query(WIPActualQuery, (err, WIPActualResult) => {
+//                         if (err) {
+//                           console.error(`Error executing WIPActual query for project ${projectName}:`, err.stack);
+//                           return reject('Database query error');
+//                         }
+
+//                         const WIPactual = WIPActualResult[0]?.WIPactual || 0;
+
+//                         db.query(CMPplannedQuery, (err, CMPplannedResult) => {
+//                           if (err) {
+//                             console.error(`Error executing CMPplanned query for project ${projectName}:`, err.stack);
+//                             return reject('Database query error');
+//                           }
+
+//                           const CMPplanned = CMPplannedResult[0]?.CMPplanned || 0;
+
+//                           db.query(CMPnosQuery, (err, CMPnosResult) => {
+//                             if (err) {
+//                               console.error(`Error executing CMPnos query for project ${projectName}:`, err.stack);
+//                               return reject('Database query error');
+//                             }
+
+//                             const CMPnos = CMPnosResult[0]?.CMPnos || 0;
+
+//                             db.query(CMPActualQuery, (err, CMPActualResult) => {
+//                               if (err) {
+//                                 console.error(`Error executing CMPActual query for project ${projectName}:`, err.stack);
+//                                 return reject('Database query error');
+//                               }
+
+//                               const CMPactual = CMPActualResult[0]?.CMPactual || 0;
+
+//                               resolve({
+//                                 projectName,
+//                                 planned,
+//                                 taskCount,
+//                                 actual,
+//                                 YTSnos,
+//                                 YTSplanned,
+//                                 WIPnos,
+//                                 WIPplanned,
+//                                 WIPactual,
+//                                 CMPnos,
+//                                 CMPplanned,
+//                                 CMPactual // Add CMP actual to the response
+//                               });
+//                             });
+//                           });
+//                         });
+//                       });
+//                     });
+//                   });
+//                 });
+//               });
+//             });
+//           });
+//         });
+//       });
+
+//       Promise.all(projectQueries)
+//         .then(results => {
+//           const totalTaskCount = results.reduce((acc, result) => acc + result.taskCount, 0);
+//           const totalCMPactual = results.reduce((acc, result) => acc + result.CMPactual, 0); // Sum CMPactual
+
+//           const response = results.reduce((acc, result) => {
+//             acc[result.projectName] = {
+//               planned: result.planned,
+//               task_count: result.taskCount,
+//               actual: result.actual,
+//               YTSnos: result.YTSnos,
+//               YTSplanned: result.YTSplanned,
+//               WIPnos: result.WIPnos,
+//               WIPplanned: result.WIPplanned,
+//               WIPactual: result.WIPactual,
+//               CMPnos: result.CMPnos,
+//               CMPplanned: result.CMPplanned,
+//               CMPactual: result.CMPactual // Add CMP actual to the response object
+//             };
+//             return acc;
+//           }, {});
+
+//           res.json({ projects: response, totalTaskCount, totalCMPactual }); // Include total CMPactual in the response
+//         })
+//         .catch(error => {
+//           console.error('Error processing project queries:', error);
+//           res.status(500).send('Error processing project queries');
+//         });
+//     });
+//   } else {
+//     res.status(403).send('Unauthorized access');
+//   }
+// };   
 exports.totalHrs = (req, res) => {
   const employeeId = req.query.employeeId;
   const projectNames = req.query.projectNames;
@@ -2615,208 +2886,225 @@ exports.totalHrs = (req, res) => {
 
   const getSortingPVQuery = `SELECT projsorting_pv FROM Logincrd WHERE id='${employeeId}'`;
 
+  let taskQuery = '';
   if (userRole === 'Employee') {
-    const query1 = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp=${employeeId}`;
+    taskQuery = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp=${employeeId}`;
+  } else if (userRole === 'Team Leader' || userRole === 'Admin') {
+    taskQuery = `SELECT DISTINCT id as taskid FROM Task WHERE projectName IN (${projectNames.map(name => `'${name}'`).join(',')})`;
+  } else {
+    return res.status(403).send('Unauthorized access');
+  }
 
-    db.query(query1, (err, taskIdsResult) => {
-      if (err) {
-        console.error('Error executing query 1:', err.stack);
-        return res.status(500).send('Database query error');
-      }
+  db.query(taskQuery, (err, taskIdsResult) => {
+    if (err) {
+      console.error('Error executing task query:', err.stack);
+      return res.status(500).send('Database query error');
+    }
 
-      const taskIds = taskIdsResult.map(row => row.taskid).join(',');
+    const taskIds = taskIdsResult.map(row => row.taskid).join(',');
 
-      if (!taskIds.length) {
-        return res.status(200).json({
-          projects: projectNames.reduce((acc, projectName) => {
-            acc[projectName] = { planned: 0, task_count: 0, actual: 0, YTSnos: 0, YTSplanned: 0, WIPnos: 0, WIPplanned: 0, WIPactual: 0, CMPnos: 0, CMPplanned: 0, CMPactual: 0 };
-            return acc;
-          }, {}),
-          totalTaskCount: 0,
-          totalCMPactual: 0 // Add total CMPactual to the response object
-        });
-      }
+    if (!taskIds.length) {
+      return res.status(200).json({
+        projects: projectNames.reduce((acc, projectName) => {
+          acc[projectName] = {
+            planned: 0,
+            task_count: 0,
+            actual: 0,
+            YTSnos: 0,
+            YTSplanned: 0,
+            WIPnos: 0,
+            WIPplanned: 0,
+            WIPactual: 0,
+            CMPnos: 0,
+            CMPplanned: 0,
+            CMPactual: 0
+          };
+          return acc;
+        }, {}),
+        totalTaskCount: 0,
+        totalCMPactual: 0
+      });
+    }
 
-      const projectQueries = projectNames.map(projectName => {
-        return new Promise((resolve, reject) => {
-          const taskIdsQuery = `
-            SELECT id 
+    const projectQueries = projectNames.map(projectName => {
+      return new Promise((resolve, reject) => {
+        const taskIdsQuery = `
+          SELECT id 
+          FROM Task 
+          WHERE projectName='${projectName}' AND id IN (${taskIds});
+        `;
+
+        db.query(taskIdsQuery, (err, taskIdResults) => {
+          if (err) {
+            console.error(`Error executing task IDs query for project ${projectName}:`, err.stack);
+            return reject('Database query error');
+          }
+
+          const projectTaskIds = taskIdResults.map(row => row.id).join(',');
+
+          if (!projectTaskIds.length) {
+            resolve({
+              projectName,
+              planned: 0,
+              taskCount: 0,
+              actual: 0,
+              YTSnos: 0,
+              YTSplanned: 0,
+              WIPnos: 0,
+              WIPplanned: 0,
+              WIPactual: 0,
+              CMPnos: 0,
+              CMPplanned: 0,
+              CMPactual: 0
+            });
+            return;
+          }
+
+          const plannedQuery = `
+            SELECT SUM(timetocomplete) as planned 
             FROM Task 
-            WHERE projectName='${projectName}' AND id IN (${taskIds});
+            WHERE projectName='${projectName}' AND id IN (${projectTaskIds});
           `;
 
-          db.query(taskIdsQuery, (err, taskIdResults) => {
+          const taskCountQuery = `
+            SELECT COUNT(*) as task_count 
+            FROM Task 
+            WHERE projectName='${projectName}' AND id IN (${projectTaskIds});
+          `;
+
+          const actualQuery = `
+            SELECT SUM(actualtimetocomplete_emp) as actual 
+            FROM Taskemp 
+            WHERE taskid IN (${projectTaskIds});
+          `;
+
+          const YTSQuery = `
+            SELECT COUNT(*) as YTSnos, SUM(timetocomplete) as YTSplanned 
+            FROM Task 
+            WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND Status=1;
+          `;
+
+          const WIPQuery = `
+            SELECT COUNT(*) as WIPnos, SUM(timetocomplete) as WIPplanned 
+            FROM Task 
+            WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND Status=2;
+          `;
+
+          const WIPActualQuery = `
+            SELECT SUM(actualtimetocomplete_emp) as WIPactual 
+            FROM Taskemp 
+            WHERE taskid IN (${projectTaskIds}) AND taskid IN (
+              SELECT id FROM Task WHERE Status=2 AND projectName='${projectName}'
+            );
+          `;
+
+          const CMPplannedQuery = `
+            SELECT SUM(timetocomplete) as CMPplanned 
+            FROM Task 
+            WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND aproved=1;
+          `;
+
+          const CMPnosQuery = `
+            SELECT COUNT(*) as CMPnos 
+            FROM Task 
+            WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND aproved=1;
+          `;
+
+          const CMPActualQuery = `
+            SELECT SUM(actualtimetocomplete_emp) as CMPactual 
+            FROM Taskemp 
+            WHERE taskid IN (${projectTaskIds}) AND taskid IN (
+              SELECT id FROM Task WHERE aproved=1 AND projectName='${projectName}'
+            );
+          `;
+
+          db.query(plannedQuery, (err, plannedResult) => {
             if (err) {
-              console.error(`Error executing task IDs query for project ${projectName}:`, err.stack);
+              console.error(`Error executing planned query for project ${projectName}:`, err.stack);
               return reject('Database query error');
             }
 
-            const projectTaskIds = taskIdResults.map(row => row.id).join(',');
+            const planned = plannedResult[0]?.planned || 0;
 
-            if (!projectTaskIds.length) {
-              resolve({
-                projectName,
-                planned: 0,
-                taskCount: 0,
-                actual: 0,
-                YTSnos: 0,
-                YTSplanned: 0,
-                WIPnos: 0,
-                WIPplanned: 0,
-                WIPactual: 0,
-                CMPnos: 0,
-                CMPplanned: 0,
-                CMPactual: 0
-              });
-              return;
-            }
-
-            const plannedQuery = `
-              SELECT SUM(timetocomplete) as planned 
-              FROM Task 
-              WHERE projectName='${projectName}' AND id IN (${projectTaskIds});
-            `;
-
-            const taskCountQuery = `
-              SELECT COUNT(*) as task_count 
-              FROM Task 
-              WHERE projectName='${projectName}' AND id IN (${projectTaskIds});
-            `;
-
-            const actualQuery = `
-              SELECT SUM(actualtimetocomplete_emp) as actual 
-              FROM Taskemp 
-              WHERE taskid IN (${projectTaskIds});
-            `;
-
-            const YTSQuery = `
-              SELECT COUNT(*) as YTSnos, SUM(timetocomplete) as YTSplanned 
-              FROM Task 
-              WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND Status=1;
-            `;
-
-            const WIPQuery = `
-              SELECT COUNT(*) as WIPnos, SUM(timetocomplete) as WIPplanned 
-              FROM Task 
-              WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND Status=2;
-            `;
-
-            const WIPActualQuery = `
-              SELECT SUM(actualtimetocomplete_emp) as WIPactual 
-              FROM Taskemp 
-              WHERE taskid IN (${projectTaskIds}) AND taskid IN (
-                SELECT id FROM Task WHERE Status=2 AND projectName='${projectName}'
-              );
-            `;
-
-            const CMPplannedQuery = `
-              SELECT SUM(timetocomplete) as CMPplanned 
-              FROM Task 
-              WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND aproved=1;
-            `;
-
-            const CMPnosQuery = `
-              SELECT COUNT(*) as CMPnos 
-              FROM Task 
-              WHERE projectName='${projectName}' AND id IN (${projectTaskIds}) AND aproved=1;
-            `;
-
-            const CMPActualQuery = `
-              SELECT SUM(actualtimetocomplete_emp) as CMPactual 
-              FROM Taskemp 
-              WHERE taskid IN (${projectTaskIds}) AND taskid IN (
-                SELECT id FROM Task WHERE aproved=1 AND projectName='${projectName}'
-              );
-            `;
-
-            db.query(plannedQuery, (err, plannedResult) => {
+            db.query(taskCountQuery, (err, taskCountResult) => {
               if (err) {
-                console.error(`Error executing planned query for project ${projectName}:`, err.stack);
+                console.error(`Error executing task count query for project ${projectName}:`, err.stack);
                 return reject('Database query error');
               }
 
-              const planned = plannedResult[0]?.planned || 0;
+              const taskCount = taskCountResult[0]?.task_count || 0;
 
-              db.query(taskCountQuery, (err, taskCountResult) => {
+              db.query(actualQuery, (err, actualResult) => {
                 if (err) {
-                  console.error(`Error executing task count query for project ${projectName}:`, err.stack);
+                  console.error(`Error executing actual query for project ${projectName}:`, err.stack);
                   return reject('Database query error');
                 }
 
-                const taskCount = taskCountResult[0]?.task_count || 0;
+                const actual = actualResult[0]?.actual || 0;
 
-                db.query(actualQuery, (err, actualResult) => {
+                db.query(YTSQuery, (err, YTSResult) => {
                   if (err) {
-                    console.error(`Error executing actual query for project ${projectName}:`, err.stack);
+                    console.error(`Error executing YTS query for project ${projectName}:`, err.stack);
                     return reject('Database query error');
                   }
 
-                  const actual = actualResult[0]?.actual || 0;
+                  const YTSnos = YTSResult[0]?.YTSnos || 0;
+                  const YTSplanned = YTSResult[0]?.YTSplanned || 0;
 
-                  db.query(YTSQuery, (err, YTSResult) => {
+                  db.query(WIPQuery, (err, WIPResult) => {
                     if (err) {
-                      console.error(`Error executing YTS query for project ${projectName}:`, err.stack);
+                      console.error(`Error executing WIP query for project ${projectName}:`, err.stack);
                       return reject('Database query error');
                     }
 
-                    const YTSnos = YTSResult[0]?.YTSnos || 0;
-                    const YTSplanned = YTSResult[0]?.YTSplanned || 0;
+                    const WIPnos = WIPResult[0]?.WIPnos || 0;
+                    const WIPplanned = WIPResult[0]?.WIPplanned || 0;
 
-                    db.query(WIPQuery, (err, WIPResult) => {
+                    db.query(WIPActualQuery, (err, WIPActualResult) => {
                       if (err) {
-                        console.error(`Error executing WIP query for project ${projectName}:`, err.stack);
+                        console.error(`Error executing WIPActual query for project ${projectName}:`, err.stack);
                         return reject('Database query error');
                       }
 
-                      const WIPnos = WIPResult[0]?.WIPnos || 0;
-                      const WIPplanned = WIPResult[0]?.WIPplanned || 0;
+                      const WIPactual = WIPActualResult[0]?.WIPactual || 0;
 
-                      db.query(WIPActualQuery, (err, WIPActualResult) => {
+                      db.query(CMPplannedQuery, (err, CMPplannedResult) => {
                         if (err) {
-                          console.error(`Error executing WIPActual query for project ${projectName}:`, err.stack);
+                          console.error(`Error executing CMPplanned query for project ${projectName}:`, err.stack);
                           return reject('Database query error');
                         }
 
-                        const WIPactual = WIPActualResult[0]?.WIPactual || 0;
+                        const CMPplanned = CMPplannedResult[0]?.CMPplanned || 0;
 
-                        db.query(CMPplannedQuery, (err, CMPplannedResult) => {
+                        db.query(CMPnosQuery, (err, CMPnosResult) => {
                           if (err) {
-                            console.error(`Error executing CMPplanned query for project ${projectName}:`, err.stack);
+                            console.error(`Error executing CMPnos query for project ${projectName}:`, err.stack);
                             return reject('Database query error');
                           }
 
-                          const CMPplanned = CMPplannedResult[0]?.CMPplanned || 0;
+                          const CMPnos = CMPnosResult[0]?.CMPnos || 0;
 
-                          db.query(CMPnosQuery, (err, CMPnosResult) => {
+                          db.query(CMPActualQuery, (err, CMPActualResult) => {
                             if (err) {
-                              console.error(`Error executing CMPnos query for project ${projectName}:`, err.stack);
+                              console.error(`Error executing CMPActual query for project ${projectName}:`, err.stack);
                               return reject('Database query error');
                             }
 
-                            const CMPnos = CMPnosResult[0]?.CMPnos || 0;
+                            const CMPactual = CMPActualResult[0]?.CMPactual || 0;
 
-                            db.query(CMPActualQuery, (err, CMPActualResult) => {
-                              if (err) {
-                                console.error(`Error executing CMPActual query for project ${projectName}:`, err.stack);
-                                return reject('Database query error');
-                              }
-
-                              const CMPactual = CMPActualResult[0]?.CMPactual || 0;
-
-                              resolve({
-                                projectName,
-                                planned,
-                                taskCount,
-                                actual,
-                                YTSnos,
-                                YTSplanned,
-                                WIPnos,
-                                WIPplanned,
-                                WIPactual,
-                                CMPnos,
-                                CMPplanned,
-                                CMPactual // Add CMP actual to the response
-                              });
+                            resolve({
+                              projectName,
+                              planned,
+                              taskCount,
+                              actual,
+                              YTSnos,
+                              YTSplanned,
+                              WIPnos,
+                              WIPplanned,
+                              WIPactual,
+                              CMPnos,
+                              CMPplanned,
+                              CMPactual
                             });
                           });
                         });
@@ -2829,40 +3117,38 @@ exports.totalHrs = (req, res) => {
           });
         });
       });
-
-      Promise.all(projectQueries)
-        .then(results => {
-          const totalTaskCount = results.reduce((acc, result) => acc + result.taskCount, 0);
-          const totalCMPactual = results.reduce((acc, result) => acc + result.CMPactual, 0); // Sum CMPactual
-
-          const response = results.reduce((acc, result) => {
-            acc[result.projectName] = {
-              planned: result.planned,
-              task_count: result.taskCount,
-              actual: result.actual,
-              YTSnos: result.YTSnos,
-              YTSplanned: result.YTSplanned,
-              WIPnos: result.WIPnos,
-              WIPplanned: result.WIPplanned,
-              WIPactual: result.WIPactual,
-              CMPnos: result.CMPnos,
-              CMPplanned: result.CMPplanned,
-              CMPactual: result.CMPactual // Add CMP actual to the response object
-            };
-            return acc;
-          }, {});
-
-          res.json({ projects: response, totalTaskCount, totalCMPactual }); // Include total CMPactual in the response
-        })
-        .catch(error => {
-          console.error('Error processing project queries:', error);
-          res.status(500).send('Error processing project queries');
-        });
     });
-  } else {
-    res.status(403).send('Unauthorized access');
-  }
-};   
+
+    Promise.all(projectQueries)
+      .then(results => {
+        const totalTaskCount = results.reduce((acc, result) => acc + result.taskCount, 0);
+        const totalCMPactual = results.reduce((acc, result) => acc + result.CMPactual, 0);
+
+        const response = results.reduce((acc, result) => {
+          acc[result.projectName] = {
+            planned: result.planned,
+            task_count: result.taskCount,
+            actual: result.actual,
+            YTSnos: result.YTSnos,
+            YTSplanned: result.YTSplanned,
+            WIPnos: result.WIPnos,
+            WIPplanned: result.WIPplanned,
+            WIPactual: result.WIPactual,
+            CMPnos: result.CMPnos,
+            CMPplanned: result.CMPplanned,
+            CMPactual: result.CMPactual
+          };
+          return acc;
+        }, {});
+
+        res.json({ projects: response, totalTaskCount, totalCMPactual });
+      })
+      .catch(error => {
+        console.error('Error processing project queries:', error);
+        res.status(500).send('Error processing project queries');
+      });
+  });
+};
 
 
 
