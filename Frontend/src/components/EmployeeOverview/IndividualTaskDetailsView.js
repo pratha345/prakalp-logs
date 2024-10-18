@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import TaskInfoDialog from '../TaskOverview/TaskInfoPopup';
 import EditTaskTeamLeadVersion from './EditTaskTeamLeadVersion';
@@ -27,7 +27,7 @@ function GradientCircularProgress() {
     );
 }
 
-function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths }) {
+function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths }) {
     const [deleteTaskDialogOpen, setDeleteTaskDialogOpen] = useState(false);
     const [editTaskDialogOpen, setEditTaskDialogOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState(null);
@@ -81,17 +81,10 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
     };
 
     const fetchTaskDetails = async (assignBy, projectName) => {
-        if (cache.taskDetails) {
-            setTaskDetails(cache.taskDetails);
-            setLoading(false);
-            return;
-        }
-
         try {
             const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empOverviewTaskDtlsIndIndView`, {
                 params: { assignBy, projectName }
             });
-            cache.taskDetails = response.data;
             setTaskDetails(response.data);
             setLoading(false);
         } catch (error) {
@@ -129,9 +122,11 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
     useEffect(() => {
         const assignBy = employee.id;
         const projectName = project.projectName;
-        fetchTaskDetails(assignBy, projectName);
-        dates.forEach(date => fetchTaskTimings(assignBy, projectName, date.ymdDate));
-    }, [employee.id, project.projectName, dates]);
+        if (!cache.taskDetails) {fetchTaskDetails(assignBy, projectName);}
+        const uniqueDates = [...new Set(dates.map(date => date.ymdDate))];
+        uniqueDates.forEach(date => fetchTaskTimings(assignBy, projectName, date));
+    }, [dates]);
+
 
     const transformTimingsData = (timings) => {
         const groupedTimings = {};
@@ -148,19 +143,15 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
 
     const transformedTimings = transformTimingsData(taskTimings);
 
-    const fetchTaskInfoDetails = async (taskId) => {
-        if (cache.taskInfoDetails[taskId]) {
-            setTaskInfoDetails(cache.taskInfoDetails[taskId]);
-            return;
-        }
+    const fetchTaskInfoDetails = async () => {
 
         try {
             const token = localStorage.getItem('token');
             const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/taskInfoDialog`, {
                 token,
-                taskId,
+                taskId:taskInfo.taskId,
             });
-            cache.taskInfoDetails[taskId] = response.data;
+            
             setTaskInfoDetails(response.data);
         } catch (error) {
             console.error('Failed to fetch task details:', error);
@@ -177,9 +168,8 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
         setEditTaskDialogOpen(false);
     };
 
-    const handleTaskInfoDialogOpen = async (task) => {
-        setSelectedTask(task);
-        await fetchTaskInfoDetails(task.id);
+    const handleTaskInfoDialogOpen = async () => {
+        fetchTaskInfoDetails();
         setTaskInfoDialogOpen(true);
     };
 
@@ -209,52 +199,48 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
         }
     }
 
+    const uniqueTasks = useMemo(() => taskDetails.tasks.filter(
+        (task, index, self) => index === self.findIndex(t => t.id === task.id)
+    ), [taskDetails.tasks]);   
+
+
     return (
         <>
             {loading ? (
                 <GradientCircularProgress />
             ) : (
                 <div className="task-container" style={{ display: 'flex', flexDirection: 'column' }}>
-                    {taskDetails.tasks.map((task, index) => (
-                        <div key={index} className="p-0" style={{ width: '100%', display: 'flex', flexDirection: 'row', border: 'none' }}>
+                    {uniqueTasks.map((task) => (
+                        <div key={task.id} className="p-0" style={{ width: '100%', display: 'flex', flexDirection: 'row', border: 'none' }}>
                             {/* Task Detail Section */}
                             <div style={{ flex: '1', display: 'flex', flexDirection: 'column', margin: '0', padding: '0', width: `${columnWidths.taskDetailsWidth * 0.9}px` }}>
                                 <div style={{ height: '2rem', display: 'flex', flexDirection: 'column', width: 'auto' }}>
                                     <div style={{ height: '1.5rem', display: 'flex', flexDirection: 'column', width: '100%', border: 'none' }}>
-                                        {/* Task title in its own line */}
+                                        {/* Task title */}
                                         <div className={`m-0 p-0 text-center font-weight-bold text-white ${getTaskStatusColor(task.taskStatus, task.taskApproved)}`} style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-                                            <h6 
-                                                style={{
-                                                    fontSize: '11px',
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    margin: '0.2rem'
-                                                }}>
+                                            <h6 style={{ fontSize: '11px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', margin: '0.2rem' }}>
                                                 {task.TaskName.length > 39 ? `${task.TaskName.slice(0, 39)}...` : task.TaskName}
                                             </h6>
                                         </div>
-
-                                        {/* Icons in the next line */}
+                                        {/* Icons */}
                                         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', width: '100%' }}>
                                             <FontAwesomeIcon icon={faTrashAlt} title="Delete Task" style={{ cursor: 'pointer', color: 'red', paddingLeft: '0.5rem' }} onClick={() => handleOpenDeleteTaskDialog(task)} />
                                             <FontAwesomeIcon icon={faPencilAlt} title="Edit Task" style={{ cursor: 'pointer', color: '#4e73df', paddingLeft: '0.5rem' }} onClick={() => handleOpenEditTaskDialog(task)} />
                                             {task.Status === "1" && <FontAwesomeIcon icon={faCopyright} color="#1cc88a" title="Marked as Complete" style={{ paddingLeft: '0.5rem' }} />}
-                                            <FontAwesomeIcon icon={faCircleInfo} title="Task Info" style={{ cursor: 'pointer', color: '#4e73df', paddingLeft: '0.5rem' }} onClick={() => handleTaskInfoDialogOpen(task)} />
+                                            <FontAwesomeIcon icon={faCircleInfo} title="Task Info" style={{ cursor: 'pointer', color: '#4e73df', paddingLeft: '0.5rem' }} onClick={() => handleTaskInfoDialogOpen()} />
                                             {project.exactLastTask == task.taskId && <FontAwesomeIcon icon={faL} title="Last Task" style={{ color: '#36b9cc', paddingLeft: '0.5rem' }} />}
                                             <FontAwesomeIcon title="Show/Hide Time" icon={localShowTimeDetails ? faEyeSlash : faEye} onClick={handleToggleShowTimeComplete} style={{ cursor: 'pointer', color: '#4e73df', paddingLeft: '0.5rem' }} />
                                         </div>
                                     </div>
 
-
                                     {/* Task Dialogs */}
-                                    <TaskInfoDialog key={task.id} open={taskInfoDialogOpen && selectedTask?.id === task.id} project={project} task={task} taskDetails={taskInfoDetails} handleClose={handleTaskInfoDialogClose} fetchTaskDetails={() => fetchTaskInfoDetails(task.id)}/>
-                                    <TaskCompletePopup open={taskCompleteOpen} task={task} handleClose={handleCloseTaskCompleteDialog} completionTime={taskCompletionTime} timingId={selectedTimingId} />
+                                    <TaskInfoDialog key={`info_${task.id}`} open={taskInfoDialogOpen} project={project} task={task} taskDetails={taskInfoDetails} handleClose={handleTaskInfoDialogClose} fetchTaskDetails={() => fetchTaskInfoDetails()} />
+                                    <TaskCompletePopup key={`complete_${task.id}`} open={taskCompleteOpen} task={task} handleClose={handleCloseTaskCompleteDialog} completionTime={taskCompletionTime} timingId={selectedTimingId} />
                                     {selectedTask && selectedTask.id === task.id && (
-                                        <EditTaskTeamLeadVersion open={editTaskDialogOpen} handleClose={handleCloseEditTaskDialog} projectDetails={selectedTask} />
+                                        <EditTaskTeamLeadVersion key={`edit_${task.id}`} open={editTaskDialogOpen} handleClose={handleCloseEditTaskDialog} projectDetails={selectedTask} />
                                     )}
                                     {deleteTaskDialogOpen && taskToDelete?.id === task.id && (
-                                        <DeleteTaskPopup task={taskToDelete} open={deleteTaskDialogOpen} handleClose={handleCloseDeleteTaskDialog} />
+                                        <DeleteTaskPopup key={`delete_${task.id}`} task={taskToDelete} open={deleteTaskDialogOpen} handleClose={handleCloseDeleteTaskDialog} />
                                     )}
 
                                     {/* Show Time Details */}
@@ -275,10 +261,10 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
                                     <tr>
                                         <td title="Planned Timings" style={{ padding: '0.5rem', backgroundColor: 'gray', color: 'white', fontSize: '13.44px', border: 'none' }}>P</td>
                                         {dates.map((date, i) => (
-                                            <td key={i} onClick={handleOpenAssignTaskDialog} title="Assign New Task" style={{ cursor: 'pointer', minWidth: `${(columnWidths.dateWidth / 16)}rem`, padding: '0.5rem', backgroundColor: 'gray', color: 'white', textAlign: 'center', fontWeight: '600', fontSize: '14px' }}>
+                                            <td key={`planned_${task.id}_${date.ymdDate}`} onClick={handleOpenAssignTaskDialog} title="Assign New Task" style={{ cursor: 'pointer', minWidth: `${(columnWidths.dateWidth / 16)}rem`, padding: '0.5rem', backgroundColor: 'gray', color: 'white', textAlign: 'center', fontWeight: '600', fontSize: '14px' }}>
                                                 {loading ? '' : (
                                                     taskTimings.filter(timing => timing.taskDate === date.ymdDate && timing.taskid === task.id).map(timing => (
-                                                        <span key={timing.taskid} style={{ fontWeight: '700' }}>{employee.Nickname} : {seconds2hrmin(timing.planned || 0)}</span>
+                                                        <span key={`timing_${timing.id}_${date.ymdDate}`} style={{ fontWeight: '700' }}>{employee.Nickname} : {seconds2hrmin(timing.planned || 0)}</span>
                                                     ))
                                                 )}
                                             </td>
@@ -289,10 +275,10 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
                                     <tr>
                                         <td title="Actual Timings" style={{ padding: '0.5rem', fontSize: '13.44px' }}>A</td>
                                         {dates.map((date, i) => (
-                                            <td key={i} style={{ minWidth: `${(columnWidths.dateWidth / 16)}rem`, backgroundColor: 'white', border: '1px solid gray', padding: '0.5rem', textAlign: 'center', fontWeight: '600', fontSize: '14px' }}>
+                                            <td key={`actual_${task.id}_${date.ymdDate}`} style={{ minWidth: `${(columnWidths.dateWidth / 16)}rem`, backgroundColor: 'white', border: '1px solid gray', padding: '0.5rem', textAlign: 'center', fontWeight: '600', fontSize: '14px' }}>
                                                 {loading ? '' : (
                                                     taskTimings.filter(timing => timing.taskDate === date.ymdDate && timing.taskid === task.id).map(timing => (
-                                                        <><span key={timing.id} style={{ fontWeight: '700', color: '#1cc88a', cursor: 'pointer' }} onClick={() => handleOpenTaskCompleteDialog(timing.actual, timing.id)}>
+                                                        <><span key={`actual_${timing.id}_${date.ymdDate}`} style={{ fontWeight: '700', color: '#1cc88a', cursor: 'pointer' }} onClick={() => handleOpenTaskCompleteDialog(timing.actual, timing.id)}>
                                                             {employee.Nickname} :</span> {seconds2hrmin(timing.actual || 0)}
                                                         </>
                                                     ))
@@ -301,7 +287,7 @@ function IndividualTaskDetailsView({ project, employee, dates, localShowTimeDeta
                                         ))}
                                     </tr>
                                     {assignTaskOpen && (
-                                        <AssignTaskDialog open={assignTaskOpen} onClose={handleCloseAssignTaskDialog} />
+                                        <AssignTaskDialog key="assign_task" open={assignTaskOpen} onClose={handleCloseAssignTaskDialog} />
                                     )}
                                 </tbody>
                             </table>
