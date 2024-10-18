@@ -73,11 +73,11 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
     } catch (error) {
       console.error('Failed to fetch task details:', error);
     }
-  }, [task.taskId]);
+  }, []);
 
   useEffect(() => {
     fetchTaskDetails();
-  }, [project, task, fetchTaskDetails]);
+  }, []);
 
   const fetchTaskTimings = useCallback(async () => {
     try {
@@ -113,10 +113,11 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
   const handleOpenEditTaskDialog = () => {
     setSelectedProject({
       projectName: project.projectName,
-      projectLastTask: project.projectLastTask,
+      projectLastTask: project.exactLastTask,
       taskName: task.taskName,
       taskRequiredTime: task.taskRequiredTime,
       taskDetails: task.taskDetails,
+      taskId: task.taskId
     });
     setEditTaskDialogOpen(true);
   };
@@ -171,10 +172,10 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
   };
 
   return (
-    <div className="task-container" style={{ display: 'flex', flexDirection: 'column' }}>
-      <div className="p-0" style={{ width: '100%', verticalAlign: 'top', height: '100%', display: 'flex', border: 'none' }}>
+    <div className="task-container" style={{  width: '86.5%',  display: 'flex', flexDirection: 'column' }}>
+      <div className="p-0" style={{ verticalAlign: 'top', height: '100%', display: 'flex', border: 'none' }}>
         <div className="card" style={{ flex: '1', height: '2rem', display: 'flex', flexDirection: 'column', width: '11rem', marginLeft: '0' }}>
-          <div style={{ height: '5rem', width: `${taskDetailsWidth * 0.89}px`, border: 'none' }}>
+          <div style={{ height: '5rem', width: `${taskDetailsWidth * 0.9}px`, border: 'none' }}>
             <h6 className={`m-0 py-1 text-center font-weight-bold text-white ${getTaskStatusColor(task.taskStatus, task.taskApproved)}`}
             style={{
               marginTop: '0.5rem',
@@ -187,9 +188,9 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
             </h6>
             <FontAwesomeIcon icon={faTrashAlt} title='Delete Task' style={{ float: 'right', cursor: 'pointer', color: 'red', paddingTop: '0.2rem', paddingLeft: '0.5rem', paddingRight: '0.4rem' }} onClick={handleOpenDeleteTaskDialog} />
             <FontAwesomeIcon icon={faPencilAlt} title='Edit Task' style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} onClick={handleOpenEditTaskDialog} />
-            {task.taskStatus === "1" && (<FontAwesomeIcon icon={faCopyright} color='#1cc88a' title='Marked as Complete' style={{ marginLeft: '0.4rem', verticalAlign: 'middle' }} />)}
+            {task.taskStatus === "1" && (<FontAwesomeIcon icon={faCopyright} color='#1cc88a' title='Marked as Complete' style={{ float:'right', paddingTop: '0.2rem',marginLeft: '0.4rem', verticalAlign: 'middle' }} />)}
             <FontAwesomeIcon icon={faCircleInfo} title='Task Info' style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} onClick={handleTaskInfoDialogOpen} />
-            {project.exactLastTask === task.taskId && (<FontAwesomeIcon icon={faL} title='Last Task' style={{ color: '#36b9cc', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} />)}
+            {(project.exactLastTask  == task.taskId) && (<FontAwesomeIcon icon={faL} title='Last Task' style={{ color: '#36b9cc', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} />)}
             <FontAwesomeIcon title='Show/Hide Time' icon={localShowTimeDetails ? faEyeSlash : faEye} onClick={handleToggleShowTimeComplete} style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem' }} />
           </div>
 
@@ -200,7 +201,6 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
             task={task}
             taskDetails={taskDetails}
             handleClose={handleTaskInfoDialogClose}
-            fetchTaskDetails={fetchTaskDetails}
           />
 
           <EditTaskPopup
@@ -254,13 +254,13 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
           )}
         </div>
 
-        <div style={{ flex: 1, marginLeft: `${([taskDetailsWidth] - taskDetailsWidth * 0.11)}px` }}> {/* Adjust margin as needed */}
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div style={{ flex: 1, marginLeft: `${([taskDetailsWidth] - taskDetailsWidth * 0.1)}px` }}> {/* Adjust margin as needed */}
+          <table style={{ tableLayout:'fixed', borderCollapse: 'collapse' }}>
             <tbody>
               <tr>
                 <td title='Planned Timings' style={{ padding: '0.73rem 0.5rem', display: 'block', backgroundColor: 'gray', color: 'white', fontSize: '13.44px', borderStyle: 'none solid none none' }}>P</td>
                 {dates.map((date, i) => (
-                  <td key={i} style={{ width: `${100 / dates.length}%`, minWidth: tableWidth, backgroundColor: 'gray', color: 'white', borderStyle: 'none solid solid none', textAlign: 'center', fontWeight: '800', fontSize: '13px', position: 'relative' }}>
+                  <td key={i} style={{ width: `${100 / dates.length}%`, minWidth: tableWidth*0.99, backgroundColor: 'gray', color: 'white', borderStyle: 'none solid solid none', textAlign: 'center', fontWeight: '800', fontSize: '13px', position: 'relative' }}>
                     {loading && (
                       <div style={{
                         position: 'absolute',
@@ -300,7 +300,7 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
               <tr>
                 <td title='Actual Timings' style={{ padding: '0.6rem 0.5rem', fontSize: '13.44px' }}>A</td>
                 {dates.map((date, i) => (
-                  <td key={i} style={{ width: `${100 / dates.length}%`, minWidth: tableWidth, backgroundColor: 'white', border: '1px solid gray', textAlign: 'center', fontWeight: '800', fontSize: '13px', position: 'relative' }}>
+                  <td key={i} style={{ width: `${100 / dates.length}%`, minWidth: tableWidth*0.99, backgroundColor: 'white', border: '1px solid gray', textAlign: 'center', fontWeight: '800', fontSize: '13px', position: 'relative' }}>
                     {loading && (
                       <div style={{
                         position: 'absolute',
