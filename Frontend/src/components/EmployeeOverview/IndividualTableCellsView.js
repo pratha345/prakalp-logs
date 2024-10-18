@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faTrashAlt, faPencilAlt, faPlus, faMinus } from '@fortawesome/free-solid-svg-icons';
 import AggregateTaskDetailsView from './AggregateTaskDetailsView';
-import IndividualTaskDetailsView from './IndividualTaskDetailsView';
-import { Buffer } from 'buffer';
 import EditProjectPopup from '../TaskOverview/EditProjectPopup';
 import DeleteProjectPopup from '../TaskOverview/DeleteProjectPopup';
 import { CircularProgress } from '@mui/material';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
+import IndividualTaskView from '../TaskOverview/IndividualTaskView';
 
 const getBackgroundColor = (proj_status) => {
     switch (proj_status) {
@@ -46,9 +45,9 @@ function GradientCircularProgress() {
 
 function IndividualTableCellsView({ employee, isComplete, dates, columnWidths }) {
     const [localShowTimeDetails, setLocalShowTimeDetails] = useState(true);
-    const [totalTasks, setTotalTasks] = useState(0);
     const [projects, setProjects] = useState([]);
-    const [cachedProjects, setCachedProjects] = useState({});
+    const [taskDetailsWidth, setTaskDetailsWidth] = useState(0);
+    const [projectTimeDetails, setProjectTimeDetails] = useState({});
     const [selectedProjectId, setSelectedProjectId] = useState(null);
     const [selectedProject, setSelectedProject] = useState(null);
     const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
@@ -59,30 +58,34 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
     const empId = employee.id;
     const empType = employee.Type;
 
+
+    const toggleShowTimeComplete = (projectId) => {
+        setProjectTimeDetails((prevState) => ({
+            ...prevState,
+            [projectId]: !prevState[projectId] || false,
+        }));
+    };
+
     const fetchProjects = async () => {
-        if (cachedProjects[empId]) {
-            setProjects(cachedProjects[empId]);
-        } else {
-            try {
-                const filterState = JSON.parse(localStorage.getItem(
-                    userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
-                ));
-                const projStates = filterState?.ev;
-                const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/EmpOverviewPlusMinus`, {
-                    params: { empid: empId, U_type: empType, status: projStates }
-                });
-                setProjects(response.data);
-                setLoading(false);
-                setCachedProjects(prevState => ({ ...prevState, [empId]: response.data }));
-            } catch (error) {
-                console.error('Error fetching project data:', error);
-            }
+        try {
+            const filterState = JSON.parse(localStorage.getItem(
+                userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
+            ));
+            const projStates = filterState?.ev;
+            const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/EmpOverviewPlusMinus`, {
+                params: { empid: empId, U_type: empType, status: projStates }
+            });
+            setProjects(response.data);
+            setLoading(false); // Loading should stop after projects are fetched
+        } catch (error) {
+            console.error('Error fetching project data:', error);
+            setLoading(false); // Ensure loading stops even if there is an error
         }
     };
 
     useEffect(() => {
-        fetchProjects();
-    }, [empId, cachedProjects, empType]);
+        fetchProjects(); // Fetch only once when component mounts
+    }, []); // Only depend on empId and empType
 
     const handleExpandTasks = (projectId) => {
         setExpandedProjects((prevState) => ({
@@ -104,7 +107,6 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
             );
 
             if (response.data === "Success") {
-                // Update the projects state after saving
                 setProjects((prevProjects) =>
                     prevProjects.map((proj) =>
                         proj.projectSalesOrder === updatedProject.salesOrder
@@ -176,60 +178,81 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
             {loading ? (
                 <GradientCircularProgress />
             ) : (
-                projects.length > 0 ? (
-                    projects.map((project) => (
-                        <React.Fragment key={project.projectId}>
-                            <tr>
-                                <td style={{ fontSize: '13.5px', padding: '0', backgroundColor: getBackgroundColor(project.proj_status), minWidth: `${(columnWidths.projectWidth / 16) * 0.98}rem` }}>
-                                    <div className="text-left" style={{ backgroundColor: getBackgroundColor(project.proj_status), color: 'black', paddingLeft: '0.5rem', fontSize: '13.44px' }}>
-                                        {project.assigntaskpresent && (
-                                            <FontAwesomeIcon
-                                                icon={expandedProjects[project.projectId] === 'individual' ? faMinus : faPlus}
-                                                style={{ cursor: 'pointer', marginRight: '0.2rem' }}
-                                                title='Expand/Collapse Tasks'
-                                                onClick={() => handleExpandTasks(project.projectId)}
-                                            />
-                                        )}
-                                        [{project.projectSalesOrder}]
-                                        {userData.Type !== "Employee" && (
-                                            <a className="deleteproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Delete project" name={project.proid} onClick={() => handleOpenDeleteProjectDialog(project.projectId, project.projectName)}>
-                                                <FontAwesomeIcon icon={faTrashAlt} className="text-danger" />
+                <table width="195%" style={{ fontFamily: "Nunito", tableLayout: 'fixed' }}>
+                    <tbody>
+                        {projects.length > 0 ? (
+                            projects.map((project) => (
+                                <tr key={project.projectId} style={{border:'none'}}>
+                                    <td style={{ fontSize: '13.5px', padding: '0', backgroundColor: getBackgroundColor(project.proj_status), minWidth: `${(columnWidths.projectWidth / 16) * 0.98}rem` }}>
+                                        <div className="text-left" style={{ backgroundColor: getBackgroundColor(project.proj_status), color: 'black', paddingLeft: '0.5rem', fontSize: '13.44px' }}>
+                                            {project.assigntaskpresent && (
+                                                <FontAwesomeIcon
+                                                    icon={expandedProjects[project.projectId] === 'individual' ? faMinus : faPlus}
+                                                    style={{ cursor: 'pointer', marginRight: '0.2rem' }}
+                                                    title="Expand/Collapse Tasks"
+                                                    onClick={() => handleExpandTasks(project.projectId)}
+                                                />
+                                            )}
+                                            [{project.projectSalesOrder}]
+                                            {userData.Type !== "Employee" && (
+                                                <a className="deleteproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Delete project" name={project.proid} onClick={() => handleOpenDeleteProjectDialog(project.projectId, project.projectName)}>
+                                                    <FontAwesomeIcon icon={faTrashAlt} className="text-danger" />
+                                                </a>
+                                            )}
+                                            <a className="editproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Edit project" id={project.projectId} name={project.projectName} value={project.proj_status} onClick={() => handleOpenEditProjectDialog(project)}>
+                                                <FontAwesomeIcon icon={faPencilAlt} className="text-primary" />
                                             </a>
-                                        )}
-                                        <a className="editproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Edit project" id={project.projectId} name={project.projectName} value={project.proj_status} onClick={() => handleOpenEditProjectDialog(project)}>
-                                            <FontAwesomeIcon icon={faPencilAlt} className="text-primary" />
-                                        </a>
-                                        <br />
-                                        {project.projectName}
-                                    </div>
-                                </td>
-                                {project.assigntaskpresent && (
-                                    <>
-                                        {expandedProjects[project.projectId] ? (
-                                            project.tasks
-                                                .map(task => (
-                                                    <IndividualTaskDetailsView dates={dates} localShowTimeDetails={localShowTimeDetails} handleToggleShowTimeComplete={handleToggleShowTimeComplete}
-                                                        seconds2dayhrmin={seconds2dayhrmin} taskInfo={task} project={project} employee={employee} columnWidths={columnWidths} />
+                                            <br />
+                                            {project.projectName}
+                                        </div>
+                                    </td>
+                                    {project.assigntaskpresent && (
+                                        <>
+                                            {expandedProjects[project.projectId] === 'individual' ? (
+                                                project.tasks.map((task) => (
+                                                    <IndividualTaskView
+                                                        key={task.taskId}
+                                                        project={project}
+                                                        task={task}
+                                                        dates={dates}
+                                                        toggleShowTimeComplete={toggleShowTimeComplete}
+                                                        seconds2dayhrmin={seconds2dayhrmin}
+                                                        tableWidth={columnWidths.dateWidth}
+                                                        taskDetailsWidth={columnWidths.taskDetailsWidth}
+                                                        onSaveFetchProjects={fetchProjects}
+                                                    />
                                                 ))
-                                        ) : (
-                                            <AggregateTaskDetailsView columnWidths={columnWidths} dates={dates} localShowTimeDetails={localShowTimeDetails} handleToggleShowTimeComplete={handleToggleShowTimeComplete}
-                                                seconds2dayhrmin={seconds2dayhrmin} project={project} employee={employee} />
-                                        )}
-                                    </>
-                                )}
+                                            ) : (
+                                                <AggregateTaskDetailsView
+                                                    columnWidths={columnWidths}
+                                                    dates={dates}
+                                                    localShowTimeDetails={localShowTimeDetails}
+                                                    handleToggleShowTimeComplete={handleToggleShowTimeComplete}
+                                                    seconds2dayhrmin={seconds2dayhrmin}
+                                                    project={project}
+                                                    employee={employee}
+                                                />
+                                            )}
+                                        </>
+                                    )}
+                                </tr>
+                            ))
+                        ) : (
+                            <tr>
+                                <td style={{ textAlign: 'center' }} colSpan={9}>No Projects Assigned.</td>
                             </tr>
-                        </React.Fragment>
-                    ))
-                ) : (
-                    <td style={{ textAlign: 'center' }} colSpan={9}>No Projects Assigned.</td>
-                )
+                        )}
+                    </tbody>
+                </table>
             )}
+
             {selectedProject && (
                 <EditProjectPopup
                     open={editProjectDialogOpen}
                     handleClose={handleCloseEditProjectDialog}
                     projectDetails={selectedProject}
                     onSave={handleSaveEditProject}
+                    onSaveFetchProjects={fetchProjects}
                 />
             )}
             {selectedProjectId && (
@@ -238,6 +261,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                     handleClose={handleCloseDeleteProjectDialog}
                     selectedProjectId={selectedProjectId}
                     projectName={projectName}
+                    onSaveFetchProjects={fetchProjects}
                 />
             )}
         </>
