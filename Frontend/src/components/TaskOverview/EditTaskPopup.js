@@ -56,7 +56,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
       setOriginalTaskName(projectDetails.taskName); // Store the original task name
       setTaskActualTime(projectDetails.taskActualTime || '');
       setTaskDetails(projectDetails.taskDetails);
-      setLastTask(projectDetails.projectLastTask || false);
+      setLastTask((projectDetails.projectLastTask == projectDetails.taskId) || false);
       convertTimeToHoursAndMinutes(projectDetails.taskActualTime);
     }
   }, [projectDetails]);
@@ -72,12 +72,12 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
   };
 
   const handleSave = async () => {
-   
+
 
     const taskData = {
       projectName,
       taskName,
-      originalTaskName, // Include the original task name in the request
+      originalTaskName,
       lastTask,
       taskActualTime: hours * 3600 + minutes * 60,
       taskDetails,
