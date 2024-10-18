@@ -1507,7 +1507,7 @@ exports.saveEditTask = (req, res) => {
           }
         });
       } else {
-        const updateProjectQuery = `UPDATE projects SET lasttask = '0' WHERE ProjectName = ?`;
+        const updateProjectQuery = `UPDATE projects SET lasttask = '0', taskid=' ' WHERE ProjectName = ?`;
         db.query(updateProjectQuery, [projectName], (err) => {
           if (err) {
             console.error('Error updating project:', err);
