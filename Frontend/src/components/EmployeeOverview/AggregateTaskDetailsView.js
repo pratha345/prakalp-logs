@@ -22,10 +22,10 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
         }
     };
 
-    const fetchProjectTimeDetails = async (projectName, userId, startDate) => {
+    const fetchProjectTimeDetails = async (projectName, userId, assignRole, startDate) => {
         try {
             const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empOverviewIndAggPATimes`, {
-                params: { projectName, userId, startDate }
+                params: { projectName, userId, assignRole, startDate }
             });
 
             const updatedProjectTimeDetails = { planned: {}, actual: {}, projectName: response.data.data[0]?.projectName || '' };
@@ -60,12 +60,17 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
     const decrypToken = getUserDataFromToken();
 
     useEffect(() => {
-        const assignBy = employee.id;
+        const assignBy = decrypToken.id;
+        const assignRole = decrypToken.Type;
         const projectName = project.projectName;
         const startDate = dates[0]?.ymdDate;
-        fetchTaskDetails(assignBy, projectName);
-        fetchProjectTimeDetails(projectName, assignBy, startDate);
-    }, [employee.id, project.projectName, dates]);
+    
+        // Fetch project time details when project or dates change
+        if (project.projectId && dates.length > 0) {
+            fetchTaskDetails(assignBy, projectName);
+          fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
+        }
+      }, [project, dates]);
 
 
     function getTaskStatusColor(requiredTime, takenTime) {
