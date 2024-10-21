@@ -5,7 +5,7 @@ import {Dialog,DialogActions,DialogContent,DialogTitle,Button,TextField,FormCont
 import CloseIcon from "@mui/icons-material/Close";
 import DisabledByDefaultIcon from '@mui/icons-material/DisabledByDefault';
 import { format, subDays } from "date-fns";
-
+import { ArrowUpward, ArrowDownward } from "@mui/icons-material"; // Import arrow icons for sorting
 
 const LogsPopup = ({ open, handleClose, employee }) => {
   const [fromDate, setFromDate] = useState(
@@ -38,6 +38,8 @@ const LogsPopup = ({ open, handleClose, employee }) => {
 
   const [projectDropdownOpen, setProjectDropdownOpen] = useState(false);
   const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
+
+  const [sortConfig, setSortConfig] = useState({ key: "", direction: "" }); // State for sorting
 
   const StyledTableContainer = styled(TableContainer)(({ theme }) => ({
     backgroundColor: "#6c6e7e",
@@ -252,7 +254,63 @@ const filterTasks = (selectedProjects) => {
     );
   });
 
-  const currentData = filteredLogs
+  // const currentData = filteredLogs
+  //   .filter((log) =>
+  //     selectedProjects.length === 0
+  //       ? true
+  //       : selectedProjects.includes(log.projectName)
+  //   )
+  //   .filter((log) =>
+  //     selectedTasks.length === 0 ? true : selectedTasks.includes(log.taskName)
+  //   )
+  //   .slice((currentPage - 1) * pageLength, currentPage * pageLength);
+
+ 
+
+
+  const renderSortIcon = (column) => {
+    if (sortConfig.key === column) {
+      return sortConfig.direction === "asc" ? (
+        <ArrowUpward fontSize="small" />
+      ) : (
+        <ArrowDownward fontSize="small" />
+      );
+    }
+    return null;
+  };
+  
+  // Sorting logic
+  const handleSort = (key) => {
+    let direction = "asc";
+    if (sortConfig.key === key && sortConfig.direction === "asc") {
+      direction = "desc";
+    }
+    setSortConfig({ key, direction });
+  };
+  
+  // Apply sorting to the filteredLogs array
+  const sortedLogs = [...filteredLogs].sort((a, b) => {
+    if (sortConfig.key) {
+      let compareA = a[sortConfig.key] || ''; // In case of null/undefined values
+      let compareB = b[sortConfig.key] || '';
+  
+      // Convert date strings to Date objects for comparison
+      if (sortConfig.key === "date") {
+        compareA = new Date(compareA);
+        compareB = new Date(compareB);
+      }
+  
+      if (sortConfig.direction === "asc") {
+        return compareA > compareB ? 1 : -1;
+      } else {
+        return compareA < compareB ? 1 : -1;
+      }
+    }
+    return 0;
+  });
+  
+  // Now apply pagination to the sorted data
+  const currentData = sortedLogs
     .filter((log) =>
       selectedProjects.length === 0
         ? true
@@ -262,7 +320,7 @@ const filterTasks = (selectedProjects) => {
       selectedTasks.length === 0 ? true : selectedTasks.includes(log.taskName)
     )
     .slice((currentPage - 1) * pageLength, currentPage * pageLength);
-
+  
   const firstItem = (currentPage - 1) * pageLength + 1;
   const lastItem = Math.min(currentPage * pageLength, totalItems);
 
@@ -500,19 +558,32 @@ const filterTasks = (selectedProjects) => {
             sx={{ maxHeight: "inherit", overflow: "auto" }}
           >
             <StyledTable id="LogTable">
-              <TableHead>
-                <TableRow>
-                  <StyledTableHeadCell>Date</StyledTableHeadCell>
-                  <StyledTableHeadCell>Project Name</StyledTableHeadCell>
-                  <StyledTableHeadCell>Task Name</StyledTableHeadCell>
-                  <StyledTableHeadCell>
-                    Time Required (Hr:Min)
-                  </StyledTableHeadCell>
-                  <StyledTableHeadCell>Time Taken (Hr:Min)</StyledTableHeadCell>
-                  <StyledTableHeadCell>Activity</StyledTableHeadCell>
-                  <StyledTableHeadCell>Logs</StyledTableHeadCell>
-                </TableRow>
-              </TableHead>
+             <TableHead>
+  <TableRow>
+    <StyledTableHeadCell onClick={() => handleSort("date")}>
+      Date {renderSortIcon("date")}
+    </StyledTableHeadCell>
+    <StyledTableHeadCell onClick={() => handleSort("projectName")}>
+      Project Name {renderSortIcon("projectName")}
+    </StyledTableHeadCell>
+    <StyledTableHeadCell onClick={() => handleSort("taskName")}>
+      Task Name {renderSortIcon("taskName")}
+    </StyledTableHeadCell>
+    <StyledTableHeadCell onClick={() => handleSort("timeRequired")}>
+      Time Required (Hr:Min) {renderSortIcon("timeRequired")}
+    </StyledTableHeadCell>
+    <StyledTableHeadCell onClick={() => handleSort("timeTaken")}>
+      Time Taken (Hr:Min) {renderSortIcon("timeTaken")}
+    </StyledTableHeadCell>
+    <StyledTableHeadCell onClick={() => handleSort("activity")}>
+      Activity {renderSortIcon("activity")}
+    </StyledTableHeadCell>
+    <StyledTableHeadCell onClick={() => handleSort("logs")}>
+      Logs {renderSortIcon("logs")}
+    </StyledTableHeadCell>
+  </TableRow>
+</TableHead>
+
               <TableBody>
                 {currentData && currentData.length > 0 ? (
                   currentData.map((log, index) => {
