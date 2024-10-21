@@ -100,7 +100,7 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
         const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/completeTask`, taskCompleteData);
         if (response.data === 'Success') {
           fetchTaskTimings();
-          toast.success('Task timimg changed successfully.')
+          toast.success('Changes saved successfully.')
           setTimeout(handleClose, 2500);
         } else {
           toast.error('Error saving task data');
