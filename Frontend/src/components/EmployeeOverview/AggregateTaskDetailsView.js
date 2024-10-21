@@ -60,8 +60,8 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
     const decrypToken = getUserDataFromToken();
 
     useEffect(() => {
-        const assignBy = decrypToken.id;
-        const assignRole = decrypToken.Type;
+        const assignBy = employee.id;
+        const assignRole = employee.Type;
         const projectName = project.projectName;
         const startDate = dates[0]?.ymdDate;
     
