@@ -778,8 +778,6 @@ exports.empOverviewTaskDtlsIndAggView = (req, res) => {
     WHERE projectName = ?;
   `;
 
-
-
   // Third query to sum up time to complete and actual time taken for tasks assigned to a specific employee
   const query2 = `
     SELECT SUM(p.timetocomplete) as Required, SUM(te.actualtimetocomplete_emp) as Taken 
@@ -1558,5 +1556,114 @@ const updateTaskEmp = (taskId, taskDetails, taskActualTime, res) => {
       return res.status(500).send('Error updating Taskemp');
     }
     res.send('Success');
+  });
+};
+
+
+exports.projectOverviewIndAggPATimes = (req, res) => {
+  const { projectNames, userId, assignRole, startDate, endDate } = req.query;
+
+  // Check if the required parameters are provided
+  if (!projectNames || !Array.isArray(projectNames) || projectNames.length === 0) {
+    return res.status(400).json({ message: 'Project names are required and must be an array.' });
+  }
+
+  if (!userId) {
+    return res.status(400).json({ message: 'User ID is required.' });
+  }
+
+  const taskIdQuery = `
+    SELECT id 
+    FROM Task 
+    WHERE projectName IN (?)
+  `;
+
+  db.query(taskIdQuery, [projectNames], (err, taskIds) => {
+    if (err) {
+      console.error('Error executing task ID query:', err);
+      return res.status(500).json({ message: 'Internal server error', error: err.message });
+    }
+
+    const taskIdList = taskIds.map(task => task.id);
+
+    if (taskIdList.length === 0) {
+      return res.status(200).json({ message: 'No tasks found for the given criteria', data: [] });
+    }
+
+    // Validate and parse the start and end dates
+    const startDateObj = new Date(startDate);
+    const endDateObj = new Date(endDate);
+    if (isNaN(startDateObj) || isNaN(endDateObj)) {
+      return res.status(400).json({ message: 'Invalid start or end date' });
+    }
+
+    // Generate an array of dates between startDate and endDate
+    const dateArray = [];
+    for (let d = new Date(startDateObj); d <= endDateObj; d.setDate(d.getDate() + 1)) {
+      dateArray.push(d.toISOString().split('T')[0]);
+    }
+
+    let taskDataQuery;
+    let queryParams = [];
+
+    // Build the SQL query based on the user role
+    if (assignRole === 'Employee') {
+      taskDataQuery = `
+        SELECT 
+          DATE(te.tasktimeemp) AS date, 
+          t.projectName, 
+          SUM(te.timetocomplete_emp) AS planned, 
+          SUM(te.actualtimetocomplete_emp) AS actual 
+        FROM Taskemp te
+        INNER JOIN Task t ON te.taskid = t.id
+        WHERE te.taskid IN (?) 
+        AND te.AssignedTo_emp = ? 
+        AND DATE(te.tasktimeemp) IN (?)
+        GROUP BY DATE(te.tasktimeemp), t.projectName
+      `;
+      queryParams = [taskIdList, userId, dateArray];
+    } else {
+      // Admin role - allow multiple employee IDs
+      taskDataQuery = `
+        SELECT 
+          DATE(te.tasktimeemp) AS date, 
+          t.projectName, 
+          SUM(te.timetocomplete_emp) AS planned, 
+          SUM(te.actualtimetocomplete_emp) AS actual 
+        FROM Taskemp te
+        INNER JOIN Task t ON te.taskid = t.id
+        WHERE te.taskid IN (?) 
+        AND te.AssignedTo_emp IN (?) 
+        AND DATE(te.tasktimeemp) IN (?)
+        GROUP BY DATE(te.tasktimeemp), t.projectName
+      `;
+      // Convert userId to an array if it's not already
+      const employeeIds = Array.isArray(userId) ? userId : [userId];
+      queryParams = [taskIdList, employeeIds, dateArray];
+    }
+
+    // Execute the task data query
+    db.query(taskDataQuery, queryParams, (err, taskData) => {
+      if (err) {
+        console.error('Error executing task data query:', err);
+        return res.status(500).json({ message: 'Internal server error', error: err.message });
+      }
+
+      // Format the results
+      const formattedData = taskData.map(row => {
+        const taskDate = new Date(row.date);
+        const adjustedDate = new Date(taskDate.getTime() - taskDate.getTimezoneOffset() * 60000);
+        const formattedDate = adjustedDate.toISOString().split('T')[0];
+
+        return {
+          taskDate: formattedDate,
+          projectName: row.projectName,
+          planned: row.planned || 0,
+          actual: row.actual || 0
+        };
+      });
+
+      res.status(200).json({ message: 'Success', data: formattedData });
+    });
   });
 };

@@ -20,4 +20,6 @@ router.get('/empOverviewTaskDtlsIndIndView', taskController.empOverviewTaskDtlsI
 router.get('/empOverviewIndIndPATimes', taskController.empOverviewIndIndPATimes);
 router.post('/deleteTask', taskController.deleteTask);
 router.post('/saveEditTask', taskController.saveEditTask);
+router.get('/projectOverviewIndAggPATimes', taskController.projectOverviewIndAggPATimes);
+
 module.exports = router;

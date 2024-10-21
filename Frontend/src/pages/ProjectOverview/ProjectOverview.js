@@ -129,33 +129,32 @@ const fetchTaskDetails = async (assignBy, projectName) => {
 
 const fetchProjectTimeDetails = async (projectName, userId, startDate) => {
   try {
-      const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empOverviewIndAggPATimes`, {
-          params: { projectName, userId, startDate }
-      });
+    const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/projectOverviewIndAggPATimes`, {
+      params: { projectName, userId, startDate }
+  });
 
-      const updatedProjectTimeDetails = { planned: {}, actual: {}, projectName: response.data.data[0]?.projectName || '' };
-      response.data.data.forEach(row => {
-          updatedProjectTimeDetails.planned[row.taskDate] = row.planned || 0;
-          updatedProjectTimeDetails.actual[row.taskDate] = row.actual || 0;
-      });
+    const updatedProjectTimeDetails = { planned: {}, actual: {}, projectName: response.data.data[0]?.projectName || '' };
+    response.data.data.forEach(row => {
+      updatedProjectTimeDetails.planned[row.taskDate] = row.planned || 0;
+      updatedProjectTimeDetails.actual[row.taskDate] = row.actual || 0;
+    }); 
 
-      // Set 3-specific time details
-      setProjectTimeDetails(prevState => ({
-          ...prevState,
-          [project.projectId]: updatedProjectTimeDetails,
-      }));
+    setProjectTimeDetails(prevState => ({
+      ...prevState,
+      [project.projectId]: updatedProjectTimeDetails,
+    }));
   } catch (error) {
-      console.error('Error fetching project time details:', error);
+    console.error('Error fetching project time details:', error);
   }
 };
 
 useEffect(() => {
   const assignBy = employee.id;
-  const projectName = project.projectName;
+  const projectName = projects.projectName;
   const startDate = dates[0]?.ymdDate;
   fetchTaskDetails(assignBy, projectName);
   fetchProjectTimeDetails(projectName, assignBy, startDate);
-}, [project.projectName, dates]);
+}, [projects.projectName, dates]); 
 
 const handleOpenSettingsDialog = () => {
   setSettingsDialogOpen(true);
@@ -193,8 +192,8 @@ const handleCloseSettingsDialog = () => {
         }
       });
   
-      console.log('Project Details Response:', response.data);
-      console.log('Total Task Count from Project Details:', response.data.totalTaskCount);
+      // console.log('Project Details Response:', response.data);
+      // console.log('Total Task Count from Project Details:', response.data.totalTaskCount);
   
       const totalPlannedSum = Object.values(response.data.projects).reduce(
         (acc, projectDetail) => acc + (projectDetail.planned || 0),
@@ -559,66 +558,9 @@ const handleCloseSettingsDialog = () => {
                                             borderWidth: 'thin',}}>
                                              {seconds2hrmin(projectTimeDetails[project.projectId]?.actual[date.ymdDate] || 0)}</td>
                                
-                               
-                                {/* <td key={i} style={{ padding: '0', fontSize: '15px',  overflow: 'hidden' }}>
-                                    <div
-                                        title='Create New Task'
-                                        style={{
-                                            cursor: 'pointer',
-                                            paddingTop: '0.2rem',
-                                            
-                                            display: 'block',
-                                            backgroundColor: 'gray',
-                                            color: 'white',
-                                            border: 'none',
-                                            textAlign: 'center',
-                                            height: '2rem',
-                                            verticalAlign: 'middle',
-                                        }}
-                                        
-                                    >
-                                        {seconds2hrmin(projectTimeDetails[project.projectId]?.planned[date.ymdDate] || 0)}
-                                    </div>
-                                    <div
-                                        style={{
-                                            paddingTop: '0.2rem',
-                                            
-                                            display: 'block',
-                                            borderStyle: 'solid none none none',
-                                            textAlign: 'center',
-                                            height: '2rem',
-                                            verticalAlign: 'middle',
-                                            borderWidth: 'thin',
-                                        }}
-                                    >
-                                        {seconds2hrmin(projectTimeDetails[project.projectId]?.actual[date.ymdDate] || 0)}
-                                    </div>
-                                </td> */}
                                 </>
                             ))}
 
-
-                            {/* <td>1</td>
-                            <td>1</td>
-                            <td>2</td>
-                            <td>2</td>
-                            <td>3</td>
-                            <td>3</td>
-                            <td>4</td>
-                            <td>4</td>
-                            <td>5</td>
-                            <td>5</td>
-                            <td>6</td>
-                            <td>6</td>
-                            <td>7</td>
-                            <td>7</td> */}
-                            {/* <td
-                              className="text-center addtask"
-                              style={{ fontSize: "13.44px", verticalAlign: "middle" }}
-                              colSpan="15"
-                            >
-                              test
-                            </td> */}
                           </>
                         ) : (
                           <td
