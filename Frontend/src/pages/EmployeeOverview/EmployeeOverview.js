@@ -440,7 +440,7 @@ function EmployeeOverview() {
                   </div>
                 </td>
                 {showExpand[employee.id] ? (
-                  <IndividualTableCellsView seconds2hrmin={seconds2hrmin} employee={employee} isComplete={showComplete} dates={dates} columnWidths={columnWidths} />
+                  <IndividualTableCellsView seconds2hrmin={seconds2hrmin} employee={employee} isComplete={showComplete} dates={dates} columnWidths={columnWidths} fetchProjects={fetchProjects} />
                 ) : (
                   <AggregateTableCellsView onProjectsCountUpdate={onProjectsCountUpdate} seconds2hrmin={seconds2hrmin} employee={employee} isComplete={showComplete} dates={dates} />
                 )}

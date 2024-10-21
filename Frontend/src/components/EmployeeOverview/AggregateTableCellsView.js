@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 
-function AggregateTableCellsView({ employee, isComplete, dates, onProjectsCountUpdate }) {
+function AggregateTableCellsView({ employee, isComplete, dates, onProjectsCountUpdate}) {
     const [localShowTimeDetails, setLocalShowTimeDetails] = useState(true);
     const [projectsCount, setProjectsCount] = useState(0);
     const [totalTasks, setTotalTasks] = useState(0);

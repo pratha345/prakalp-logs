@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import AddTaskModal from '../Navbar/Dropdown/Add Task/AddTask';
 
-function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths }) {
+function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths,fetchProjects }) {
     const [addTaskDialogOpen, setAddTaskDialogOpen] = useState(false);
     const [projectTimeDetails, setProjectTimeDetails] = useState({});
     const [taskDetails, setTaskDetails] = useState({ tasks: 0, required: 0, taken: 0 });
@@ -91,6 +91,16 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
         setAddTaskDialogOpen(false);
     };    
 
+    const handleTaskSaved = () => {
+        const assignBy = decrypToken.id;
+        const assignRole = decrypToken.Type;
+        const projectName = project.projectName;
+        const startDate = dates[0]?.ymdDate;
+    
+        // Fetch the updated time details after the task is saved
+        fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
+      };
+
     return (
         <div style={{ width: '100%' }}>
             <td style={{ minWidth: `${columnWidths.taskDetailsWidth * 0.93}px`, padding: '0', border: 'none' }}>
@@ -163,7 +173,7 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
                 </td>
             ))}
 
-            {<AddTaskModal projectName={project.projectName} open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} />}
+            {<AddTaskModal projectName={project.projectName} open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={fetchProjects} onTaskSaved={handleTaskSaved} />}
         </div>
     );
 }

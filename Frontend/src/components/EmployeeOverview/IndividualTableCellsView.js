@@ -231,6 +231,8 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                                                     seconds2dayhrmin={seconds2dayhrmin}
                                                     project={project}
                                                     employee={employee}
+                                                    fetchProjects={fetchProjects}
+                                                    
                                                 />
                                             )}
                                         </>
