@@ -15,7 +15,7 @@ const theme = createTheme({
   },
 });
 
-const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects }) => {
+const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects, role }) => {
   const [projectName, setProjectName] = useState('');
   const [taskName, setTaskName] = useState('');
   const [originalTaskName, setOriginalTaskName] = useState('');
@@ -27,6 +27,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
   const [hours, setHours] = useState(0);
   const [minutes, setMinutes] = useState(0);
   const [projects, setProjects] = useState([]);
+  const [approvalStatus, setApprovalStatus] = useState(null);
 
   const showMessage = (setMessage, message) => {
     setMessage(message);
@@ -56,7 +57,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
       setOriginalTaskName(projectDetails.taskName); // Store the original task name
       setTaskActualTime(projectDetails.taskActualTime || '');
       setTaskDetails(projectDetails.taskDetails);
-      setLastTask((projectDetails.projectLastTask == projectDetails.taskId) || false);
+      setLastTask((projectDetails.projectLastTask === projectDetails.taskId) || false);
       convertTimeToHoursAndMinutes(projectDetails.taskActualTime);
     }
   }, [projectDetails]);
@@ -72,8 +73,6 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
   };
 
   const handleSave = async () => {
-
-
     const taskData = {
       projectName,
       taskName,
@@ -81,6 +80,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
       lastTask,
       taskActualTime: hours * 3600 + minutes * 60,
       taskDetails,
+      approvalStatus: (role === 'Admin' || role === 'Team Leader') ? approvalStatus : null, // Only include approval status for team leads
     };
 
     try {
@@ -98,6 +98,16 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
     }
   };
 
+  const handleApprove = () => {
+    setApprovalStatus(1);
+    toast.success('Task approved!');
+  };
+
+  const handleDisapprove = () => {
+    setApprovalStatus(0);
+    toast.error('Task disapproved!');
+  };
+
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={handleClose} aria-labelledby="edit-project-title" maxWidth="sm" fullWidth>
@@ -111,7 +121,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
             <InputLabel>Select Project</InputLabel>
             <Select
               label="Select Project"
-              size='small'
+              size="small"
               margin="dense"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
@@ -136,18 +146,14 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
           <TextField
             label="Task Name"
             fullWidth
-            size='small'
+            size="small"
             margin="dense"
             value={taskName}
             onChange={(e) => setTaskName(e.target.value)}
             style={{ fontFamily: 'Nunito' }}
           />
           <FormControlLabel
-            control={<Checkbox
-              checked={lastTask}
-              onChange={(e) => setLastTask(e.target.checked)}
-              id="islasttask"
-            />}
+            control={<Checkbox checked={lastTask} onChange={(e) => setLastTask(e.target.checked)} id="islasttask" />}
             label="Last Task"
           />
           <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '16px' }}>Time Required</InputLabel>
@@ -155,14 +161,12 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
             style={{ marginRight: '1rem', width: '9rem' }}
             margin="dense"
             id="addprojhr"
-            size='small'
+            size="small"
             type="number"
             value={hours}
             onChange={(e) => setHours(Number(e.target.value))}
             InputProps={{
-              endAdornment: (
-                <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>
-              ),
+              endAdornment: <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>,
               style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
               inputProps: { min: 0, max: 12, style: { padding: '1.3rem' } }
             }}
@@ -174,9 +178,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
             value={minutes}
             onChange={(e) => setMinutes(Number(e.target.value))}
             InputProps={{
-              endAdornment: (
-                <InputAdornment position="end" style={{ outline: 'none' }}>Min</InputAdornment>
-              ),
+              endAdornment: <InputAdornment position="end" style={{ outline: 'none' }}>Min</InputAdornment>,
               style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
               inputProps: { min: 0, max: 59, style: { padding: '1.3rem' } }
             }}
@@ -184,7 +186,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
           <TextField
             label="Task Details"
             fullWidth
-            size='small'
+            size="small"
             margin="dense"
             multiline
             rows={2}
@@ -199,6 +201,22 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects 
               }
             }}
           />
+          {(role === 'Admin' || role === 'Team Leader') && (
+            <div style={{ marginTop: '20px' }}>
+              <Button
+                style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white', marginRight: '10px' }}
+                onClick={handleApprove}
+              >
+                Approve
+              </Button>
+              <Button
+                style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }}
+                onClick={handleDisapprove}
+              >
+                Disapprove
+              </Button>
+            </div>
+          )}
         </DialogContent>
         <DialogActions style={{ padding: '8px 24px' }}>
           <Button style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }} onClick={handleClose}>
