@@ -1522,8 +1522,8 @@ exports.saveEditTask = (req, res) => {
 };
 const updateProjectAndTask = (projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res) => {
   // Update the project to set the last task flag
-  const updateProjectQuery = `UPDATE projects SET lasttask = '1' WHERE ProjectName = ?`;
-  db.query(updateProjectQuery, [projectName], (err) => {
+  const updateProjectQuery = `UPDATE projects SET lasttask = '1', taskid = ? WHERE ProjectName = ?`;
+  db.query(updateProjectQuery, [taskId,projectName], (err) => {
     if (err) {
       console.error('Error updating project:', err);
       return res.status(500).send('Error updating project');
