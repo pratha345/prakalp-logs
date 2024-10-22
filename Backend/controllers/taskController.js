@@ -51,29 +51,47 @@ exports.createTask = (req, res) => {
         res.status(500).send('Error');
       } else {
         const taskId = result.insertId;
-        let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
-        db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err, result) => {
-          if (err) {
-            console.error('Error updating project:', err);
-            res.status(500).send('Error');
-          } else {
-            if (Empname !== 'Selectedemp') {
-              let insertTaskEmpSql = `INSERT INTO Taskemp (taskid, tasktimeemp, AssignedTo_emp, timetocomplete_emp) VALUES (?, ?, ?, ?)`;
-              db.query(insertTaskEmpSql, [taskId, assignDate, AssignTo, taskcompleteat_assign], (err, result) => {
-                if (err) {
-                  console.error('Error inserting task employee:', err);
-                  res.status(500).send('Error');
-                } else {
-                  res.send('Success');
-                }
-              });
+        
+        let updateProjectSql;
+        if (islasttask == 1) {
+          updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
+          db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err, result) => {
+            if (err) {
+              console.error('Error updating project:', err);
+              res.status(500).send('Error');
             } else {
-              res.send('Success');
+              handleTaskEmployeeInsertion(taskId);
             }
-          }
-        });
+          });
+        } else {
+          updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = '' WHERE ProjectName = ?`;
+          db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
+            if (err) {
+              console.error('Error updating project:', err);
+              res.status(500).send('Error');
+            } else {
+              handleTaskEmployeeInsertion(taskId);
+            }
+          });
+        }
       }
     });
+  }
+
+  function handleTaskEmployeeInsertion(taskId) {
+    if (Empname !== 'Selectedemp') {
+      let insertTaskEmpSql = `INSERT INTO Taskemp (taskid, tasktimeemp, AssignedTo_emp, timetocomplete_emp) VALUES (?, ?, ?, ?)`;
+      db.query(insertTaskEmpSql, [taskId, assignDate, AssignTo, taskcompleteat_assign], (err, result) => {
+        if (err) {
+          console.error('Error inserting task employee:', err);
+          res.status(500).send('Error');
+        } else {
+          res.send('Success');
+        }
+      });
+    } else {
+      res.send('Success');
+    }
   }
 };
 
@@ -1498,7 +1516,6 @@ exports.saveEditTask = (req, res) => {
           }
 
           if (result.length > 0) {
-            console.log('Last task already exists for project:', projectName);
             res.send('Last Task exists');
           } else {
             updateProjectAndTask(projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res);
