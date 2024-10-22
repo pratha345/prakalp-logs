@@ -24,7 +24,6 @@ const getBackgroundColor = (proj_status) => {
     }
 };
 
-const userData = getUserDataFromToken();
 
 function GradientCircularProgress() {
     return (
@@ -66,7 +65,11 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
         }));
     };
 
+    const userData2 = getUserDataFromToken();
+
     const fetchProjects = async () => {
+        
+        const userData = getUserDataFromToken();
         try {
             const filterState = JSON.parse(localStorage.getItem(
                 userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
@@ -182,7 +185,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                     <tbody>
                         {projects.length > 0 ? (
                             projects.map((project) => (
-                                <tr key={project.projectId} style={{border:'none'}}>
+                                <tr key={project.projectId} style={{ border: 'none' }}>
                                     <td style={{ fontSize: '13.5px', padding: '0', backgroundColor: getBackgroundColor(project.proj_status), minWidth: `${(columnWidths.projectWidth / 16) * 0.98}rem` }}>
                                         <div className="text-left" style={{ backgroundColor: getBackgroundColor(project.proj_status), color: 'black', paddingLeft: '0.5rem', fontSize: '13.44px' }}>
                                             {project.assigntaskpresent && (
@@ -194,7 +197,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                                                 />
                                             )}
                                             [{project.projectSalesOrder}]
-                                            {userData.Type !== "Employee" && (
+                                            {userData2.Type !== "Employee" && (
                                                 <a className="deleteproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Delete project" name={project.proid} onClick={() => handleOpenDeleteProjectDialog(project.projectId, project.projectName)}>
                                                     <FontAwesomeIcon icon={faTrashAlt} className="text-danger" />
                                                 </a>
@@ -232,7 +235,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                                                     project={project}
                                                     employee={employee}
                                                     fetchProjects={fetchProjects}
-                                                    
+
                                                 />
                                             )}
                                         </>
