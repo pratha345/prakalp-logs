@@ -208,6 +208,7 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
             handleClose={handleCloseEditTaskDialog}
             projectDetails={selectedProject}
             onSaveFetchProjects= {onSaveFetchProjects}
+            role={userData.Type}
           />
 
           {deleteTaskDialogOpen && (
