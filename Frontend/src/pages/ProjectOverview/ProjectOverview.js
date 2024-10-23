@@ -120,33 +120,43 @@ const fetchTaskDetails = async (assignBy, projectName) => {
       const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empOverviewTaskDtlsIndAggView`, {
           params: { assignBy, projectName }
       });
-      setTaskDetails(response.data);
-  } catch (error) {
-      console.error('Error fetching task details:', error);
-  }
-};
 
+      // Create a structured format for project time details
+      const newProjectTimeDetails = {};
+      const totalPlannedByDate = {};
+      const totalActualByDate = {};
 
-const fetchProjectTimeDetails = async (projectName, userId, startDate) => {
-  try {
-    const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/projectOverviewIndAggPATimes`, {
-      params: { projectName, userId, startDate }
-  });
+      response.data.data.forEach(item => {
+        const { taskDate, projectName, planned, actual } = item;
 
-    const updatedProjectTimeDetails = { planned: {}, actual: {}, projectName: response.data.data[0]?.projectName || '' };
-    response.data.data.forEach(row => {
-      updatedProjectTimeDetails.planned[row.taskDate] = row.planned || 0;
-      updatedProjectTimeDetails.actual[row.taskDate] = row.actual || 0;
-    }); 
+        // Initialize the project entry if it doesn't exist
+        if (!newProjectTimeDetails[projectName]) {
+          newProjectTimeDetails[projectName] = { planned: {}, actual: {} };
+        }
 
-    setProjectTimeDetails(prevState => ({
-      ...prevState,
-      [project.projectId]: updatedProjectTimeDetails,
-    }));
-  } catch (error) {
-    console.error('Error fetching project time details:', error);
-  }
-};
+        // Assign planned and actual values by taskDate
+        newProjectTimeDetails[projectName].planned[taskDate] = planned || 0; // Default to 0 if not provided
+        newProjectTimeDetails[projectName].actual[taskDate] = actual || 0; // Default to 0 if not provided
+
+        // Sum planned and actual times by taskDate
+        totalPlannedByDate[taskDate] = (totalPlannedByDate[taskDate] || 0) + (planned || 0);
+        totalActualByDate[taskDate] = (totalActualByDate[taskDate] || 0) + (actual || 0);
+      });
+
+      // Update the state
+      setProjectTimeDetails(prevState => ({
+        ...prevState,
+        ...newProjectTimeDetails // Merge new data with existing state
+      }));
+
+      // Set total sums to state for rendering
+      setTotalPlannedByDate(totalPlannedByDate);
+      setTotalActualByDate(totalActualByDate);
+
+    } catch (error) {
+      console.error('Error fetching project time details:', error);
+    }
+  };
 
 useEffect(() => {
   const assignBy = employee.id;
@@ -172,7 +182,11 @@ useEffect(() => {
       setProjects(response.data.projects); // Set projects state with the response data
       setTotalProjects(response.data.totalProjects); // Set total projects count
       fetchProjectDetails(response.data.projects);
-      
+
+      const projectNames = response.data.projects.map(project => project.ProjectName);
+
+      fetchProjectTimeDetails(projectNames, decrypToken.id, decrypToken.Type, dates[0]?.ymdDate, dates[dates.length - 1]?.ymdDate);
+
       setLoading(false);
     } catch (err) {
       setError(err);
@@ -540,24 +554,29 @@ useEffect(() => {
                             <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#c6e6eb'}}>{seconds2hrmin(CMPactual)}</td>
 
 
-                            {dates.map((date, i) => (
-                              <>
-                              <td  key={i} style={{
-                                            cursor: 'pointer',
-                                            backgroundColor: '#858796',
-                                            textAlign: 'center',
-                                            height: '2rem',
-                                            verticalAlign: 'middle',
-                                        }}>{seconds2hrmin(projectTimeDetails[project.projectId]?.planned[date.ymdDate] || 0)}</td>
-
-                              <td key={i} style={{ borderStyle: 'solid none none none',
-                                            textAlign: 'center',
-                                            height: '2rem',
-                                            verticalAlign: 'middle',
-                                            borderWidth: 'thin',}}>
-                                             {seconds2hrmin(projectTimeDetails[project.projectId]?.actual[date.ymdDate] || 0)}</td>
-                               
-                                </>
+                            {dates.map((date, dateIndex) => (
+                              <React.Fragment key={dateIndex}>
+                                <td style={{
+                                  cursor: 'pointer',
+                                  backgroundColor: '#858796',
+                                  textAlign: 'center',
+                                  height: '2rem',
+                                  verticalAlign: 'middle',
+                                }}>
+                                  {/* Use current project to access time details */}
+                                  {seconds2hrmin(projectTimeDetails[project.ProjectName]?.planned[date.ymdDate] || 0)}
+                                </td>
+                                <td style={{
+                                  borderStyle: 'solid none none none',
+                                  textAlign: 'center',
+                                  height: '2rem',
+                                  verticalAlign: 'middle',
+                                  borderWidth: 'thin',
+                                }}>
+                                  {/* Use current project to access actual time details */}
+                                  {seconds2hrmin(projectTimeDetails[project.ProjectName]?.actual[date.ymdDate] || 0)}
+                                </td>
+                              </React.Fragment>
                             ))}
 
                           </>
