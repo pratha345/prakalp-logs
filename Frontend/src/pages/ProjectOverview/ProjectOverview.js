@@ -42,6 +42,9 @@ const ProjectOverview = () => {
   const [projectTimeDetails, setProjectTimeDetails] = useState({});
   const decrypToken = getUserDataFromToken();
   const [taskDetails, setTaskDetails] = useState({ tasks: 0, required: 0, taken: 0 });
+  const [totalPlannedByDate, setTotalPlannedByDate] = useState({});
+  const [totalActualByDate, setTotalActualByDate] = useState({});
+
 
   const navigate = useNavigate();
 
@@ -462,21 +465,17 @@ const ProjectOverview = () => {
                     <th className="totalCol">{totalCMPNosSum}</th>
                     <th className="totalCol">{seconds2hrmin(totalCMPPlannedSum)}</th>
                     <th className="totalCol">{seconds2hrmin(totalCMPActualSum)}</th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
-                    <th className="totalCol"></th>
+                    {dates.map((date) => {
+                      const dateString = date.ymdDate;
+                      const plannedSum = seconds2hrmin(totalPlannedByDate[dateString] || 0);
+                      const actualSum = seconds2hrmin(totalActualByDate[dateString] || 0);
+                      return (
+                        <>
+                          <th className="totalCol">{plannedSum}</th>
+                          <th className="totalCol">{actualSum}</th>
+                        </>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody id="projectviewtbody">
@@ -491,8 +490,8 @@ const ProjectOverview = () => {
                     const WIPplanned = projectDetail.WIPplanned || 0;
                     const WIPactual = projectDetail.WIPactual || 0;
                     const CMPnos = projectDetail.CMPnos || '-';
-                    const CMPplanned  = projectDetail.CMPplanned || 0;
-                    const CMPactual  = projectDetail.CMPactual || 0;
+                    const CMPplanned = projectDetail.CMPplanned || 0;
+                    const CMPactual = projectDetail.CMPactual || 0;
 
 
                     return (
