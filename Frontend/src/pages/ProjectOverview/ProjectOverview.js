@@ -11,7 +11,7 @@ import { getUserDataFromToken } from '../../utils/tokenUtils';
 import EditProjectPopup from "../../components/TaskOverview/EditProjectPopup";
 import DeleteProjectPopup from "../../components/TaskOverview/DeleteProjectPopup";
 
-const ProjectOverview = (project,employee) => {
+const ProjectOverview = () => {
   const today = new Date();
   const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -38,7 +38,7 @@ const ProjectOverview = (project,employee) => {
   const [totalWIPActualSum, setTotalWIPActualSum] = useState(0);
   const [totalCMPNosSum, setTotalCMPNosSum] = useState(0);
   const [totalCMPPlannedSum, setTotalCMPPlannedSum] = useState(0);
-  const [totalCMPActualSum,setTotalCMPActualSum]= useState(0);
+  const [totalCMPActualSum, setTotalCMPActualSum] = useState(0);
   const [projectTimeDetails, setProjectTimeDetails] = useState({});
   const decrypToken = getUserDataFromToken();
   const [taskDetails, setTaskDetails] = useState({ tasks: 0, required: 0, taken: 0 });
@@ -102,17 +102,17 @@ const ProjectOverview = (project,employee) => {
 
   const seconds2hrmin = (ss) => {
     if (ss === 0) {
-        return '-'; // Return '-' if the input is zero seconds
+      return '-'; // Return '-' if the input is zero seconds
     }
-    
+
     const hours = ss / 3600; // Convert seconds to hours
     const formattedHours = Math.round(hours * 10) / 10; // Round to one decimal place
 
     // Check if the decimal part is zero
     if (formattedHours % 1 === 0) {
-        return `${formattedHours.toFixed(0)}`; // Return as integer
+      return `${formattedHours.toFixed(0)}`; // Return as integer
     } else {
-        return `${formattedHours.toFixed(1)}`; // Return as decimal
+      return `${formattedHours.toFixed(1)}`; // Return as decimal
     }
 };
 const fetchTaskDetails = async (assignBy, projectName) => {
@@ -156,12 +156,12 @@ useEffect(() => {
   fetchProjectTimeDetails(projectName, assignBy, startDate);
 }, [projects.projectName, dates]); 
 
-const handleOpenSettingsDialog = () => {
-  setSettingsDialogOpen(true);
-};
-const handleCloseSettingsDialog = () => {
-  setSettingsDialogOpen(false);
-};
+  const handleOpenSettingsDialog = () => {
+    setSettingsDialogOpen(true);
+  };
+  const handleCloseSettingsDialog = () => {
+    setSettingsDialogOpen(false);
+  };
 
   const fetchProjects = async () => {
     try {
@@ -191,15 +191,15 @@ const handleCloseSettingsDialog = () => {
           token: localStorage.getItem('token')
         }
       });
-  
+
       // console.log('Project Details Response:', response.data);
       // console.log('Total Task Count from Project Details:', response.data.totalTaskCount);
-  
+
       const totalPlannedSum = Object.values(response.data.projects).reduce(
         (acc, projectDetail) => acc + (projectDetail.planned || 0),
         0
       );
-  
+
       const totalActualSum = Object.values(response.data.projects).reduce(
         (acc, projectDetail) => acc + (projectDetail.actual || 0),
         0
@@ -236,8 +236,8 @@ const handleCloseSettingsDialog = () => {
         (acc, projectDetail) => acc + (projectDetail.CMPactual || 0),
         0
       );
-      
-  
+
+
       setProjectDetails(response.data.projects);
       setTotalTaskCount(response.data.totalTaskCount);
       setTotalPlannedSum(totalPlannedSum);
@@ -255,14 +255,13 @@ const handleCloseSettingsDialog = () => {
       console.error("Error fetching project details:", err);
     }
   };
-  
-  
+
+
   useEffect(() => {
-    console.log("Fetching projects...");
-    fetchProjects();
-  }, []);
- 
-  useEffect(() => {  }, [projects]);
+    if (dates.length > 0) fetchProjects();
+  }, [dates]);
+
+  useEffect(() => { }, [projects]);
 
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error.message}</div>;
@@ -325,7 +324,7 @@ const handleCloseSettingsDialog = () => {
     setSelectedProjectId(null);
     setDeleteProjectDialogOpen(false);
   };
-  
+
   return (
     <div>
       {dates.length > 0 && (
@@ -333,8 +332,8 @@ const handleCloseSettingsDialog = () => {
           onPreviousDayClick={handlePreviousDayClick}
           onNextDayClick={handleNextDayClick}
           dates={dates}
-          settingsDialogOpen={settingsDialogOpen} 
-          onSettingsClose={handleCloseSettingsDialog} 
+          settingsDialogOpen={settingsDialogOpen}
+          onSettingsClose={handleCloseSettingsDialog}
           onOpenSettingsDialog={handleOpenSettingsDialog}
           onSaveFetchProjects={fetchProjects}
         />
@@ -412,8 +411,8 @@ const handleCloseSettingsDialog = () => {
                   <tr className="text-center small totalColumn">
                     <th className="bg-total text-dark" style={{background:'#dda5e7'}}></th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark"style={{background:'#c6e6eb'}}>A</th>
-                    <th className="bg-total text-dark" style={{background:'#dda5e7'}}></th>
+                    <th className="bg-actual text-dark" style={{ background: '#c6e6eb' }}>A</th>
+                    <th className="bg-total text-dark" style={{ background: '#dda5e7' }}></th>
                     <th className="bg-secondary text-dark">P</th>
                     <th className="bg-total text-dark"style={{background:'#dda5e7'}}></th>
                     <th className="bg-secondary text-dark">P</th>
@@ -523,7 +522,7 @@ const handleCloseSettingsDialog = () => {
                           <br />
                           {project.ProjectName}
                         </td>
-                        
+
                         {taskCount > 0 ? (
                           <>
                             <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#dda5e7'}}>{taskCount}</td>
