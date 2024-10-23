@@ -114,11 +114,13 @@ const ProjectOverview = () => {
     } else {
       return `${formattedHours.toFixed(1)}`; // Return as decimal
     }
-};
-const fetchTaskDetails = async (assignBy, projectName) => {
-  try {
-      const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empOverviewTaskDtlsIndAggView`, {
-          params: { assignBy, projectName }
+  };
+
+  const fetchProjectTimeDetails = async (projectNames, userId, assignRole, startDate, endDate) => {
+    try {
+      // Make the API request
+      const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/projectOverviewIndAggPATimes`, {
+        params: { projectNames, userId, assignRole, startDate, endDate }
       });
 
       // Create a structured format for project time details
@@ -158,13 +160,6 @@ const fetchTaskDetails = async (assignBy, projectName) => {
     }
   };
 
-useEffect(() => {
-  const assignBy = employee.id;
-  const projectName = projects.projectName;
-  const startDate = dates[0]?.ymdDate;
-  fetchTaskDetails(assignBy, projectName);
-  fetchProjectTimeDetails(projectName, assignBy, startDate);
-}, [projects.projectName, dates]); 
 
   const handleOpenSettingsDialog = () => {
     setSettingsDialogOpen(true);
@@ -578,7 +573,6 @@ useEffect(() => {
                                 </td>
                               </React.Fragment>
                             ))}
-
                           </>
                         ) : (
                           <td
