@@ -4,6 +4,8 @@ import './AssignTask.css'
 import axios from 'axios';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { toast } from 'react-toastify';
+import DeleteAssignTask from './DeleteAssignTask'
+
 
 
 const theme = createTheme({
@@ -24,6 +26,8 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
   const [employees, setEmployees] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [selectedTask, setSelectedTask] = useState('');
+  const [deleteAssignTaskOpen , setDeleteAssignTaskOpen] = useState(false);
+  const [removeTask, setRemoveTask] = useState(false);
 
   const handleSave = () => {
     // Validation checks
@@ -90,6 +94,7 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
   useEffect(() => {
   if (projectData) {
     setSelectedProject(projectData);
+    setRemoveTask(true);
   }
   if (taskData) {
     setSelectedTask(taskData);
@@ -105,6 +110,7 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
   }
   if (tasktimeemp) {
     setDate(tasktimeemp);
+
   }
   if (Activity) {
     setActivity(Activity);
@@ -167,6 +173,16 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
     setSelectedEmployeeName(employee ? employee.Name : '');
   };
 
+  const handleOpenDeleteAssignTask = () => {
+    onClose(); // Close the AssignTaskDialog popup
+    setDeleteAssignTaskOpen(true); // Open the DeleteAssignTask popup
+    console.log(deleteAssignTaskOpen);
+  };
+  
+  const handleCloseDeleteAssignTask = () => {
+    setDeleteAssignTaskOpen(false); // Close the DeleteAssignTask popup
+  };
+  
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={onClose} maxWidth="lg">
@@ -311,6 +327,11 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
           <Button style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }} onClick={handleClose} color="primary">
             Close
           </Button>
+          {removeTask && (
+          <Button style={{ fontFamily: 'Nunito', backgroundColor: '#f69000', color: 'white' }} onClick={() => handleOpenDeleteAssignTask()} color="primary">
+            Remove 
+          </Button>
+          )}
           {selectedTask && (
             <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSave} color="primary">
               Save
@@ -318,6 +339,12 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
           )}
         </DialogActions>
       </Dialog>
+      {deleteAssignTaskOpen && (
+        <DeleteAssignTask
+          open={deleteAssignTaskOpen}
+          handleClose={handleCloseDeleteAssignTask}
+        />
+      )}
     </ThemeProvider>
   );
 };
