@@ -51,20 +51,22 @@ const DeleteProjectPopup = ({ open, handleClose, selectedProjectId, projectName,
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={handleClose} aria-labelledby="delete-project-title" maxWidth="sm" fullWidth>
-        <DialogTitle id="delete-project-title" style={{ textAlign: 'left', color: 'red', fontWeight: '700', fontSize: '30px' }}>
-          Delete Project<FontAwesomeIcon onClick={handleClose} icon={faTimes} style={{ color: 'gray', marginLeft: '20rem', cursor: 'pointer' }} />
+        <DialogTitle id="delete-project-title" style={{ textAlign: 'left', color: 'red', fontWeight: '800', fontSize: '28px' }}>
+          Delete Project<FontAwesomeIcon onClick={handleClose} icon={faTimes} style={{ color: 'gray', marginLeft: '20.8rem', cursor: 'pointer' }} />
         </DialogTitle>
+        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
         <DialogContent>
           <div style={{ textAlign: 'center' }}>Are you sure you want to permanently remove the project</div>
           <div style={{ fontWeight: '700', textAlign: 'center' }}>"{projectName}" ?</div>
         </DialogContent>
+        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
         <DialogActions>
           {!isDeleting && ( // Conditionally render buttons only if not deleting
             <>
               <Button style={{ backgroundColor: 'gray', color: 'white' }} onClick={handleClose}>
                 Cancel
               </Button>
-              <Button style={{ backgroundColor: 'red', color: 'white' }} onClick={handleDelete}>
+              <Button style={{ backgroundColor: '#6495ED', color: 'white' }} onClick={handleDelete}>
                 Yes
               </Button>
             </>

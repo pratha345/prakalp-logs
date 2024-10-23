@@ -38,18 +38,20 @@ const DeleteTaskPopup = ({ open, handleClose, task, onSaveFetchProjects }) => {
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={handleClose} aria-labelledby="delete-project-title" maxWidth="sm" fullWidth>
-        <DialogTitle id="delete-project-title" style={{ textAlign: 'left', color: 'red', fontWeight: '700', fontSize: '30px' }}>
+        <DialogTitle id="delete-project-title" style={{ textAlign: 'left', color: 'red', fontWeight: '700', fontSize: '28px' }}>
           Delete Task<FontAwesomeIcon onClick={handleClose} icon={faTimes} style={{ color: 'gray', marginLeft: '22rem', cursor: 'pointer' }} />
         </DialogTitle>
+        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
         <DialogContent>
         <div style={{ textAlign: 'center' }}>Are you sure you want to permanently remove the task</div>
         <div style={{ fontWeight: '700', textAlign: 'center' }}>"{task.taskName || task.TaskName}" ?</div>
         </DialogContent>
+      <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
         <DialogActions>
           <Button style={{ backgroundColor: 'gray', color: 'white' }} onClick={handleClose}>
             Cancel
           </Button>
-          <Button style={{ backgroundColor: 'red', color: 'white' }} onClick={handleDelete}>
+          <Button style={{ backgroundColor: '#6495ED', color: 'white' }} onClick={handleDelete}>
             Yes
           </Button>
         </DialogActions>
