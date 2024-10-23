@@ -1650,13 +1650,10 @@ exports.projectOverviewIndAggPATimes = (req, res) => {
         FROM Taskemp te
         INNER JOIN Task t ON te.taskid = t.id
         WHERE te.taskid IN (?) 
-        AND te.AssignedTo_emp IN (?) 
         AND DATE(te.tasktimeemp) IN (?)
         GROUP BY DATE(te.tasktimeemp), t.projectName
       `;
-      // Convert userId to an array if it's not already
-      const employeeIds = Array.isArray(userId) ? userId : [userId];
-      queryParams = [taskIdList, employeeIds, dateArray];
+      queryParams = [taskIdList, dateArray];
     }
 
     // Execute the task data query
