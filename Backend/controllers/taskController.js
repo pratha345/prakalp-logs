@@ -1681,3 +1681,36 @@ exports.projectOverviewIndAggPATimes = (req, res) => {
     });
   });
 };
+
+// Route to delete an assigned task based on project, task, employee, date, and activity
+exports.deleteAssignTask = (req, res) => {
+  const { taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp } = req.body;
+
+  // Assuming the database structure matches these columns
+  const query = `DELETE FROM Taskemp 
+                 WHERE taskid = ? 
+                 AND AssignedTo_emp = ? 
+                 AND DATE(tasktimeemp) = ? 
+                 AND Activity = ? 
+                 AND timetocomplete_emp = ?`;
+
+  const queryParams = [taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp];
+
+  db.query(query, queryParams, (error, result) => {
+    if (error) {
+      console.error('Error deleting assigned task:', error);
+      return res.status(500).json({ message: 'Failed to delete assigned task' });
+    }
+
+    // console.log('Request body:', req.body);
+
+    if (result.affectedRows > 0) {
+      res.status(200).json({ message: 'Assigned task deleted successfully' });
+    } else {
+      res.status(404).json({ message: 'Assigned task not found' });
+      console.log('No matching task found.');
+    }
+  });
+};
+
+

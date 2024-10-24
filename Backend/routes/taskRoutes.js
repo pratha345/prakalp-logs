@@ -21,5 +21,6 @@ router.get('/empOverviewIndIndPATimes', taskController.empOverviewIndIndPATimes)
 router.post('/deleteTask', taskController.deleteTask);
 router.post('/saveEditTask', taskController.saveEditTask);
 router.get('/projectOverviewIndAggPATimes', taskController.projectOverviewIndAggPATimes);
+router.post('/deleteAssignTask', taskController.deleteAssignTask);
 
 module.exports = router;
