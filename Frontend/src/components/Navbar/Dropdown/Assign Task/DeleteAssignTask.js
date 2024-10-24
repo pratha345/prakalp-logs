@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button,Typography } from '@mui/material';
+import React from 'react';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography } from '@mui/material';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
@@ -12,29 +12,60 @@ const theme = createTheme({
   },
 });
 
-const DeleteTaskPopup = ({ open, handleClose, onSaveFetchProjects }) => {
+const DeleteAssignTask = ({ open, handleClose, task, taskData, empid, tasktimeemp, Activity, timingId, onSaveFetchProjects }) => {
 
+  const handleDeleteAssignTask = async () => {
+    try {
+      const token = localStorage.getItem('token'); // Assuming token is stored in localStorage for auth
+      const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/deleteAssignTask`, {
+        taskid: taskData,
+        AssignedTo_emp: empid,
+        tasktimeemp: tasktimeemp,
+        Activity: Activity,
+        timetocomplete_emp: timingId,
+      });
 
+      if (response.status === 200) {
+        console.log('Assigned task deleted successfully');
+        toast.success('Assigned task deleted successfully.');
+        onSaveFetchProjects(); // Call the function to refetch updated project data
+        handleClose(); // Close the assign task dialog
+      } else {
+        console.error('Failed to delete assigned task:', response.data.message);
+        toast.error('Failed to delete assigned task.');
+      }
+    } catch (error) {
+      console.error('Error deleting assigned task:', error);
+      toast.error('Error deleting assigned task.');
+    }
+  };
+console.log("task",task);
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={handleClose} aria-labelledby="delete-project-title" maxWidth="sm" fullWidth>
-      <DialogTitle id="logout" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="h6" component="div" color=" #e74c3c" sx={{ fontWeight: 'bold' }}>
+        <DialogTitle id="delete-project-title" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography variant="h6" component="div" color="#e74c3c" sx={{ fontWeight: 'bold' }}>
             Ready to Leave?
           </Typography>
-          <FontAwesomeIcon onClick={handleClose} icon={faTimes} style={{ color: 'gray', marginLeft: '22rem', cursor: 'pointer' }} />        </DialogTitle>
-        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
+          <FontAwesomeIcon 
+            onClick={handleClose} 
+            icon={faTimes} 
+            style={{ color: 'gray', cursor: 'pointer' }} 
+          />
+        </DialogTitle>
+        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb' }} />
         <DialogContent>
-        <div style={{ textAlign: 'center' }}>Are you sure you want to permanetly remove this assign task ?</div>
-        <div style={{ fontWeight: '700', textAlign: 'center' }}> ?</div> 
-        {/* "{task.taskName || task.TaskName}" */}
+          <div style={{ textAlign: 'center' }}>Are you sure you want to permanently remove this assigned task?</div>
+          <div style={{ fontWeight: '700', textAlign: 'center' }}>
+            "{task.taskName || taskData.taskId }" ?
+          </div>
         </DialogContent>
-        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
+        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb' }} />
         <DialogActions>
           <Button style={{ backgroundColor: 'gray', color: 'white' }} onClick={handleClose}>
             Cancel
           </Button>
-          <Button style={{ backgroundColor: '#6495ED', color: 'white' }} >
+          <Button style={{ backgroundColor: '#6495ED', color: 'white' }} onClick={handleDeleteAssignTask}>
             Yes
           </Button>
         </DialogActions>
@@ -43,4 +74,4 @@ const DeleteTaskPopup = ({ open, handleClose, onSaveFetchProjects }) => {
   );
 };
 
-export default DeleteTaskPopup;
+export default DeleteAssignTask;
