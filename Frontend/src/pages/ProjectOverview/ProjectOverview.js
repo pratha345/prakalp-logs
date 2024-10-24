@@ -10,6 +10,7 @@ import "../../pages/TaskOverview/TaskOverview.css";
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 import EditProjectPopup from "../../components/TaskOverview/EditProjectPopup";
 import DeleteProjectPopup from "../../components/TaskOverview/DeleteProjectPopup";
+import Footer from '../../components/Footer';
 
 const ProjectOverview = () => {
   const today = new Date();
@@ -430,31 +431,31 @@ const ProjectOverview = () => {
                     </th>
                   </tr>
                   <tr className="text-center small totalColumn">
-                    <th className="bg-total text-dark" style={{background:'#dda5e7'}}></th>
+                    <th className="bg-total text-dark" style={{ background: "#dda5e7" }}></th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark" style={{ background: '#c6e6eb' }}>A</th>
-                    <th className="bg-total text-dark" style={{ background: '#dda5e7' }}></th>
+                    <th className="text-dark" style={{ background: "rgb(198, 230, 235)" }}>A</th>
+                    <th className="bg-total text-dark" style={{ background: "#dda5e7" }}></th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-total text-dark"style={{background:'#dda5e7'}}></th>
+                    <th className="bg-total text-dark" style={{ background: "#dda5e7" }}></th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
-                    <th className="bg-total text-dark"></th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
+                    <th className="bg-total text-dark" style={{ background: "#dda5e7" }}></th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                     <th className="bg-secondary text-dark">P</th>
-                    <th className="bg-actual text-dark">A</th>
+                    <th className="text-dark" style={{ background: "#c6e6eb" }}>A</th>
                   </tr>
                   <tr className="text-center small totalColumn" id="totalCol1">
                     <th
@@ -465,10 +466,10 @@ const ProjectOverview = () => {
                     </th>
                     <th className="totalCol">{totalTaskCount} </th>
                     <th className="totalCol">{seconds2hrmin(totalPlannedSum)} </th>
-                    <th className="totalCol">{seconds2hrmin(totalActualSum)} </th>
-                    <th className="totalCol">{(totalYTSNosSum)} </th>
+                    <th className="totalCol" >{seconds2hrmin(totalActualSum)} </th>
+                    <th className="totalCol">{totalYTSNosSum} </th>
                     <th className="totalCol">{seconds2hrmin(totalYTSPlannedSum)} </th>
-                    <th className="totalCol">{(totalWIPNosSum)} </th>
+                    <th className="totalCol">{totalWIPNosSum} </th>
                     <th className="totalCol">{seconds2hrmin(totalWIPPlannedSum)} </th>
                     <th className="totalCol">{seconds2hrmin(totalWIPActualSum)} </th>
                     <th className="totalCol">{totalCMPNosSum}</th>
@@ -542,19 +543,19 @@ const ProjectOverview = () => {
 
                         {taskCount > 0 ? (
                           <>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#dda5e7'}}>{taskCount}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle' ,background:'#858796'}}>{seconds2hrmin(planned)}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#c6e6eb'}}>{seconds2hrmin(actual)}</td>
-                           
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#dda5e7'}}>{YTSnos}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#858796'}}>{seconds2hrmin(YTSplanned)}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#dda5e7'}}>{WIPnos}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#858796'}}>{seconds2hrmin(WIPplanned)}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#c6e6eb'}}>{seconds2hrmin(WIPactual)}</td>
-                            
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#dda5e7'}}>{(CMPnos)}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#858796'}}>{seconds2hrmin(CMPplanned)}</td>
-                            <td style={{padding:'0', textAlign:'center',verticalAlign:'middle',background:'#c6e6eb'}}>{seconds2hrmin(CMPactual)}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#dda5e7' }}>{taskCount}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#858796' }}>{seconds2hrmin(planned)}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#c6e6eb' }}>{seconds2hrmin(actual)}</td>
+
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#dda5e7' }}>{YTSnos}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#858796' }}>{seconds2hrmin(YTSplanned)}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#dda5e7' }}>{WIPnos}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#858796' }}>{seconds2hrmin(WIPplanned)}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#c6e6eb' }}>{seconds2hrmin(WIPactual)}</td>
+
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#dda5e7' }}>{(CMPnos)}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#858796' }}>{seconds2hrmin(CMPplanned)}</td>
+                            <td style={{ padding: '0', textAlign: 'center', verticalAlign: 'middle', background: '#c6e6eb' }}>{seconds2hrmin(CMPactual)}</td>
 
 
                             {dates.map((date, dateIndex) => (
@@ -572,6 +573,7 @@ const ProjectOverview = () => {
                                 <td style={{
                                   borderStyle: 'solid none none none',
                                   textAlign: 'center',
+                                  background: '#c6e6eb',
                                   height: '2rem',
                                   verticalAlign: 'middle',
                                   borderWidth: 'thin',
@@ -604,6 +606,9 @@ const ProjectOverview = () => {
                 </tbody>
 
               </table>
+
+              <Footer/>
+              
               {selectedProject && (
                 <EditProjectPopup
                   open={editProjectDialogOpen}
