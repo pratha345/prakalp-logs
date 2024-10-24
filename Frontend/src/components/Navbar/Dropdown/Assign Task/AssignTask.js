@@ -14,7 +14,7 @@ const theme = createTheme({
   },
 });
 
-const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp,Activity,timingId,onSaveFetchProjects}) => {
+const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp,Activity,timingId,onSaveFetchProjects,task}) => {
   const [selectedProject, setSelectedProject] = useState('');
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
   const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
@@ -174,14 +174,13 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
   };
 
   const handleOpenDeleteAssignTask = () => {
-    onClose(); // Close the AssignTaskDialog popup
-    setDeleteAssignTaskOpen(true); // Open the DeleteAssignTask popup
-    console.log(deleteAssignTaskOpen);
-  };
-  
-  const handleCloseDeleteAssignTask = () => {
+    setDeleteAssignTaskOpen(true); // Open the DeleteAssignTask popup immediately
+};
+
+const handleCloseDeleteAssignTask = () => {
     setDeleteAssignTaskOpen(false); // Close the DeleteAssignTask popup
-  };
+};
+
   
   return (
     <ThemeProvider theme={theme}>
@@ -343,6 +342,14 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
         <DeleteAssignTask
           open={deleteAssignTaskOpen}
           handleClose={handleCloseDeleteAssignTask}
+          projectData={projectData} 
+          taskData={taskData}
+          empid={empid}
+          tasktimeemp={tasktimeemp}
+          Activity={Activity}
+          timingId={timingId}
+          onSaveFetchProjects={onSaveFetchProjects}
+          task={task}
         />
       )}
     </ThemeProvider>
