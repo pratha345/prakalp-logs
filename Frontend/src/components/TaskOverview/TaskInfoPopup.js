@@ -3,8 +3,8 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, IconButton, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, TablePagination, Box, TextField, TableSortLabel
 } from '@mui/material';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faClose } from '@fortawesome/free-solid-svg-icons';
+import { ArrowUpward, ArrowDownward } from '@mui/icons-material'; // Import MUI icons
+import CloseIcon from '@mui/icons-material/Close';
 
 const theme = createTheme({
   typography: {
@@ -31,13 +31,11 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
     return `${formattedH}:${formattedM}`;
   };
 
-
   useEffect(() => {
     if (taskDetails) {
       setFilteredTaskDetails(taskDetails.results);
     }
   }, [taskDetails]);
-
 
   const handleChangePage = (event, newPage) => {
     setPage(newPage);
@@ -81,6 +79,10 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
       return order === 'asc'
         ? a.tasklog.localeCompare(b.tasklog)
         : b.tasklog.localeCompare(a.tasklog);
+    } else if (orderBy === 'Name') { 
+      return order === 'asc'
+        ? a.Name.localeCompare(b.Name)
+        : b.Name.localeCompare(a.Name);
     }
     return 0;
   });
@@ -111,7 +113,7 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
               onClick={handleClose}
               style={{ marginLeft: 'auto', padding: '4px' }}
             >
-              <FontAwesomeIcon icon={faClose} />
+              <CloseIcon />
             </IconButton>
           </Box>
         </DialogTitle>
@@ -140,18 +142,27 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
                       active={orderBy === 'date'}
                       direction={orderBy === 'date' ? order : 'asc'}
                       onClick={createSortHandler('date')}
+                      IconComponent={orderBy === 'date' ? ArrowUpward : ArrowDownward}
                     >
                       Date
                     </TableSortLabel>
                   </TableCell>
                   <TableCell align="center" sx={{ border: '1px solid black', padding: '2px', fontWeight: '700', textAlign: 'center' }}>
-                    Employee Name
+                    <TableSortLabel
+                      active={orderBy === 'Name'}
+                      direction={orderBy === 'Name' ? order : 'asc'}
+                      onClick={createSortHandler('Name')}
+                      IconComponent={orderBy === 'Name' ? ArrowUpward : ArrowDownward}
+                    >
+                      Employee Name
+                    </TableSortLabel>
                   </TableCell>
                   <TableCell align="center" sx={{ border: '1px solid black', padding: '2px', fontWeight: '700', textAlign: 'center' }}>
                     <TableSortLabel
                       active={orderBy === 'timeRequired'}
                       direction={orderBy === 'timeRequired' ? order : 'asc'}
                       onClick={createSortHandler('timeRequired')}
+                      IconComponent={orderBy === 'timeRequired' ? ArrowUpward : ArrowDownward}
                     >
                       Time required (Hr:Min)
                     </TableSortLabel>
@@ -161,6 +172,7 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
                       active={orderBy === 'timeTaken'}
                       direction={orderBy === 'timeTaken' ? order : 'asc'}
                       onClick={createSortHandler('timeTaken')}
+                      IconComponent={orderBy === 'timeTaken' ? ArrowUpward : ArrowDownward}
                     >
                       Time Taken (Hr:Min)
                     </TableSortLabel>
@@ -170,6 +182,7 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
                       active={orderBy === 'activity'}
                       direction={orderBy === 'activity' ? order : 'asc'}
                       onClick={createSortHandler('activity')}
+                      IconComponent={orderBy === 'activity' ? ArrowUpward : ArrowDownward}
                     >
                       Activity
                     </TableSortLabel>
@@ -179,6 +192,7 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
                       active={orderBy === 'logs'}
                       direction={orderBy === 'logs' ? order : 'asc'}
                       onClick={createSortHandler('logs')}
+                      IconComponent={orderBy === 'logs' ? ArrowUpward : ArrowDownward}
                     >
                       Logs
                     </TableSortLabel>
@@ -193,7 +207,7 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
                     <TableCell align="center" sx={{ padding: '4px' }}>{seconds2hrmin(row.timetocomplete_emp)}</TableCell>
                     <TableCell align="center" sx={{ padding: '4px' }}>{seconds2hrmin(row.actualtimetocomplete_emp)}</TableCell>
                     <TableCell align="center" sx={{ padding: '4px' }}>{row.Activity}</TableCell>
-                    <TableCell align="center" sx={{ padding: '4px', textAlign:'left' }}>
+                    <TableCell align="center" sx={{ padding: '4px', textAlign: 'left' }}>
                       {row.tasklog.split('\n').map((line, index) => (
                         <span key={index}>
                           {line}
@@ -201,7 +215,6 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
                         </span>
                       ))}
                     </TableCell>
-
                   </TableRow>
                 ))}
               </TableBody>
