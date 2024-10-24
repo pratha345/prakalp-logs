@@ -243,6 +243,7 @@ const IndividualTaskView = ({ project, dates, task, toggleShowTimeComplete, seco
             Activity={assignActivity}
             timingId={assignTime}
             onSaveFetchProjects={onSaveFetchProjects}
+            task={task}
           />
         )}
 
