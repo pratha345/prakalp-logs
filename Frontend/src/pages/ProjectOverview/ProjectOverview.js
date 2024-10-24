@@ -348,19 +348,28 @@ const ProjectOverview = () => {
           onSettingsClose={handleCloseSettingsDialog}
           onOpenSettingsDialog={handleOpenSettingsDialog}
           onSaveFetchProjects={fetchProjects}
+          style={{ position: "sticky", top: 0, zIndex: 1 }}
         />
       )}
       <div className="container-fluid p-0" style={{ marginTop: "2.5rem" }}>
         <div className="card shadow">
           <div className="card-body p-0">
-            <div className="table-responsive text-dark" id="tb1respon">
+            <div
+              className="table-responsive text-dark"
+              id="tb1respon"
+              style={{ maxHeight: "43rem", overflowY: "scroll" }} 
+            >
               <table
                 id="sum_table"
                 className="table table-bordered text-dark"
                 width="100%"
                 cellSpacing="0"
               >
-                <thead className="text-white" id="theaderproject">
+                <thead
+                  className="text-white"
+                  id="theaderproject"
+                  style={{ position: "sticky", top: 0, zIndex: 1 }} // Make thead sticky
+                >
                   <tr
                     className="text-center small totalColumn"
                     id="totalColumn1"
