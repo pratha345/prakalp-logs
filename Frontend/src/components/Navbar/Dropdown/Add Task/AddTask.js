@@ -330,6 +330,12 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
             value={taskDetails}
             onChange={(e) => setTaskDetails(e.target.value)}
           />
+          <FormControlLabel
+            control={<Checkbox
+              id="send-email-checkbox"
+            />}
+            label="Send Email Notification"
+          />
 
         </DialogContent>
         <DialogActions>
