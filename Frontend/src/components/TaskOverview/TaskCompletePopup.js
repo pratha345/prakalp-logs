@@ -95,6 +95,9 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
     } else if (log === '') {
       toast.error("Please enter log with no special character");
       return;
+    } else if (taskComplete === false && taskInProgress === false) {
+      toast.error("Please select a task status.");
+      return;
     } else {
       try {
         const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/completeTask`, taskCompleteData);
