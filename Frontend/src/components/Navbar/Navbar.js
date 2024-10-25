@@ -88,177 +88,78 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
   };
 
   return (
-    <div className={`App`}>
+    <div className="App">
       <div className='navbar_bg'>
         <div className='title'>
           <Link style={{ fontSize: '24px', color: '#f8f9fc', textDecoration: 'none' }}>
-            {location.pathname === "/project" ? "Overview - Project" :
-              location.pathname === "/task" ? "Overview - Task" :
-                location.pathname === "/employeeOverview" ? "Overview - Employee" : "Prakalp"}
+            {location.pathname === "/project" ? "Overview - Project" : location.pathname === "/task" ? "Overview - Task" : location.pathname === "/employeeOverview" ? "Overview - Employee" : "Prakalp"}
           </Link>
         </div>
         <div className='navbar-container'>
           {dates.length > 0 && (
             <ul className="navbar-list">
               <li className="today-nav-item dropdown no-arrow mx-1 p-0">
-                <Link onClick={onTodayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>
-                  Today
-                </Link>
+                <Link title='Go to' onClick={onTodayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>Today</Link>
               </li>
               <li className="prev-nav-item dropdown no-arrow mx-1 p-0">
-                <Link onClick={onPreviousDayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>
-                  &lt; {dates[0].dateString ? dates[0].dateString : ''}
-                </Link>
+                <Link title='Previous' onClick={onPreviousDayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>&lt; {dates[0]?.dateString || ''}</Link>
               </li>
               <li className="next-nav-item dropdown no-arrow mx-1 p-0">
-                <li className="next-nav-item dropdown no-arrow mx-1 p-0">
-                  <Link
-                    onClick={onNextDayClick}
-                    className="nav-link text-white th1 p-0"
-                    style={{
-                      paddingRight: '10px',
-                      cursor: 'pointer',
-                      fontFamily: 'Nunito',
-                      textDecoration: 'none'
-                    }}
-                    aria-label="Go to the next day"
-                  >
-                    - {dates[dates.length - 1].dateString ? dates[dates.length - 1].dateString : ''} &gt;
-                  </Link>
-                </li>
+                <Link title='Next' onClick={onNextDayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito', textDecoration: 'none' }}> - {dates[dates.length - 1]?.dateString || ''} &gt; </Link>
               </li>
             </ul>
           )}
           {location.pathname === "/task" ? (
             <div className="navbar_icon">
-              <Link to="/employeeOverview">
-                <FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' />
-              </Link>
-              <Link to="/project">
-                <FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' />
-              </Link>
+              <Link title='Employee Overview' to="/employeeOverview"><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+              <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
             </div>
           ) : location.pathname === "/employeeOverview" ? (
             <div className="navbar_icon">
-              <Link to="/project">
-                <FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' />
-              </Link>
-              <Link to="/task">
-                <FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' />
-              </Link>
+              <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+              <Link title='Task Overview' to="/task"><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
             </div>
           ) : location.pathname === "/project" ? (
             <div className="navbar_icon">
-              <Link to='/employeeOverview'>
-                <FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' />
-              </Link>
-              <Link to='/task'>
-                <FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' />
-              </Link>
+              <Link title='Employee Overview' to='/employeeOverview'><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+              <Link title='Task Overview' to='/task'><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
             </div>
-          ) : (
-            <div className="placeholder-class"></div>
-          )}
+          ) : <div className="placeholder-class"></div>}
           {userdata.accessdetails && (
             <div className='dropdown'>
-              <button className='home_bg' onClick={() => { handleMenuButtonClick('menu'); }}>
+              <button title='Setting Menu' className='home_bg' onClick={() => handleMenuButtonClick('menu')}>
                 <FontAwesomeIcon icon={faBars} style={{ fontSize: '1.6rem' }} color='white' />
               </button>
               {showMenuDropdown && (
-                <div className={`dropdown-navbar-content  ${showMenuDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }} >
-                    <button
-                      className='dropdown-item d-flex align-items-center'
-                      onClick={handleOpenAddProjectDialog}
-                      title="Add Project"
-                    >
+                <div className={`dropdown-navbar-content ${showMenuDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                    <button className='dropdown-item d-flex align-items-center' onClick={handleOpenAddProjectDialog} title="Add Project">
                       <div className='mr-3'>
-                        <div className='icon-circle bg-primary'>
-                          <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
-                        </div>
+                        <div className='icon-circle bg-primary'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div>
                       </div>
-                      <div>
-                        Add Project
-                      </div>
+                      <div>Add Project</div>
                     </button>
                   </div>
-                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8', }} />
-
-                  {userdata.Type === "Admin" && (<div>
-                    <button
-                      className='dropdown-item d-flex align-items-center'
-                      onClick={handleOpenAddEmployeeModal}
-                      title="Add Project"
-                    >
-                      <div className='mr-3'>
-                        <div className='icon-circle bg-success'>
-                          <FontAwesomeIcon icon={faUsers} style={{ color: "white", }} />
-                        </div>
-                      </div>
-                      <div>
-                        Manage<br></br>
-                        Employee
-                      </div>
-                    </button>
-                  </div>)}
-                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8', }} />
-
-                  <div>
-                    <button
-                      className='dropdown-item d-flex align-items-center'
-                      onClick={handleOpenAddTaskDialog}
-                      title="Add Project"
-                    >
-                      <div className='mr-3'>
-                        <div className='icon-circle bg-warning'>
-                          <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white", }} />
-                        </div>
-                      </div>
-                      <div>
-                        Add Task
-                      </div>
-                    </button>
-                  </div>
-                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8', }} />
-
-                  <div>
-                    <button
-                      className='dropdown-item d-flex align-items-center'
-                      onClick={handleOpenAssignTaskDialog}
-                      title="Add Project"
-                    >
-                      <div className='mr-3'>
-                        <div className='icon-circle bg-warning'>
-                          <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white", }} />
-                        </div>
-                      </div>
-                      <div>
-                        Assign Task
-                      </div>
-                    </button>
-                  </div>
-                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8', }} />
-
-                  <div onClick={handleOpenSettingsDialog}>
-                    <button
-                      className="dropdown-item d-flex align-items-center"
-                      onClick={onOpenSettingsDialog}
-                      title="Add Project"
-                    >
-                      <div className="mr-3">
-                        <div className="icon-circle bg-secondary">
-                          <FontAwesomeIcon icon={faGear} style={{ color: "white", }} />
-                        </div>
-                      </div>
-                      <div>
-                        Setting
-                      </div>
-                    </button>
-
-                  </div>
+                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                  {userdata.Type === "Admin" && (
+                    <>
+                      <button className='dropdown-item d-flex align-items-center' onClick={handleOpenAddEmployeeModal} title="Manage Employee">
+                        <div className='mr-3'><div className='icon-circle bg-success'><FontAwesomeIcon icon={faUsers} style={{ color: "white" }} /></div></div>
+                        <div>Manage<br />Employee</div>
+                      </button>
+                      <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                    </>
+                  )}
+                  <div><button className='dropdown-item d-flex align-items-center' onClick={handleOpenAddTaskDialog} title="Add Task">
+                    <div className='mr-3'><div className='icon-circle bg-warning'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div></div><div>Add Task</div></button></div>
+                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                  <div><button className='dropdown-item d-flex align-items-center' onClick={handleOpenAssignTaskDialog} title="Assign Task">
+                    <div className='mr-3'><div className='icon-circle bg-warning'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div></div><div>Assign Task</div></button></div>
+                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                  <div onClick={handleOpenSettingsDialog}><button className="dropdown-item d-flex align-items-center" onClick={onOpenSettingsDialog} title="Setting">
+                    <div className="mr-3"><div className="icon-circle bg-secondary"><FontAwesomeIcon icon={faGear} style={{ color: "white" }} /></div></div><div>Setting</div></button></div>
                 </div>
               )}
-
               <AddEmployee openDialog={addEmployeeDialogOpen} handleClose={handleCloseAddEmployeeDialog} />
               <SettingsDialog open={settingsDialogOpen} onClose={onSettingsClose} onApply={onSettingsApply} onSaveFetchProjects={onSaveFetchProjects} />
               <AssignTaskDialog open={assignTaskDialogOpen} onClose={handleCloseAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} fetchTaskDetails={fetchTaskDetails} />
@@ -266,22 +167,15 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
               <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
             </div>
           )}
-
           <div className='dropdown'>
-            <button className='home_bg' onClick={() => { handleProfileButtonClick('profile'); }}>
+            <button title='Profile Menu' className='home_bg' onClick={() => handleProfileButtonClick('profile')}>
               <FontAwesomeIcon icon={faCircleUser} size='2x' color='white' />
               {showProfileDropdown && (
-                <div className={`dropdown-profile-content  ${showProfileDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
+                <div className={`dropdown-profile-content ${showProfileDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
                   <div>
-                    <div><button><Link to="/profile" style={{ textDecoration: 'none', color: 'black' }}>
-                      <FontAwesomeIcon icon={faUser} color='blue' />&emsp; Profile
-                    </Link></button>
-                    </div>
-
-                    <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8', }} />
-
-                    <div onClick={handleOpenlogoutPopup}>
-                      <button><FontAwesomeIcon icon={faRightFromBracket} color='red' />&emsp; LogOut</button></div>
+                    <div title='Profile Page'><button><Link to="/profile" style={{ textDecoration: 'none', color: 'black' }}><FontAwesomeIcon icon={faUser} color='blue' />&emsp; Profile</Link></button></div>
+                    <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                    <div title='Logout Dialog' onClick={handleOpenlogoutPopup}><button><FontAwesomeIcon icon={faRightFromBracket} color='red' />&emsp; LogOut</button></div>
                   </div>
                 </div>
               )}
@@ -289,15 +183,8 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
           </div>
         </div>
       </div>
-      {logoutPopupOpen && (
-        <LogoutPopup
-          open={logoutPopupOpen}
-          handleClose={handleCloselogoutPopup}
-
-        />
-      )}
+      {logoutPopupOpen && <LogoutPopup open={logoutPopupOpen} handleClose={handleCloselogoutPopup} />}
     </div>
-
-  );
+  );  
 }
 export default Navbar; 
