@@ -148,7 +148,7 @@ function Register() {
                                     </form>
                                     <hr />
                                     <div className="text-center">
-                                        <Link to="/" className="small">
+                                        <Link to="/login" className="small">
                                             <h6>Already have an account? Login!</h6>
                                         </Link>
                                     </div>
