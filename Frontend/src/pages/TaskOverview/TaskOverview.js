@@ -494,6 +494,7 @@ function TaskOverview() {
               <tr className="text-center small" style={{ position: 'sticky', top: '2.4rem', zIndex: '5' }}>
                 <th style={{ width: '25%', verticalAlign: 'revert', color: 'white' }}>Projects
                   <img
+                    title='Filter & Sort projects'
                     src={isFunnelFilled ? funnelFilled : funnel} // Use state to toggle the icon
                     className="taskeye"
                     alt="Funnel Icon"
