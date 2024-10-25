@@ -133,7 +133,7 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="100%">
       <DialogTitle style={{ textAlign: 'left', fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '30px' }}>
-        Add New Project
+        Create Copy Project
         <Button style={{ float: 'right', backgroundColor: '#858796', color: 'white', fontFamily: 'Nunito', textTransform: 'capitalize', marginLeft: '10rem' }} onClick={onBack} color="primary">
           Back
         </Button>
