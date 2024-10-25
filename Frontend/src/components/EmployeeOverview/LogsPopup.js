@@ -228,7 +228,10 @@ useEffect(() => {
 
 // Sync 'Select All' for tasks
 useEffect(() => {
-  if (tempSelectedTasks.length === filteredTasks.length) {
+  const relevantSelectedTasks = tempSelectedTasks.filter(task =>
+    filteredTasks.includes(task)
+  );
+  if (relevantSelectedTasks.length === filteredTasks.length) {
     setSelectAllTasks(true);
   } else {
     setSelectAllTasks(false);
