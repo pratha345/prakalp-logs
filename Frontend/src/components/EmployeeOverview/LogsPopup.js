@@ -2,7 +2,6 @@ import React, { useState, useEffect,useRef } from "react";
 import axios from "axios";
 import {Dialog,DialogActions,DialogContent,DialogTitle,Button,TextField,FormControl,Select, MenuItem,Box,Typography,
   Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Paper, styled,Checkbox,FormControlLabel,FormLabel,InputLabel,} from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
 import DisabledByDefaultIcon from '@mui/icons-material/DisabledByDefault';
 import { format, subDays } from "date-fns";
 import { ArrowUpward, ArrowDownward } from "@mui/icons-material"; // Import arrow icons for sorting
@@ -22,22 +21,19 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   // Actual applied filters 
   const [selectedProjects, setSelectedProjects] = useState([]);
   const [selectedTasks, setSelectedTasks] = useState([]);
-
   const [selectAllProjects, setSelectAllProjects] = useState(true); // Set to true by default
   const [selectAllTasks, setSelectAllTasks] = useState(true); // Set to true by default
   const [ApplyProject, setApplyProject] = useState(false);
   const [pageLength, setPageLength] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredTasks, setFilteredTasks] = useState([]);
-
   // Temporary selection states
   const [tempSelectedProjects, setTempSelectedProjects] = useState([]);
   const [tempSelectedTasks, setTempSelectedTasks] = useState([]);
-
-  
-
   const [projectDropdownOpen, setProjectDropdownOpen] = useState(false);
   const [taskDropdownOpen, setTaskDropdownOpen] = useState(false);
+  const [applyButtonShow, setApplyButtonShow] = useState(false);
+  const [applyButtonShowTask, setApplyButtonShowTask] = useState(false);
 
   const [sortConfig, setSortConfig] = useState({ key: "", direction: "" }); // State for sorting
 
@@ -144,21 +140,24 @@ const LogsPopup = ({ open, handleClose, employee }) => {
     setTempSelectedTasks(tasks);
   };
 
-  
-
   const handleCheckboxChange = (event) => {
     const { value, checked, name } = event.target;
-  
+
+    
     if (name === "project") {
       if (checked) {
+        setApplyButtonShow(true);
         setTempSelectedProjects((prev) => [...prev, value]);
       } else {
+        setApplyButtonShow(false);
         setTempSelectedProjects((prev) => prev.filter((item) => item !== value));
       }
     } else if (name === "task") {
       if (checked) {
+        setApplyButtonShowTask(true);
         setTempSelectedTasks((prev) => [...prev, value]);
       } else {
+        setApplyButtonShowTask(false);
         setTempSelectedTasks((prev) => prev.filter((item) => item !== value));
       }
     }
@@ -451,11 +450,12 @@ const filterTasks = (selectedProjects) => {
                   />
                 </MenuItem>
               ))}
+               {(selectAllProjects || applyButtonShow)  && (
               <MenuItem>
                 <Button onClick={handleApply} variant="contained" color="primary" >
                   Apply
                 </Button>
-              </MenuItem>
+              </MenuItem> )}
             </Select>
           </FormControl>          
           )}
@@ -513,11 +513,13 @@ const filterTasks = (selectedProjects) => {
                 />
               </MenuItem>
             ))}
+            {(selectAllTasks || applyButtonShowTask) && (
             <MenuItem> 
               <Button onClick={handleApply} variant="contained" color="primary" >
                 Apply
               </Button>
             </MenuItem>
+            )}
           </Select>
         </FormControl>
         )}
@@ -584,40 +586,43 @@ const filterTasks = (selectedProjects) => {
   </TableRow>
 </TableHead>
 
-              <TableBody>
-                {currentData && currentData.length > 0 ? (
-                  currentData.map((log, index) => {
-                    const timeRequired = seconds2human(
-                      parseInt(log.timeRequired)
-                    );
-                    const timeTaken = log.timeTaken
-                      ? seconds2human(parseInt(log.timeTaken))
-                      : "-";
-                    return (
-                      <StyledTableRow key={index}>
-                        <StyledTableCell>
-                          {new Date(log.date).toISOString().split("T")[0]}
-                        </StyledTableCell>
-                        <StyledTableCell>{log.projectName}</StyledTableCell>
-                        <StyledTableCell>{log.taskName}</StyledTableCell>
-                        <StyledTableCell>{timeRequired}</StyledTableCell>
-                        <StyledTableCell>{timeTaken}</StyledTableCell>
-                        <StyledTableCell>{log.activity}</StyledTableCell>
-                        <StyledTableCell>{log.logs}</StyledTableCell>
-                      </StyledTableRow>
-                    );
-                  })
-                ) : (
-                  <StyledTableRow>
-                    <StyledTableCell
-                      colSpan={7}
-                      style={{ textAlign: "center" }}
-                    >
-                      No data available in table.
-                    </StyledTableCell>
-                  </StyledTableRow>
-                )}
-              </TableBody>
+<TableBody>
+  {currentData && currentData.length > 0 ? (
+    currentData.map((log, index) => {
+      const timeRequired = seconds2human(parseInt(log.timeRequired));
+      const timeTaken = log.timeTaken
+        ? seconds2human(parseInt(log.timeTaken))
+        : "-";
+      return (
+        <StyledTableRow key={index}>
+          <StyledTableCell>
+            {new Date(log.date).toISOString().split("T")[0]}
+          </StyledTableCell>
+          <StyledTableCell>{log.projectName}</StyledTableCell>
+          <StyledTableCell>{log.taskName}</StyledTableCell>
+          <StyledTableCell>{timeRequired}</StyledTableCell>
+          <StyledTableCell>{timeTaken}</StyledTableCell>
+          <StyledTableCell>{log.activity}</StyledTableCell>
+          <StyledTableCell>
+            {log.logs.split('\n').map((line, lineIndex) => (
+              <span key={lineIndex}>
+                {line}
+                <br />
+              </span>
+            ))}
+          </StyledTableCell>
+        </StyledTableRow>
+      );
+    })
+  ) : (
+    <StyledTableRow>
+      <StyledTableCell colSpan={7} style={{ textAlign: "center" }}>
+        No data available in table.
+      </StyledTableCell>
+    </StyledTableRow>
+  )}
+</TableBody>
+
             </StyledTable>
           </StyledTableContainer>
         </Box>
