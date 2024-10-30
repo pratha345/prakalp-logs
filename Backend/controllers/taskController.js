@@ -1,8 +1,9 @@
 const db = require('../config/db');
 const decryptToken = require('../middleware/decryptToken');
+const nodemailer = require('nodemailer');
 
 exports.createTask = (req, res) => {
-  const { ProjectName, TaskName, Empname, islasttask, taskdetails, hr, min, assignDate, hrAssign, minAssign, AssignTo, token } = req.body;
+  const { ProjectName, TaskName, Empemail, AssignTo, islasttask, taskdetails, hr, min, assignDate, hrAssign, minAssign, token, sendEmail } = req.body;
   const userData = decryptToken(token);
   const AssignBy = userData.id;
   const taskcompletedat = (parseInt(hr) * 3600) + (parseInt(min) * 60);
@@ -44,33 +45,33 @@ exports.createTask = (req, res) => {
   });
 
   function insertTask() {
-    let insertTaskSql = `INSERT INTO Task (projectName, TaskName, TaskTime, taskDetails, AssignBy, timetocomplete) VALUES (?, ?, NOW(), ?, ?, ?)`;
-    db.query(insertTaskSql, [ProjectName, TaskName, taskdetails, AssignBy, taskcompletedat], (err, result) => {
+    let insertTaskSql = `INSERT INTO Task (projectName, TaskName, TaskTime, taskDetails, AssignBy, statusby, timetocomplete) VALUES (?, ?, NOW(), ?, ?, ?, ?)`;
+    db.query(insertTaskSql, [ProjectName, TaskName, taskdetails, AssignBy, AssignTo, taskcompletedat], (err, result) => {
       if (err) {
         console.error('Error inserting task:', err);
         res.status(500).send('Error');
       } else {
         const taskId = result.insertId;
-        
-        let updateProjectSql;
+
+        // Split the logic based on islasttask
         if (islasttask == 1) {
-          updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
+          let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
           db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err, result) => {
             if (err) {
-              console.error('Error updating project:', err);
+              console.error('Error updating project with taskid:', err);
               res.status(500).send('Error');
             } else {
-              handleTaskEmployeeInsertion(taskId);
+              handleTaskAssignment(taskId);
             }
           });
         } else {
-          updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = '' WHERE ProjectName = ?`;
-          db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
+          let updateProjectSql = `UPDATE projects SET lasttask = 0, taskid = ' ' WHERE ProjectName = ?`;
+          db.query(updateProjectSql, [ProjectName], (err, result) => {
             if (err) {
-              console.error('Error updating project:', err);
+              console.error('Error updating project without taskid:', err);
               res.status(500).send('Error');
             } else {
-              handleTaskEmployeeInsertion(taskId);
+              handleTaskAssignment(taskId);
             }
           });
         }
@@ -78,20 +79,70 @@ exports.createTask = (req, res) => {
     });
   }
 
-  function handleTaskEmployeeInsertion(taskId) {
-    if (Empname !== 'Selectedemp') {
+  function handleTaskAssignment(taskId) {
+    if (Empemail !== 'Selectedemp') {
       let insertTaskEmpSql = `INSERT INTO Taskemp (taskid, tasktimeemp, AssignedTo_emp, timetocomplete_emp) VALUES (?, ?, ?, ?)`;
       db.query(insertTaskEmpSql, [taskId, assignDate, AssignTo, taskcompleteat_assign], (err, result) => {
         if (err) {
           console.error('Error inserting task employee:', err);
           res.status(500).send('Error');
         } else {
+          if (sendEmail) {
+            sendEmailNotification(Empemail, TaskName, taskdetails);
+          }
           res.send('Success');
         }
       });
     } else {
+      if (sendEmail) {
+        sendEmailNotification(Empemail, TaskName, taskdetails);
+      }
       res.send('Success');
     }
+  }
+
+  function sendEmailNotification(Empemail, taskName, taskDetails) {
+    let transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASSWORD,
+      },
+    });
+
+    let mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: `${Empemail}`,
+      subject: `[PRAKALP] New Task Assigned : "${taskName}"`,
+      html: `
+      <div style="font-family: Arial, sans-serif; color: #333;">
+      <p>Dear Team Member,</p>
+
+      <p>You have been assigned a new task. Below are the details:</p>
+
+      <hr style="border:none; border-top:1px solid #ccc;" />
+
+      <p><strong>Task Name:</strong> ${taskName}</p>
+      <p><strong>Project Name:</strong> ${ProjectName}</p>
+      <p><strong>Task Details:</strong> ${taskdetails}</p>
+      <p><strong>Task Completion Deadline:</strong> ${assignDate}</p>
+      <p><strong>Expected Completion Time:</strong> ${hrAssign} hour(s) and ${minAssign} minutes</p>
+
+      <hr style="border:none; border-top:1px solid #ccc;" />
+
+      <p>If you have any questions regarding this task, need further clarification, or require additional resources to assist you in completing this assignment, please feel free to reach out to the assigner.</p>
+
+      <br>
+
+      <div dir="ltr" class="gmail_signature" data-smartmail="gmail_signature"><div dir="ltr"><div><span style="color:rgb(102,102,102)">With Regards,&nbsp;</span><br></div><div><font color="#666666">Admin,</font></div><div style="color:rgb(136,136,136)"><font color="#ff9900" style="font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">Pro</font><font color="#09c" style="font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">to</font><font color="#00ff00" style="font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">vec</font><span style="color:rgb(80,0,80);font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">&nbsp;Technologies Pvt. Ltd.</span></div></div></div>
+    </div>`,
+    };
+
+    transporter.sendMail(mailOptions, (error, info) => {
+      if (error) {
+        return console.error('Error sending email:', error);
+      }
+    });
   }
 };
 

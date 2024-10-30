@@ -26,11 +26,12 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
   const [selectedProject, setSelectedProject] = useState(projectName || '');
   const [selectedEmployee, setSelectedEmployee] = useState('');
   const [employees, setEmployees] = useState([]);
+  const [sendEmail, setSendEmail] = useState(false);
   const [taskDetails, setTaskDetails] = useState('');
 
   const handleClose = () => {
     onClose();
-  }; 
+  };
 
   const handleSave = async () => {
     // Validation checks
@@ -62,7 +63,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
         ProjectName: selectedProject,
         TaskName: taskName,
-        Empname: selectedEmployee.name, // passing employee name
+        Empemail: selectedEmployee.Email, // passing employee name
         AssignTo: selectedEmployee.id,  // passing employee's ID
         islasttask: lastTask ? 1 : 0,
         taskdetails: taskDetails,
@@ -71,6 +72,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
         assignDate: assignDate,
         hrAssign: hrAssign,
         minAssign: minAssign,
+        sendEmail,
         token: localStorage.getItem('token'),
       });
 
@@ -97,6 +99,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       setSelectedProject(projectName || '');
       setSelectedEmployee('');
       setTaskDetails('');
+      setSendEmail(false);
     }
   };
 
@@ -332,6 +335,8 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
           />
           <FormControlLabel
             control={<Checkbox
+              checked={sendEmail}
+              onChange={(e) => setSendEmail(e.target.checked)}
               id="send-email-checkbox"
             />}
             label="Send Email Notification"
