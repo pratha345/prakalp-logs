@@ -16,6 +16,8 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
 import { TextField } from '@mui/material';
+import LiveHelpIcon from '@mui/icons-material/LiveHelp';
+import Doc from '../../assets/Documentation/Prakalp.pdf';
 
 function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved }) {
 
@@ -104,7 +106,7 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   const fetchTaskDetails = () => {
     // This function does nothing but prevents errors when passed as a prop
   };
-
+ 
   return (
     <div className="App">
       <div className='navbar_bg'>
@@ -210,6 +212,10 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
               )}
             </button>
           </div>
+          {/* <LiveHelpIcon sx={{ color: 'white', fontSize: 37 ,marginLeft:1 }} /> */}
+          <a href={Doc} target='blank'>
+          <LiveHelpIcon sx={{ color: 'white', fontSize: 37, marginLeft: 1}}  />
+       </a>
         </div>
       </div>
       {logoutPopupOpen && <LogoutPopup open={logoutPopupOpen} handleClose={handleCloselogoutPopup} />}
