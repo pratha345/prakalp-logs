@@ -12,8 +12,12 @@ import LogoutPopup from '../../components/Navbar/Dropdown/Logout/LogoutPopup'
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 import { useDispatch } from 'react-redux';
 import { openAddProjectModal } from '../../services/redux/AddEmployeeSlice';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
+import { TextField } from '@mui/material';
 
-function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved }) {
+function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved }) {
 
 
   const [showMenuDropdown, setShowMenuDropdown] = useState(false);
@@ -23,6 +27,20 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
   const [addTaskDialogOpen, setAddTaskDialogOpen] = useState(false);
   const [addEmployeeDialogOpen, setAddEmployeeDialogOpen] = useState(false);
   const [logoutPopupOpen, setLogoutPopupOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(startDate);
+
+
+  // Handle date change for the DatePicker
+  const handleDateChange = (date) => {
+    setSelectedDate(date);
+    onDateChange(date);
+  };
+  const handleTodayClick = () => {
+    const today = new Date();  // or receive `today` as a prop if it's calculated in the parent
+    setSelectedDate(today);    // Update local `selectedDate` state for DatePicker
+    handleDateChange(today);    // Trigger onDateChange for parent component
+    onTodayClick();             // Call parent `onTodayClick` if needed for additional logic
+  };
 
   const dispatch = useDispatch();
 
@@ -96,19 +114,30 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
           </Link>
         </div>
         <div className='navbar-container'>
-          {dates.length > 0 && (
-            <ul className="navbar-list">
-              <li className="today-nav-item dropdown no-arrow mx-1 p-0">
-                <Link title='Go to' onClick={onTodayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>Today</Link>
-              </li>
-              <li className="prev-nav-item dropdown no-arrow mx-1 p-0">
-                <Link title='Previous' onClick={onPreviousDayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>&lt; {dates[0]?.dateString || ''}</Link>
-              </li>
-              <li className="next-nav-item dropdown no-arrow mx-1 p-0">
-                <Link title='Next' onClick={onNextDayClick} className="nav-link text-white th1 p-0" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito', textDecoration: 'none' }}> - {dates[dates.length - 1]?.dateString || ''} &gt; </Link>
-              </li>
-            </ul>
-          )}
+
+          <li className="today-nav-item dropdown no-arrow mx-1 p-0">
+            <Link title='Go to' onClick={handleTodayClick} className="nav-link text-white th1 py-1" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>Today</Link>
+          </li>
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                value={selectedDate}
+                onChange={handleDateChange}
+                format='dd-MM-yyyy'
+
+                slotProps={{ textField: { size: 'small' } }}
+                sx={{
+                  "& .MuiInputBase-input": {
+                    height: "2px",
+                    width: "5.7rem",
+                    color: "white",
+                  },
+                  "& .MuiSvgIcon-root": {
+                    color: "white"
+                  }
+                }}
+                renderInput={(params) => <TextField {...params} />}
+              />
+          </LocalizationProvider>
           {location.pathname === "/task" ? (
             <div className="navbar_icon">
               <Link title='Employee Overview' to="/employeeOverview"><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
@@ -185,6 +214,6 @@ function Navbar({ onTodayClick, onNextDayClick, onPreviousDayClick, dates, setti
       </div>
       {logoutPopupOpen && <LogoutPopup open={logoutPopupOpen} handleClose={handleCloselogoutPopup} />}
     </div>
-  );  
+  );
 }
 export default Navbar; 

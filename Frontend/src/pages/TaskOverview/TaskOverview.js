@@ -147,6 +147,7 @@ function TaskOverview() {
 
   const [dates, setDates] = useState([]);
   const [startDateIndex, setStartDateIndex] = useState(0);
+  const [startDate, setStartDate] = useState(today);
 
   useEffect(() => {
     const newDates = [];
@@ -179,7 +180,16 @@ function TaskOverview() {
 
   const handleTodayClick = () => {
     showLoadingMask();
-    setStartDateIndex(0);
+    setStartDate(today);
+    const indexOffset = Math.floor((today - today) / (1000 * 60 * 60 * 24));
+    setStartDateIndex(indexOffset);
+};
+
+  const handleDateChange = (selectedDate) => {
+    showLoadingMask();
+    setStartDate(selectedDate);
+    const indexOffset = Math.floor((selectedDate - today) / (1000 * 60 * 60 * 24));
+    setStartDateIndex(indexOffset);
   };
 
   const handleNextDayClick = () => {
@@ -203,7 +213,7 @@ function TaskOverview() {
     setShowAddTaskModal(false);
   };
 
-  
+
   // const fetchProjects = async (filters = { amc: false, internal: false, lessThanTenTasks: false }) => {
 
   //   if (filters.amc || filters.internal || filters.lessThanTenTasks) {
@@ -240,7 +250,7 @@ function TaskOverview() {
   //     } else {
   //       let filteredProjects = data;
 
-        
+
   //       //let sortedProjects = filteredProjects.sort((a, b) => a.projectName.localeCompare(b.projectName));
   //      let sortedProjects = filteredProjects.sort((a, b) => a.projectSalesOrder.localeCompare(b.projectSalesOrder));
   //       // let sortedProjects = filteredProjects.sort((a, b) => a.projectId - b.projectId);
@@ -263,61 +273,61 @@ function TaskOverview() {
 
   const fetchProjects = async (filters = { amc: false, internal: false, lessThanTenTasks: false, aToZ: false }) => {
     if (filters.amc || filters.internal || filters.lessThanTenTasks) {
-        setIsFunnelFilled(true); // Set to true if any filter is being used
+      setIsFunnelFilled(true); // Set to true if any filter is being used
     } else {
-        setIsFunnelFilled(false); // Set to false if no filters are applied
+      setIsFunnelFilled(false); // Set to false if no filters are applied
     }
 
     try {
-        const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                token: localStorage.getItem('token'),
-                is_complete: '0',
-                amc: filters.amc,
-                internal: filters.internal,
-            }),
-        });
+      const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          token: localStorage.getItem('token'),
+          is_complete: '0',
+          amc: filters.amc,
+          internal: filters.internal,
+        }),
+      });
 
-        const contentType = response.headers.get('Content-Type');
-        let data;
-        if (contentType && contentType.includes('application/json')) {
-            data = await response.json();
+      const contentType = response.headers.get('Content-Type');
+      let data;
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        data = await response.text();
+      }
+
+      if (data.message === 'No Task Assign') {
+        setNoTaskMessage(data.message);
+        setProjects([]);
+      } else {
+        let filteredProjects = data;
+
+        // Apply A to Z sorting if the option is checked
+        if (filters.aToZ) {
+          filteredProjects.sort((a, b) => a.projectName.localeCompare(b.projectName));
         } else {
-            data = await response.text();
+          filteredProjects.sort((a, b) => a.projectSalesOrder.localeCompare(b.projectSalesOrder));
         }
 
-        if (data.message === 'No Task Assign') {
-            setNoTaskMessage(data.message);
-            setProjects([]);
-        } else {
-            let filteredProjects = data;
-
-            // Apply A to Z sorting if the option is checked
-            if (filters.aToZ) {
-                filteredProjects.sort((a, b) => a.projectName.localeCompare(b.projectName));
-            } else {
-                filteredProjects.sort((a, b) => a.projectSalesOrder.localeCompare(b.projectSalesOrder));
-            }
-
-            // Apply filter for less than 10 tasks
-            if (filters.lessThanTenTasks) {
-                filteredProjects = filteredProjects.filter(project => project.tasks.length < 10 && project.tasks.length > 0);
-            }
-
-            setProjects(filteredProjects);
-            setNoTaskMessage('');
+        // Apply filter for less than 10 tasks
+        if (filters.lessThanTenTasks) {
+          filteredProjects = filteredProjects.filter(project => project.tasks.length < 10 && project.tasks.length > 0);
         }
 
-        setLoading(false);
+        setProjects(filteredProjects);
+        setNoTaskMessage('');
+      }
+
+      setLoading(false);
     } catch (error) {
-        console.error('Error:', error);
-        setLoading(false);
+      console.error('Error:', error);
+      setLoading(false);
     }
-};
+  };
 
   const handleOpenEditProjectDialog = (project) => {
     setSelectedProject({
@@ -451,7 +461,7 @@ function TaskOverview() {
 
   const handleTaskSaved = () => {
     // This function does nothing but prevents errors when passed as a prop
-  }; 
+  };
 
   return (
     <div>
@@ -479,8 +489,8 @@ function TaskOverview() {
           {dates.length > 0 && (
             <Navbar
               onTodayClick={handleTodayClick}
-              onPreviousDayClick={handlePreviousDayClick}
-              onNextDayClick={handleNextDayClick}
+              onDateChange={handleDateChange}
+              startDate={startDate}
               dates={dates}
               onTaskSaved={handleTaskSaved}
               onSaveFetchProjects={handlefetchProjects}

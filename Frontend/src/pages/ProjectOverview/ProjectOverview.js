@@ -19,6 +19,7 @@ const ProjectOverview = () => {
   const [dates, setDates] = useState([]);
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [startDateIndex, setStartDateIndex] = useState(0);
+  const [startDate, setStartDate] = useState(today);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -78,6 +79,20 @@ const ProjectOverview = () => {
     }
     setDates(newDates);
   }, [startDateIndex]);
+
+
+
+  const handleTodayClick = () => {
+    setStartDate(today);
+    const indexOffset = Math.floor((today - today) / (1000 * 60 * 60 * 24));
+    setStartDateIndex(indexOffset);
+  };
+
+  const handleDateChange = (selectedDate) => {
+    setStartDate(selectedDate);
+    const indexOffset = Math.floor((selectedDate - today) / (1000 * 60 * 60 * 24));
+    setStartDateIndex(indexOffset);
+  };
 
   const handleNextDayClick = () => {
     const nextIndex = startDateIndex + 7;
@@ -342,6 +357,9 @@ const ProjectOverview = () => {
     <div>
       {dates.length > 0 && (
         <Navbar
+          onTodayClick={handleTodayClick}
+          onDateChange={handleDateChange}
+          startDate={startDate}
           onPreviousDayClick={handlePreviousDayClick}
           onNextDayClick={handleNextDayClick}
           dates={dates}
@@ -358,7 +376,7 @@ const ProjectOverview = () => {
             <div
               className="table-responsive text-dark"
               id="tb1respon"
-              style={{ maxHeight: "43rem", overflowY: "scroll" }} 
+              style={{ maxHeight: "43rem", overflowY: "scroll" }}
             >
               <table
                 id="sum_table"
@@ -607,8 +625,8 @@ const ProjectOverview = () => {
 
               </table>
 
-              <Footer/>
-              
+              <Footer />
+
               {selectedProject && (
                 <EditProjectPopup
                   open={editProjectDialogOpen}

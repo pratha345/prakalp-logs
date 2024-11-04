@@ -85,6 +85,7 @@ function EmployeeOverview() {
   const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const [dates, setDates] = useState([]);
   const [startDateIndex, setStartDateIndex] = useState(0);
+  const [startDate, setStartDate] = useState(today);
 
   useEffect(() => {
     const newDates = [];
@@ -131,7 +132,15 @@ function EmployeeOverview() {
   };
 
   const handleTodayClick = () => {
-    setStartDateIndex(0);
+    setStartDate(today);
+    const indexOffset = Math.floor((today - today) / (1000 * 60 * 60 * 24));
+    setStartDateIndex(indexOffset);
+  };
+
+  const handleDateChange = (selectedDate) => {
+    setStartDate(selectedDate);
+    const indexOffset = Math.floor((selectedDate - today) / (1000 * 60 * 60 * 24));
+    setStartDateIndex(indexOffset);
   };
 
   const handleNextDayClick = () => {
@@ -334,6 +343,8 @@ function EmployeeOverview() {
       {dates.length > 0 && (
         <Navbar
           onTodayClick={handleTodayClick}
+          onDateChange={handleDateChange}
+          startDate={startDate}
           onPreviousDayClick={handlePreviousDayClick}
           onNextDayClick={handleNextDayClick}
           dates={dates}
@@ -342,6 +353,7 @@ function EmployeeOverview() {
           settingsDialogOpen={settingsDialogOpen} // Pass open state to Navbar
           onSettingsClose={handleCloseSettingsDialog} // Pass close handler to Navbar
           onOpenSettingsDialog={handleOpenSettingsDialog} // Pass open handler to Navbar
+          onSettingsApply={handleSettingsApply}
         />
       )}
       <table className="table table-bordered text-dark" width="100%" cellSpacing="0" style={{ marginTop: '38px', fontFamily: "Nunito", tableLayout: 'fixed' }}>
@@ -445,13 +457,11 @@ function EmployeeOverview() {
                   <AggregateTableCellsView onProjectsCountUpdate={onProjectsCountUpdate} seconds2hrmin={seconds2hrmin} employee={employee} isComplete={showComplete} dates={dates} />
                 )}
               </tr>
-              {logsPopupOpen && (
                 <LogsPopup
                   open={logsPopupOpen}
                   handleClose={handleCloseLogsDialog}
                   employee={selectedEmployee}
                 />
-              )}
             </>
           ))}
 
