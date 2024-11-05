@@ -140,48 +140,43 @@ function AggregateTableCellsView({ employee, isComplete, dates, onProjectsCountU
             const filterState = JSON.parse(localStorage.getItem(
                 userData.Type === "Employee" ? 'filterState' : 'filterStateAdmin'
             ));
-
-            // Check if filterState exists and has 'ev' property
             const status = filterState?.ev;
-
+    
             if (!Array.isArray(status)) {
                 console.error('Invalid status format. Expected an array.');
                 return;
             }
-
-            // Convert dates to the required format (YYYY-MM-DD)
+    
             const startDate = new Date(dates[0].date).toISOString().slice(0, 10);
             const endDate = new Date(dates[dates.length - 1].date).toISOString().slice(0, 10);
-
-            // Make the API call to empAggtasktimes, passing the status array in params
+    
             const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empAggtasktimes`, {
                 params: {
-                    startDate: startDate,
-                    endDate: endDate,
+                    startDate,
+                    endDate,
                     assignedToEmp: empId,
-                    status: status // Pass status array here
+                    status
                 }
             });
-
-            // Process the response data
+    
             const data = response.data.reduce((acc, { taskDate, planned, actual }) => {
                 const dateObject = new Date(taskDate);
-                const formattedDateStr = dateObject.toLocaleDateString();
-                const [day, month, year] = formattedDateStr.split("/").map(Number);
-                const convertedDateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-
-                acc.planned[convertedDateStr] = planned;
-                acc.actual[convertedDateStr] = actual;
+    
+                // Using consistent "YYYY-MM-DD" formatting
+                const formattedDateStr = `${dateObject.getFullYear()}-${String(dateObject.getMonth() + 1).padStart(2, '0')}-${String(dateObject.getDate()).padStart(2, '0')}`;
+    
+                acc.planned[formattedDateStr] = planned;
+                acc.actual[formattedDateStr] = actual;
                 console.log("emptaskDtlsAggTimes response : ", acc);
                 return acc;
             }, { planned: {}, actual: {} });
-
-            // Update projectTimeDetails with the new data
+    
             setProjectTimeDetails(prevDetails => ({ ...prevDetails, ...data }));
         } catch (error) {
             console.error('Error fetching data for dates:', error);
         }
     };
+    
     useEffect(() => {
         fetchAggTaskTimes();
     }, [dates]);
