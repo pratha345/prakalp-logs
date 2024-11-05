@@ -167,7 +167,6 @@ function AggregateTableCellsView({ employee, isComplete, dates, onProjectsCountU
     
                 acc.planned[formattedDateStr] = planned;
                 acc.actual[formattedDateStr] = actual;
-                console.log("emptaskDtlsAggTimes response : ", acc);
                 return acc;
             }, { planned: {}, actual: {} });
     

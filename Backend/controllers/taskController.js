@@ -846,7 +846,6 @@ exports.empAggtasktimes = (req, res) => {
       console.error(err);
       res.status(500).json({ error: 'Internal Server Error' });
     } else {
-      console.log("empid : ", assignedToEmp, "; emptaskDtlsAggTimes response : ", results);
       res.json(results);
     }
   });
