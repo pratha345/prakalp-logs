@@ -22,7 +22,10 @@
     "google-auth-library": "^9.13.0",
     "mysql2": "^3.10.2",
     "nodemailer": "^6.9.16",
+<<<<<<< Updated upstream
     "nodemailer-smtp-transport": "^2.7.4",
+=======
+>>>>>>> Stashed changes
     "passport": "^0.7.0",
     "passport-google-oauth2": "^0.2.0"
   },
