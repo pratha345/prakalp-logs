@@ -111,9 +111,9 @@ exports.createTask = (req, res) => {
     });
 
     let mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: 'Prakalp <${process.env.EMAIL_USER}>',
       to: `${Empemail}`,
-      subject: `[PRAKALP] New Task Assigned : "${taskName}"`,
+      subject: `New Task Assigned : "${taskName}"`,
       html: `
       <div style="font-family: Arial, sans-serif; color: #333;">
       <p>Dear Team Member,</p>
@@ -126,15 +126,32 @@ exports.createTask = (req, res) => {
       <p><strong>Project Name:</strong> ${ProjectName}</p>
       <p><strong>Task Details:</strong> ${taskdetails}</p>
       <p><strong>Task Completion Deadline:</strong> ${assignDate}</p>
-      <p><strong>Expected Completion Time:</strong> ${hrAssign} hour(s) and ${minAssign} minutes</p>
+      <p><strong>Expected Completion Time:</strong> ${hrAssign} hour(s) and ${minAssign} minute(s)</p>
 
       <hr style="border:none; border-top:1px solid #ccc;" />
 
-      <p>If you have any questions regarding this task, need further clarification, or require additional resources to assist you in completing this assignment, please feel free to reach out to the assigner.</p>
+      <p>Do not reply to this automated message.</p>
 
       <br>
 
-      <div dir="ltr" class="gmail_signature" data-smartmail="gmail_signature"><div dir="ltr"><div><span style="color:rgb(102,102,102)">With Regards,&nbsp;</span><br></div><div><font color="#666666">Admin,</font></div><div style="color:rgb(136,136,136)"><font color="#ff9900" style="font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">Pro</font><font color="#09c" style="font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">to</font><font color="#00ff00" style="font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">vec</font><span style="color:rgb(80,0,80);font-family:&quot;trebuchet ms&quot;,sans-serif;font-size:12.8px">&nbsp;Technologies Pvt. Ltd.</span></div></div></div>
+    <!-- Centered Company Name -->
+    <div style="font-family: &quot;Trebuchet MS&quot;, Verdana, Arial, Helvetica, sans-serif;text-align:center;font-size: 2rem;font-weight:bold;color:rgb(80,0,80);margin-top:20px">
+      <div id="logo">
+        <span class="style1" style="
+        color: #FF9900;
+    ">Pro</span><span class="style2" style="
+        color: #0099CC;
+    ">to</span><span class="style3" style="
+        color: #009933;
+    ">vec</span>
+        
+        </div>  </div>
+
+
+    <!-- Copyright Footer -->
+    <div style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">
+        Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved.
+    </div>
     </div>`,
     };
 
@@ -829,7 +846,7 @@ exports.empAggtasktimes = (req, res) => {
       console.error(err);
       res.status(500).json({ error: 'Internal Server Error' });
     } else {
-      console.log("empid : ",assignedToEmp,"; emptaskDtlsAggTimes response : ", results);
+      console.log("empid : ", assignedToEmp, "; emptaskDtlsAggTimes response : ", results);
       res.json(results);
     }
   });
@@ -1591,7 +1608,7 @@ exports.saveEditTask = (req, res) => {
 const updateProjectAndTask = (projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res) => {
   // Update the project to set the last task flag
   const updateProjectQuery = `UPDATE projects SET lasttask = '1', taskid = ? WHERE ProjectName = ?`;
-  db.query(updateProjectQuery, [taskId,projectName], (err) => {
+  db.query(updateProjectQuery, [taskId, projectName], (err) => {
     if (err) {
       console.error('Error updating project:', err);
       return res.status(500).send('Error updating project');
