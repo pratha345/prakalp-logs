@@ -287,9 +287,7 @@ const ProjectOverview = () => {
 
   useEffect(() => {
     if (dates.length > 0) fetchProjects();
-  }, [dates]);
-
-  useEffect(() => { }, [projects]);
+  }, [dates, projects]);
 
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error.message}</div>;
