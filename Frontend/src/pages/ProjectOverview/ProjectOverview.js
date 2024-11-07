@@ -640,6 +640,7 @@ const ProjectOverview = () => {
                   handleClose={handleCloseDeleteProjectDialog}
                   selectedProjectId={selectedProjectId}
                   projectName={projectName}
+                  onSaveFetchProjects={fetchProjects}
                 />
               )}
             </div>
