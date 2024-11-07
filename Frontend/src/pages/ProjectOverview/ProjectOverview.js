@@ -631,6 +631,7 @@ const ProjectOverview = () => {
                   handleClose={handleCloseEditProjectDialog}
                   projectDetails={selectedProject}
                   onSave={handleSaveEditProject}
+                  onSaveFetchProjects={fetchProjects}
                 />
               )}
               {selectedProjectId && (
