@@ -602,13 +602,11 @@ const ProjectOverview = () => {
                           </>
                         ) : (
                           <td
-                            title='Create new Task'
                             className="text-center addtask"
                             name={project.ProjectName}
                             style={{
                               fontSize: '13.44px',
                               verticalAlign: 'middle',
-                              cursor: 'pointer',
                               textDecoration: 'none'
                             }}
                             colSpan="25"
