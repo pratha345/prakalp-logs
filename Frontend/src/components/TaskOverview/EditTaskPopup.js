@@ -58,7 +58,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
       setTaskActualTime(projectDetails.taskActualTime || '');
       setTaskDetails(projectDetails.taskDetails);
       setLastTask((projectDetails.projectLastTask === projectDetails.taskId) || false);
-      convertTimeToHoursAndMinutes(projectDetails.taskActualTime);
+      convertTimeToHoursAndMinutes(projectDetails.taskRequiredTime);
     }
   }, [projectDetails]);
 
