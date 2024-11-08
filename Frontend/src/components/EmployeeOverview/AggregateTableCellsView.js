@@ -212,8 +212,8 @@ function AggregateTableCellsView({ employee, isComplete, dates, onProjectsCountU
                             <div className="card-body text-left p-1">
                                 {localShowTimeDetails && (
                                     <>
-                                        <div title="Required">R: {seconds2dayhrmin(projectTimeDetails.required) || '00:00:00'}</div>
-                                        <div title="Taken">T: {seconds2dayhrmin(projectTimeDetails.taken) || '00:00:00'}</div>
+                                        <div title="Required">R: {seconds2dayhrmin(projectTimeDetails.required) || '00 : 00 : 00'}</div>
+                                        <div title="Taken">T: {seconds2dayhrmin(projectTimeDetails.taken) || '00 : 00 : 00'}</div>
                                     </>
                                 )}
                             </div>
