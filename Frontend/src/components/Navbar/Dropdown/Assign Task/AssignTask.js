@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogTitle, InputAdornment, DialogContent, DialogActions, TextField, Button, Select, MenuItem, FormControl, InputLabel } from '@mui/material';
+import { Dialog, DialogTitle, InputAdornment, DialogContent, DialogActions, TextField, Button, Select, MenuItem, FormControl, InputLabel, FormControlLabel, Checkbox } from '@mui/material';
 import './AssignTask.css'
 import axios from 'axios';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
@@ -14,7 +14,7 @@ const theme = createTheme({
   },
 });
 
-const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp,Activity,timingId,onSaveFetchProjects,task}) => {
+const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktimeemp, Activity, timingId, onSaveFetchProjects, task }) => {
   const [selectedProject, setSelectedProject] = useState('');
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
   const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
@@ -25,8 +25,9 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
   const [projects, setProjects] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [sendEmail, setSendEmail] = useState(false);
   const [selectedTask, setSelectedTask] = useState('');
-  const [deleteAssignTaskOpen , setDeleteAssignTaskOpen] = useState(false);
+  const [deleteAssignTaskOpen, setDeleteAssignTaskOpen] = useState(false);
   const [removeTask, setRemoveTask] = useState(false);
 
   const handleSave = () => {
@@ -48,21 +49,37 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
       return;
     }
   
+    // Find task name based on the selected task ID
+  const taskObj = tasks.find(task => task.id == selectedTask);
+  const taskName = taskObj ? taskObj.TaskName : "";
+
+  if (!taskName) {
+    toast.error("Selected task name is not available.");
+    return;
+  }
+  
+    
+  
+    // Prepare data with additional project and task names
     const data = {
-      valuetask: selectedTask,
+      valuetask: selectedTask,         // Task ID
+      taskName: taskName,               // Task name
+      projectName: selectedProject,     // Project name
       inputminaray: minutes,
       inputhraray: hours,
       Activity: activity,
       Dateassign: date,
       employeeId: selectedEmployeeId,
+      sendEmail,
       token: localStorage.getItem('token'),
     };
   
+    // Send data to the API
     axios.post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
       .then(response => {
         onSaveFetchProjects();
         toast.success(response.data);
-        setTimeout(onClose, 1500); // Close after 1500 ms
+        setTimeout(onClose, 1500); 
       })
       .catch(error => {
         console.error('Error assigning task:', error);
@@ -78,9 +95,11 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
         setDate(new Date().toISOString().substr(0, 10));
         setActivity('');
         setSelectedTask('');
+        setSendEmail(false);
       });
   };
   
+
   const handleClose = () => {
     onClose();
   };
@@ -92,56 +111,60 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
   }, []);
 
   useEffect(() => {
-  if (projectData) {
-    setSelectedProject(projectData);
-    setRemoveTask(true);
-  }
-  if (taskData) {
-    setSelectedTask(taskData);
-  }
-  if (empid && employees.length) { // Ensure employees are loaded before matching
-    // console.log('empid:', empid);
-    // console.log('employees:', employees);
-    const selectedEmployee = employees.find(emp => String(emp.id) === String(empid));
-    if (selectedEmployee) {
-      setSelectedEmployeeId(empid);
-      setSelectedEmployeeName(selectedEmployee.Name);
+    if (projectData) {
+      setSelectedProject(projectData);
+      setRemoveTask(true);
     }
-  }
-  if (tasktimeemp) {
-    setDate(tasktimeemp);
+    if (taskData) {
+      setSelectedTask(taskData);
+    }
+    if (empid && employees.length) { // Ensure employees are loaded before matching
+      const selectedEmployee = employees.find(emp => String(emp.id) === String(empid));
+      if (selectedEmployee) {
+        setSelectedEmployeeId(empid);
+        setSelectedEmployeeName(selectedEmployee.Name);
+      }
+    }
+    if (tasktimeemp) {
+      setDate(tasktimeemp);
 
-  }
-  if (Activity) {
-    setActivity(Activity);
-  }
-  if (timingId) {
-    const seconds2hrmin = (ss) => {
-      const h = Math.floor(ss / 3600); // Total hours
-      const m = Math.floor((ss % 3600) / 60); // Remaining minutes
+    }
+    if (Activity) {
+      setActivity(Activity);
+    }
+    if (timingId) {
+      const seconds2hrmin = (ss) => {
+        const h = Math.floor(ss / 3600); // Total hours
+        const m = Math.floor((ss % 3600) / 60); // Remaining minutes
 
-      const formattedH = h < 10 ? '0' + h : h;
-      const formattedM = m < 10 ? '0' + m : m;
+        const formattedH = h < 10 ? '0' + h : h;
+        const formattedM = m < 10 ? '0' + m : m;
 
-      setHours(formattedH);
-      setMinutes(formattedM);
-    };
-    seconds2hrmin(timingId);
-  }
-}, [employees]); // Make sure the effect depends on the 'employees' list
+        setHours(formattedH);
+        setMinutes(formattedM);
+      };
+      seconds2hrmin(timingId);
+    }
+  }, [employees]); // Make sure the effect depends on the 'employees' list
 
   useEffect(() => {
     if (selectedProject) {
-      // Fetch tasks based on the selected project
       axios.get(`${process.env.REACT_APP_API_BASE_URL}/task?projectName=${selectedProject}`)
         .then((response) => {
-          setTasks(response.data);
+          if (Array.isArray(response.data)) {
+            setTasks(response.data); // Populate tasks state with the response data
+            
+          } else {
+            console.error("Received data is not an array:", response.data);
+          }
         })
         .catch((error) => {
           console.error('Error fetching tasks:', error);
         });
     }
-  }, [selectedProject]);
+  }, [selectedProject]); // This useEffect triggers when `selectedProject` changes
+  
+
   // API to fetch projects
   const fetchProjects = async () => {
     try {
@@ -175,20 +198,20 @@ const AssignTaskDialog = ({ open, onClose,projectData,taskData,empid,tasktimeemp
 
   const handleOpenDeleteAssignTask = () => {
     setDeleteAssignTaskOpen(true); // Open the DeleteAssignTask popup immediately
-};
+  };
 
-const handleCloseDeleteAssignTask = () => {
+  const handleCloseDeleteAssignTask = () => {
     setDeleteAssignTaskOpen(false); // Close the DeleteAssignTask popup
-};
+  };
 
-  
+
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={onClose} maxWidth="lg">
         <DialogTitle id="assigntask" style={{ textAlign: 'left', fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '30px' }}>
           Assign Task
         </DialogTitle>
-        <hr style={{margin:'0',color:'#b2babb',backgroundColor:'#b2babb',}} />
+        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
         <DialogContent>
           <div>
             <FormControl style={{ marginRight: '3rem' }}>
@@ -217,7 +240,7 @@ const handleCloseDeleteAssignTask = () => {
               </Select>
             </FormControl>
             {selectedProject && (
-              <FormControl style={{  marginRight: '3rem', marginBottom: '1rem' }}>
+              <FormControl style={{ marginRight: '3rem', marginBottom: '1rem' }}>
                 <InputLabel>Select Task</InputLabel>
                 <Select
                   label="Select Task"
@@ -288,6 +311,7 @@ const handleCloseDeleteAssignTask = () => {
             />
           </div>
           {selectedEmployeeName && (
+            <>
             <div style={{ display: 'flex' }}>
               <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px', marginRight: '1rem' }}>{selectedEmployeeName}</InputLabel>
               <TextField
@@ -320,6 +344,17 @@ const handleCloseDeleteAssignTask = () => {
                 }}
               />
             </div>
+            <div style={{ display: 'flex' }}>
+            <FormControlLabel
+            control={<Checkbox
+              checked={sendEmail}
+              onChange={(e) => setSendEmail(e.target.checked)}
+              id="send-email-checkbox"
+            />}
+            label="Send Email Notification"
+          />
+          </div>
+          </>
           )}
         </DialogContent>
         <DialogActions>
@@ -327,9 +362,9 @@ const handleCloseDeleteAssignTask = () => {
             Close
           </Button>
           {removeTask && (
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: '#f69000', color: 'white' }} onClick={() => handleOpenDeleteAssignTask()} color="primary">
-            Remove 
-          </Button>
+            <Button style={{ fontFamily: 'Nunito', backgroundColor: '#f69000', color: 'white' }} onClick={() => handleOpenDeleteAssignTask()} color="primary">
+              Remove
+            </Button>
           )}
           {selectedTask && (
             <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSave} color="primary">
@@ -342,7 +377,7 @@ const handleCloseDeleteAssignTask = () => {
         <DeleteAssignTask
           open={deleteAssignTaskOpen}
           handleClose={handleCloseDeleteAssignTask}
-          projectData={projectData} 
+          projectData={projectData}
           taskData={taskData}
           empid={empid}
           tasktimeemp={tasktimeemp}

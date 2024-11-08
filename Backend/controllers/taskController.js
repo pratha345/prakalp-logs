@@ -1287,26 +1287,28 @@ exports.task = (req, res) => {
     res.json(results);
   });
 };
+
 exports.assignTask = (req, res) => {
   const {
     valuetask,
+    projectName,
+    taskName,
     inputminaray,
     inputhraray,
     Activity,
     Dateassign,
     employeeId,
-    token
-  } = req.body;
+    sendEmail,
+    token  // Adding sendEmail parameter to enable email notifications
+  } = req.body;  
 
   const empid = employeeId;
-
   const todaydatetime = Dateassign + ' 00:00:01';
+  const taskcomleteat = parseInt(inputhraray) * 3600 + parseInt(inputminaray) * 60;
 
   const selectQuery = `SELECT * FROM Taskemp WHERE DATE(tasktimeemp) = ? AND taskid = ? AND AssignedTo_emp = ?`;
   db.query(selectQuery, [todaydatetime.split(' ')[0], valuetask, empid], (err, result) => {
     if (err) throw err;
-
-    const taskcomleteat = parseInt(inputhraray) * 3600 + parseInt(inputminaray) * 60;
 
     if (result.length > 0) {
       const updateQuery = `UPDATE Taskemp SET timetocomplete_emp = ?, Activity = ? WHERE DATE(tasktimeemp) = ? AND taskid = ? AND AssignedTo_emp = ?`;
@@ -1316,8 +1318,14 @@ exports.assignTask = (req, res) => {
         const query = `SELECT * FROM Logincrd WHERE id = ?`;
         db.query(query, [empid], (err, queryResult) => {
           if (err) throw err;
+
           const rowqueryResult = queryResult[0];
-          const finalmsg = 'Task updated' + '.';
+          const finalmsg = 'Task updated.';
+
+          if (sendEmail) {
+            sendEmailNotification(rowqueryResult.Email, valuetask, Activity);
+          }
+
           res.send(finalmsg);
         });
       });
@@ -1329,14 +1337,72 @@ exports.assignTask = (req, res) => {
         const query = `SELECT * FROM Logincrd WHERE id = ?`;
         db.query(query, [empid], (err, queryResult) => {
           if (err) throw err;
+
           const rowqueryResult = queryResult[0];
           const finalmsg = 'Task assigned successfully to ' + rowqueryResult.Name + '.';
+
+          if (sendEmail) {
+            sendEmailNotification(rowqueryResult.Email, valuetask, Activity);
+          }
+
           res.send(finalmsg);
         });
       });
     }
   });
+
+  function sendEmailNotification(empEmail, taskId, activity) {
+    let transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASSWORD,
+      },
+    });
+
+    let mailOptions = {
+      from: `Prakalp <${process.env.EMAIL_USER}>`,
+      to: empEmail,
+      subject: `New Subtask Assigned`,
+      html: `
+      <div style="font-family: Arial, sans-serif; color: #333;">
+        <p>Dear Team Member,</p>
+        <p>Here are your assigned subtask details:</p>
+        <hr style="border:none; border-top:1px solid #ccc;" />
+        <p><strong>Project Name:</strong> ${projectName}</p>
+        <p><strong>Main Task Name:</strong> ${taskName}</p>
+        <p><strong>Subtask Activities:</strong> ${activity}</p>
+        <p><strong>Assigned Date:</strong> ${Dateassign}</p>
+        <p><strong>Expected Completion Time:</strong> ${inputhraray} hour(s) and ${inputminaray} minute(s)</p>
+        <hr style="border:none; border-top:1px solid #ccc;" />
+        <p>Do not reply to this automated message.</p>
+        <br>
+        <div style="font-family: &quot;Trebuchet MS&quot;, Verdana, Arial, Helvetica, sans-serif;text-align:center;font-size: 2rem;font-weight:bold;color:rgb(80,0,80);margin-top:20px">
+      <div id="logo">
+        <span class="style1" style="
+        color: #FF9900;
+    ">Pro</span><span class="style2" style="
+        color: #0099CC;
+    ">to</span><span class="style3" style="
+        color: #009933;
+    ">vec</span>
+        
+        </div>  </div>
+
+        <div style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">
+          Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved.
+        </div>
+      </div>`,
+    };
+
+    transporter.sendMail(mailOptions, (error, info) => {
+      if (error) {
+        console.error('Error sending email:', error);
+      }
+    });
+  }
 };
+
 exports.employeeLogs = async (req, res) => {
   const { employeeId, fromDate, toDate } = req.body;
 
