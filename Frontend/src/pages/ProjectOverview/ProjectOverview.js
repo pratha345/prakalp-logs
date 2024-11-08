@@ -374,7 +374,7 @@ const ProjectOverview = () => {
             <div
               className="table-responsive text-dark"
               id="tb1respon"
-              style={{ maxHeight: "43rem", overflowY: "scroll" }}
+              style={{ maxHeight: "calc(100vh - 45px)", overflowY: "scroll" }}
             >
               <table
                 id="sum_table"
