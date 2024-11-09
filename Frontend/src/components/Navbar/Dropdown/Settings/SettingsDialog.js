@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Dialog, DialogTitle, DialogContent, Button } from '@mui/material';
 import './SettingsDialog.css';
 import { Buffer } from 'buffer';
@@ -9,13 +10,15 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import { getUserDataFromToken } from '../../../../utils/tokenUtils';
 
-const SettingsDialog = ({ open, onClose,onApply, onSaveFetchProjects  }) => {
+const SettingsDialog = ({ open, onClose, onApply, onSaveFetchProjects }) => {
+    const location = useLocation();
+    const currentRoute = location.pathname;
     const [activeLink, setActiveLink] = useState('pv');
     const [checkedValues, setCheckedValues] = useState([0, 1, 2, 3, 4]);
 
-        
-      const token = localStorage.getItem('token');
-      const userData = getUserDataFromToken();
+
+    const token = localStorage.getItem('token');
+    const userData = getUserDataFromToken();
 
 
     useEffect(() => {
@@ -53,8 +56,8 @@ const SettingsDialog = ({ open, onClose,onApply, onSaveFetchProjects  }) => {
             projshowval2: activeLink === 'pv2' ? checkedValues.filter(v => v !== 0) : null,
             projshowval_pv: activeLink === 'ev' ? checkedValues : null
         };
-    axios.post(`${process.env.REACT_APP_API_BASE_URL}/updateProjectSorting`, data)
-        .then(response => {
+        axios.post(`${process.env.REACT_APP_API_BASE_URL}/updateProjectSorting`, data)
+            .then(response => {
                 if (response.data.message === 'Success') {
                     const filterState = JSON.parse(localStorage.getItem('filterState')) || {};
                     filterState[activeLink] = checkedValues;
@@ -72,20 +75,20 @@ const SettingsDialog = ({ open, onClose,onApply, onSaveFetchProjects  }) => {
             });
 
 
-            onSaveFetchProjects();
+        onSaveFetchProjects();
 
     };
- 
+
     const [selectedValue, setSelectedValue] = useState('no'); // Default value
 
     if (!open) return null; // Don't render the dialog if it's not open
-  
+
     const handleRadioChange = (event) => {
-      setSelectedValue(event.target.value); // Update selected value on radio button change
+        setSelectedValue(event.target.value); // Update selected value on radio button change
     };
-  
+
     const handleApplyClick = () => {
-      onApply(selectedValue); // Call the onApply handler with the selected value
+        onApply(selectedValue); // Call the onApply handler with the selected value
     };
 
     
@@ -192,26 +195,27 @@ const SettingsDialog = ({ open, onClose,onApply, onSaveFetchProjects  }) => {
                                             <a id="pagesort" onClick={handleSave} className="btn btn-success">Apply</a>
                                         </div>
                                     </div>
-                                    {userData.Type !== "Employee" && (
-                                    <div className="card border border-warning mb-1">
-                                        <div className="card-header p-2">
-                                            <h6 className="text-myback font-weight-bold m-1">Show Disable Employee</h6>
-                                        </div>
-                                        <div className="card-body">
-                                            <div className="input-group flex-nowrap mb-2">
-                                                <div className="form-check m-1">
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="radio" name="employeeShowAll" value="yes" id="employeeShowAllYes" onChange={handleRadioChange}  checked={selectedValue === 'yes'} />
-                                                    <label className="rounded-pill form-check-label p-1" htmlFor="employeeShowAllYes">YES</label>
-                                                </div>
-                                                <div className="form-check m-1">
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="radio" name="employeeShowAll" value="no" id="employeeShowAllNo"  onChange={handleRadioChange} checked={selectedValue === 'no'} defaultChecked/>
-                                                    <label className="rounded-pill form-check-label p-1" htmlFor="employeeShowAllNo">NO</label>
-                                                </div>
+                                    {userData.Type !== "Employee" && currentRoute === '/employeeOverview' && (
+                                        <div className="card border border-warning mb-1">
+                                            <div className="card-header p-2">
+                                                <h6 className="text-myback font-weight-bold m-1">Show Disabled Employee</h6>
                                             </div>
-                                            <a id="pagesort" onClick={handleApplyClick} className="btn btn-success">Apply</a>
+                                            <div className="card-body">
+                                                <div className="input-group flex-nowrap mb-2">
+                                                    <div className="form-check m-1">
+                                                        <input className="form-check-input mt-2 projschekck_setting" type="radio" name="employeeShowAll" value="yes" id="employeeShowAllYes" onChange={handleRadioChange} checked={selectedValue === 'yes'} />
+                                                        <label className="rounded-pill form-check-label p-1" htmlFor="employeeShowAllYes">YES</label>
+                                                    </div>
+                                                    <div className="form-check m-1">
+                                                        <input className="form-check-input mt-2 projschekck_setting" type="radio" name="employeeShowAll" value="no" id="employeeShowAllNo" onChange={handleRadioChange} checked={selectedValue === 'no'} defaultChecked />
+                                                        <label className="rounded-pill form-check-label p-1" htmlFor="employeeShowAllNo">NO</label>
+                                                    </div>
+                                                </div>
+                                                <a id="pagesort" onClick={handleApplyClick} className="btn btn-success">Apply</a>
+                                            </div>
                                         </div>
-                                    </div>
                                     )}
+
                                 </div>
                                 {/* Content for Overview - Project */}
                                 <div id="pv2" className={`col-lg-12 pc p-1 ${activeLink === 'pv2' ? '' : 'd-none'}`} style={{ maxHeight: '30rem', overflow: 'auto' }}>
