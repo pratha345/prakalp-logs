@@ -14,6 +14,7 @@ import DeleteEmployeePopup from '../../components/EmployeeOverview/DeleteEmploye
 import EnableEmployee from '../../components/EmployeeOverview/EnableEmployee';
 import { useNavigate } from 'react-router-dom';
 import EditEmployee from '../../components/Navbar/Dropdown/Manage Employee/EditEmployee';
+import { toast } from 'react-toastify';
 
 function EmployeeOverview() {
 
@@ -323,8 +324,8 @@ function EmployeeOverview() {
 
   // Handler to get settings from SettingsDialog (onApply)
   const handleSettingsApply = (value) => {
-    setSettingsValue(value); // Save the Yes/No value
-    // console.log(settingsValue);
+    setSettingsValue(value);
+    toast.success('Employees filtered successfully !');
     setSettingsDialogOpen(false); // Close the dialog after applying settings
   };
 
