@@ -213,7 +213,7 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
             </button>
           </div>
           {/* <LiveHelpIcon sx={{ color: 'white', fontSize: 37 ,marginLeft:1 }} /> */}
-          <a href={Doc} target='blank'>
+          <a href={Doc} title='Help' target='blank'>
           <LiveHelpIcon sx={{ color: 'white', fontSize: 37, marginLeft: 1}}  />
        </a>
         </div>
