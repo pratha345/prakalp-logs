@@ -605,7 +605,14 @@ const filterTasks = (selectedProjects) => {
           <StyledTableCell>{log.taskName}</StyledTableCell>
           <StyledTableCell>{timeRequired}</StyledTableCell>
           <StyledTableCell>{timeTaken}</StyledTableCell>
-          <StyledTableCell>{log.activity}</StyledTableCell>
+          <StyledTableCell>
+            {log.activity.split('\n').map((line, lineIndex) => (
+              <span key={lineIndex}>
+                {line}
+                <br />
+              </span>
+            ))}
+          </StyledTableCell>
           <StyledTableCell>
             {log.logs.split('\n').map((line, lineIndex) => (
               <span key={lineIndex}>

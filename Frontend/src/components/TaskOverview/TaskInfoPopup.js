@@ -206,7 +206,14 @@ const TaskInfoDialog = ({ open, project, task, taskDetails, handleClose }) => {
                     <TableCell align="center" sx={{ padding: '4px' }}>{row.Name}</TableCell>
                     <TableCell align="center" sx={{ padding: '4px' }}>{seconds2hrmin(row.timetocomplete_emp)}</TableCell>
                     <TableCell align="center" sx={{ padding: '4px' }}>{seconds2hrmin(row.actualtimetocomplete_emp)}</TableCell>
-                    <TableCell align="center" sx={{ padding: '4px' }}>{row.Activity}</TableCell>
+                    <TableCell align="center" sx={{ padding: '4px', textAlign: 'left' }}>
+                      {row.Activity.split('\n').map((line, index) => (
+                        <span key={index}>
+                          {line}
+                          <br />
+                        </span>
+                      ))}
+                    </TableCell>
                     <TableCell align="center" sx={{ padding: '4px', textAlign: 'left' }}>
                       {row.tasklog.split('\n').map((line, index) => (
                         <span key={index}>
