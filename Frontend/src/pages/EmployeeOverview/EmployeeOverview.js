@@ -165,7 +165,7 @@ function EmployeeOverview() {
   };
 
   // tbody
-  const [selectedEmployee, setSelectedEmployee] = useState("");
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employees, setEmployees] = useState([]);
 
   const fetchEmployees = async () => {
@@ -433,7 +433,10 @@ function EmployeeOverview() {
                           icon={faPencilAlt}
                           className="text-primary"
                           style={{ float: 'right', cursor: 'pointer', paddingTop: '0.2rem', paddingRight: '0.5rem' }}
-                          onClick={handleOpenEditEmployeeDialog}
+                          onClick={() => {
+                            setSelectedEmployee(employee); // Store the selected employee data
+                            setEditEmployeeOpen(true); // Open the EditEmployee dialog
+                          }}
                         />
                         <FontAwesomeIcon
                           icon={faCircleInfo}
@@ -457,21 +460,22 @@ function EmployeeOverview() {
                   <AggregateTableCellsView onProjectsCountUpdate={onProjectsCountUpdate} seconds2hrmin={seconds2hrmin} employee={employee} isComplete={showComplete} dates={dates} />
                 )}
               </tr>
-                <LogsPopup
-                  open={logsPopupOpen}
-                  handleClose={handleCloseLogsDialog}
-                  employee={selectedEmployee}
-                />
+              <LogsPopup
+                open={logsPopupOpen}
+                handleClose={handleCloseLogsDialog}
+                employee={selectedEmployee}
+              />
             </>
           ))}
 
         </tbody>
 
       </table>
-      {editEmployeeOpen && (
+      {editEmployeeOpen && selectedEmployee && (
         <EditEmployee
           openFromEmployeeOverview={editEmployeeOpen}
           handleCloseFromEmployeeOverview={handleCloseEditEmployeeDialog} // Ensure this function exists
+          employee={selectedEmployee} // Pass the selected employee data as a prop
         />
       )}
       {deleteEmployeeOpen && (

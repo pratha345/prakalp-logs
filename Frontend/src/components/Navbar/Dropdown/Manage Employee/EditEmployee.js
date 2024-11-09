@@ -14,7 +14,7 @@ const EditEmployee = ({
   openEditEmployeeModal,
   handleCloseEditEmployeeModal,
   openFromEmployeeOverview,
-  handleCloseFromEmployeeOverview,
+  handleCloseFromEmployeeOverview,employee
 }) => {
   const dispatch = useDispatch();
   const [selectedEmployee, setSelectedEmployee] = useState('');
@@ -49,6 +49,30 @@ const EditEmployee = ({
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword); // Toggle the password visibility state
   };
+
+  useEffect(() => {
+    // When `employee` prop changes, auto-select and populate the form
+    if (employee) {
+      setSelectedEmployee(employee.Name);
+      setFormData({
+        id: employee.id,
+        Name: employee.Name,
+        Email: employee.Email,
+        Type: employee.Type,
+        Location: employee.Location,
+        Nickname: employee.Nickname,
+        Password: employee.loginusinggmail
+          ? `${employee.Email.split('@')[0]}@Protovec123`
+          : atob(employee.Password),
+        confirmPassword: employee.loginusinggmail
+          ? `${employee.Email.split('@')[0]}@Protovec123`
+          : atob(employee.Password),
+        loginusinggmail: employee.loginusinggmail,
+        access: {},
+      });
+      setShowPasswordFields(!employee.loginusinggmail);
+    }
+  }, [employee]);
 
   useEffect(() => {
     if (selectedEmployee) {
