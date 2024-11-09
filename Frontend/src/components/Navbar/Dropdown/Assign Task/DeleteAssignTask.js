@@ -45,7 +45,7 @@ console.log("task",task);
       <Dialog open={open} onClose={handleClose} aria-labelledby="delete-project-title" maxWidth="sm" fullWidth>
         <DialogTitle id="delete-project-title" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h6" component="div" color="#e74c3c" sx={{ fontWeight: 'bold' }}>
-            Ready to Leave?
+            Delete Subtask?
           </Typography>
           <FontAwesomeIcon 
             onClick={handleClose} 
