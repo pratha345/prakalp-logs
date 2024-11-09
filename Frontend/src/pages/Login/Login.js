@@ -59,7 +59,8 @@ function Login() {
     localStorage.setItem('token', token);
   };
 
-  const handleLogin = async () => {
+  const handleLogin = async (e) => {
+    e.preventDefault(); // Prevents form from submitting the default way
     try {
       if (!email || !password) {
         toast.error('Please enter all credentials');
@@ -133,7 +134,6 @@ function Login() {
     }
   };
 
-
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const togglePasswordVisibility = () => {
@@ -187,8 +187,6 @@ const handleGoogleLoginFailure = () => {
   setMessage('Google Login failed');
 };
 
-
-
 return (
   <div id="login-body">
     <div className="container">
@@ -229,7 +227,7 @@ return (
                         {urlEmail ? `Hello ${urlEmail}!` : 'Welcome Back!'}
                       </h1>
                     </div>
-                    <form className="user">
+                    <form className="user" onSubmit={handleLogin}>
                       <div className="form-group">
                         <input
                           type="email"
@@ -303,8 +301,7 @@ return (
                           id="loginbtn"
                           style={{ width: '100%', borderRadius: "10rem" }}
                           className="btn btn-primary btn-user"
-                          onClick={handleLogin}
-                          type="button" // Use type="button" to prevent form submission
+                          type="submit" // Change button type to submit
                         >
                           <strong>Login</strong>
                         </button>

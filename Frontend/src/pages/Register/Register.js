@@ -90,7 +90,7 @@ function Register() {
                                     <div className="text-center">
                                         <h1 className="h4 text-gray-900 mb-4">Create an Account!</h1>
                                     </div>
-                                    <form className="user">
+                                    <form className="user" onSubmit={handleRegister}>
                                         <div className="form-group row">
                                             <div className="col-sm-6 mb-3 mb-sm-0">
                                                 <input type="text" className="form-control form-control-user" id="exampleFirstName" placeholder="Name" />
@@ -142,7 +142,7 @@ function Register() {
                                                 </select>
                                             </div>
                                         </div>
-                                        <button style={{width: '100%'}} type="button" id="registerbtn" className="btn btn-primary btn-reg-user btn-block" onClick={handleRegister}>
+                                        <button style={{width: '100%'}} type="submit" id="registerbtn" className="btn btn-primary btn-reg-user btn-block" >
                                             Register Account
                                         </button>
                                     </form>
