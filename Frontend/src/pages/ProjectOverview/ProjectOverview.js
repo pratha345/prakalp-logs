@@ -12,6 +12,7 @@ import EditProjectPopup from "../../components/TaskOverview/EditProjectPopup";
 import DeleteProjectPopup from "../../components/TaskOverview/DeleteProjectPopup";
 import Footer from '../../components/Footer';
 
+
 const ProjectOverview = () => {
   const today = new Date();
   const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -47,6 +48,8 @@ const ProjectOverview = () => {
   const [totalPlannedByDate, setTotalPlannedByDate] = useState({});
   const [totalActualByDate, setTotalActualByDate] = useState({});
 
+
+  const userData = getUserDataFromToken();
 
   const navigate = useNavigate();
 
@@ -532,7 +535,7 @@ const ProjectOverview = () => {
                           }}
                         >
                           [{project.sales_order}]
-                          <a
+                          {/* <a
                             className="deleteproj p-1"
                             style={{ float: "right", cursor: "pointer" }}
                             title="Delete project"
@@ -542,7 +545,17 @@ const ProjectOverview = () => {
                             }
                           >
                             <FontAwesomeIcon icon={faTrashAlt} className="text-danger" />
-                          </a>
+                          </a> */}/
+                              {userData.Type !== "Employee" && (
+                            <a className="deleteproj p-1" style={{ float: 'right', cursor: 'pointer' }} 
+                            title="Delete project" 
+                            name={project.sales_order} 
+                            onClick={() =>
+                              handleOpenDeleteProjectDialog(project.projectId, project.ProjectName)
+                            }>
+                              <FontAwesomeIcon icon={faTrashAlt} className="text-danger" />
+                            </a>
+                          )}
                           <a
                             className="editproj p-1"
                             style={{ float: "right", cursor: "pointer" }}
