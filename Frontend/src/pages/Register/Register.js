@@ -15,7 +15,8 @@ function Register() {
         setPasswordVisible(!passwordVisible);
     };
 
-    const handleRegister = async () => {
+    const handleRegister = async (event) => {
+        event.preventDefault(); // Prevents form from reloading the page
 
         const { value: fname } = document.getElementById('exampleFirstName');
         const { value: lname } = document.getElementById('exampleLastName');
