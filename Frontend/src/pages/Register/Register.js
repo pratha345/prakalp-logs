@@ -67,7 +67,7 @@ function Register() {
             if (response.data.message === 'Success') {
                 toast.success("Register Successful !")
                 setTimeout(() => {
-                    window.location = '/';
+                    window.location = '/login';
                 }, 3000);
             } else {
                 toast.error('Unable to create account');
