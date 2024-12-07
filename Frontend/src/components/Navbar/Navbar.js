@@ -123,6 +123,23 @@ const handlePrevious7DaysClick = () => {
   onDateChange(newDate); // Notify parent about the new date
 };
 
+
+// New function for updating the date by 1 month
+const handleNextMonthClick = () => {
+  const newDate = new Date(selectedDate);
+  newDate.setMonth(newDate.getMonth() + 1); // Increment by 1 month
+  setSelectedDate(newDate);
+  onDateChange(newDate); // Notify parent about the new date
+};
+
+const handlePreviousMonthClick = () => {
+  const newDate = new Date(selectedDate);
+  newDate.setMonth(newDate.getMonth() - 1); // Decrement by 1 month
+  setSelectedDate(newDate);
+  onDateChange(newDate); // Notify parent about the new date
+};
+
+
  
   return (
     <div className="App">
@@ -136,6 +153,25 @@ const handlePrevious7DaysClick = () => {
 
     {/* Add the navigation buttons */}
     <div className="date-navigation-buttons" style={{ display: 'flex', alignItems: 'center', marginLeft: '1rem' }}>
+       {/* Double-arrow Previous Month */}
+        <button
+          className="nav-btn prev-month"
+          onClick={handlePreviousMonthClick}
+          title="Previous Month"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'white',
+            fontSize: '1rem',
+            cursor: 'pointer',
+            marginRight: '0.3rem',
+          }}
+        >
+          <FontAwesomeIcon icon={faAngleLeft} />
+          <FontAwesomeIcon icon={faAngleLeft} />
+        </button>
+
+      {/* Single-arrow Previous Week */}  
       <button
         className="nav-btn prev-7-days"
         onClick={handlePrevious7DaysClick}
@@ -151,14 +187,17 @@ const handlePrevious7DaysClick = () => {
        <FontAwesomeIcon icon={faAngleLeft} /> 
        {new Date(selectedDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
       </button>
+       
         <samp  style={{
           background: 'transparent',
           border: 'none',
           color: 'white',
           fontSize: '1.2rem',
           cursor: 'pointer',
-          marginLeft: '0rem',
+          marginLeft: '0.1rem',
         }}>-</samp>
+   
+     {/* Single-arrow Next Week */}
       <button
         className="nav-btn next-7-days"
         onClick={handleNext7DaysClick}
@@ -169,13 +208,30 @@ const handlePrevious7DaysClick = () => {
           color: 'white',
           fontSize: '1rem',
           cursor: 'pointer',
-          marginLeft: '0rem',
+          marginLeft: '0.1rem',
         }}
       >
       {new Date(new Date(selectedDate).setDate(selectedDate.getDate() + 7)).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
        <FontAwesomeIcon icon={faAngleRight} />
       </button>
-    </div>
+       {/* Double-arrow Next Month */}
+          <button
+            className="nav-btn next-month"
+            onClick={handleNextMonthClick}
+            title="Next Month"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'white',
+              fontSize: '1rem',
+              cursor: 'pointer',
+              marginLeft: '0.3rem',
+            }}
+          >
+            <FontAwesomeIcon icon={faAngleRight} />
+            <FontAwesomeIcon icon={faAngleRight} />
+          </button>
+      </div>
 
           <li className="today-nav-item dropdown no-arrow mx-1 p-0">
             <Link title='Go to' onClick={handleTodayClick} className="nav-link text-white th1 py-1" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>Today</Link>
