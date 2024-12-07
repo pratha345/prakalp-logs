@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, Link, } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGear, faSquarePlus, faUser, faUsers, faBars, faCircleUser, faDiagramProject, faRightFromBracket, faHouse } from '@fortawesome/free-solid-svg-icons';
+import { faGear, faSquarePlus, faUser, faUsers, faBars, faCircleUser, faDiagramProject, faRightFromBracket, faHouse ,faAngleRight ,faAngleLeft} from '@fortawesome/free-solid-svg-icons';
 import './Navbar.css';
 import AddTaskModal from '../Navbar/Dropdown/Add Task/AddTask'
 import AddNewProject from '../Navbar/Dropdown/Add Project/AddNewProject';
@@ -106,6 +106,23 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   const fetchTaskDetails = () => {
     // This function does nothing but prevents errors when passed as a prop
   };
+
+
+  // New function for updating the date by 7 days
+const handleNext7DaysClick = () => {
+  const newDate = new Date(selectedDate);
+  newDate.setDate(newDate.getDate() + 7); // Increment by 7 days
+  setSelectedDate(newDate);
+  onDateChange(newDate); // Notify parent about the new date
+};
+
+const handlePrevious7DaysClick = () => {
+  const newDate = new Date(selectedDate);
+  newDate.setDate(newDate.getDate() - 7); // Decrement by 7 days
+  setSelectedDate(newDate);
+  onDateChange(newDate); // Notify parent about the new date
+};
+
  
   return (
     <div className="App">
@@ -116,6 +133,49 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
           </Link>
         </div>
         <div className='navbar-container'>
+
+    {/* Add the navigation buttons */}
+    <div className="date-navigation-buttons" style={{ display: 'flex', alignItems: 'center', marginLeft: '1rem' }}>
+      <button
+        className="nav-btn prev-7-days"
+        onClick={handlePrevious7DaysClick}
+        title="Previous 7 Days"
+        style={{
+          background: 'transparent',
+          border: 'none',
+          color: 'white',
+          fontSize: '1rem',
+          cursor: 'pointer',
+        }}
+      >
+       <FontAwesomeIcon icon={faAngleLeft} /> 
+       {new Date(selectedDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+      </button>
+        <samp  style={{
+          background: 'transparent',
+          border: 'none',
+          color: 'white',
+          fontSize: '1.2rem',
+          cursor: 'pointer',
+          marginLeft: '0rem',
+        }}>-</samp>
+      <button
+        className="nav-btn next-7-days"
+        onClick={handleNext7DaysClick}
+        title="Next 7 Days"
+        style={{
+          background: 'transparent',
+          border: 'none',
+          color: 'white',
+          fontSize: '1rem',
+          cursor: 'pointer',
+          marginLeft: '0rem',
+        }}
+      >
+      {new Date(new Date(selectedDate).setDate(selectedDate.getDate() + 7)).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+       <FontAwesomeIcon icon={faAngleRight} />
+      </button>
+    </div>
 
           <li className="today-nav-item dropdown no-arrow mx-1 p-0">
             <Link title='Go to' onClick={handleTodayClick} className="nav-link text-white th1 py-1" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>Today</Link>
