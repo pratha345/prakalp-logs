@@ -279,6 +279,7 @@ const handlePreviousMonthClick = () => {
               </button>
               {showMenuDropdown && (
                 <div className={`dropdown-navbar-content ${showMenuDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
+                {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                     <button className='dropdown-item d-flex align-items-center' onClick={handleOpenAddProjectDialog} title="Add Project">
                       <div className='mr-3'>
@@ -287,6 +288,7 @@ const handlePreviousMonthClick = () => {
                       <div>Add Project</div>
                     </button>
                   </div>
+                )}
                   <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
                   {userdata.Type === "Admin" && (
                     <>
