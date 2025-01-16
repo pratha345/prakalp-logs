@@ -44,6 +44,7 @@ function EmployeeOverview() {
   const projectRef = useRef(null);
   const taskDetailsRef = useRef(null);
   const dateRef = useRef(null);
+  const [loading, setLoading] = useState(true); // Default is loading
   const [projectsCount, setProjectsCount] = useState({});
 
   const onProjectsCountUpdate = useCallback((empId, projectsCount) => {
@@ -171,6 +172,7 @@ function EmployeeOverview() {
 
   const fetchEmployees = async () => {
     try {
+      setLoading(true); // Start loading
       const apiUrl = settingsValue === "yes"
         ? `${process.env.REACT_APP_API_BASE_URL}/allEmployeeOverview`
         : `${process.env.REACT_APP_API_BASE_URL}/empDropdown`;
@@ -186,8 +188,11 @@ function EmployeeOverview() {
       }
     } catch (error) {
       console.error("Error fetching employees:", error);
+    } finally {
+      setLoading(false); // Data fetched, stop loading
     }
   };
+
 
   useEffect(() => {
     fetchEmployees();
@@ -196,6 +201,7 @@ function EmployeeOverview() {
 
   const fetchProjects = async () => {
     try {
+      setLoading(true); // Start loading
       const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
         method: 'POST',
         headers: {
@@ -216,16 +222,18 @@ function EmployeeOverview() {
         data = await response.text();
       }
 
-      // Handle "No Task Assign" case
       if (data.message === 'No Task Assign') {
-        setProjects([]); // Clear projects
+        setProjects([]);
       } else {
-        setProjects(data); // If valid data, update projects
+        setProjects(data);
       }
     } catch (error) {
       console.error('Error:', error);
+    } finally {
+      setLoading(false); // Data fetched, stop loading
     }
   };
+
 
   useEffect(() => {
     fetchProjects();
@@ -341,6 +349,10 @@ function EmployeeOverview() {
 
   return (
     <>
+      {loading && (
+        <div className="loading-mask">Loading...</div>
+      )}
+
       {dates.length > 0 && (
         <Navbar
           onTodayClick={handleTodayClick}
