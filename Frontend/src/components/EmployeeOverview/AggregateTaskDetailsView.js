@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import AddTaskModal from '../Navbar/Dropdown/Add Task/AddTask';
 
-function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths,fetchProjects }) {
+function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetails, handleToggleShowTimeComplete, seconds2dayhrmin, columnWidths, fetchProjects }) {
     const [addTaskDialogOpen, setAddTaskDialogOpen] = useState(false);
     const [projectTimeDetails, setProjectTimeDetails] = useState({});
     const [taskDetails, setTaskDetails] = useState({ tasks: 0, required: 0, taken: 0 });
@@ -25,7 +25,7 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
     const fetchProjectTimeDetails = async (projectName, userId, assignRole, startDate) => {
         try {
             const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/empOverviewIndAggPATimes`, {
-                params: { projectName, userId, assignRole, startDate }
+                params: { projectName, userId, assignRole, startDate, sourcePage: 'Employee' }
             });
 
             const updatedProjectTimeDetails = { planned: {}, actual: {}, projectName: response.data.data[0]?.projectName || '' };
@@ -34,13 +34,12 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
                 updatedProjectTimeDetails.actual[row.taskDate] = row.actual || 0;
             });
 
-            // Set project-specific time details
             setProjectTimeDetails(prevState => ({
                 ...prevState,
                 [project.projectId]: updatedProjectTimeDetails,
             }));
         } catch (error) {
-            console.error('Error fetching project time details:', error);
+            console.error('Error fetching employee time details:', error);
         }
     };
 
@@ -64,13 +63,13 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
         const assignRole = employee.Type;
         const projectName = project.projectName;
         const startDate = dates[0]?.ymdDate;
-    
+
         // Fetch project time details when project or dates change
         if (project.projectId && dates.length > 0) {
             fetchTaskDetails(assignBy, projectName);
-          fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
+            fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
         }
-      }, [project, dates]);
+    }, [project, dates]);
 
 
     function getTaskStatusColor(requiredTime, takenTime) {
@@ -89,17 +88,17 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
 
     const handleCloseAddTaskDialog = () => {
         setAddTaskDialogOpen(false);
-    };    
+    };
 
     const handleTaskSaved = () => {
         const assignBy = decrypToken.id;
         const assignRole = decrypToken.Type;
         const projectName = project.projectName;
         const startDate = dates[0]?.ymdDate;
-    
+
         // Fetch the updated time details after the task is saved
         fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
-      };
+    };
 
     return (
         <div style={{ width: '100%' }}>
@@ -137,13 +136,13 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
                 </div>
             </td>
             {dates.map((date, i) => (
-                <td key={i} style={{ padding: '0', fontSize: '15px', width: `${(columnWidths.dateWidth)*0.99}px`, overflow: 'hidden' }}>
+                <td key={i} style={{ padding: '0', fontSize: '15px', width: `${(columnWidths.dateWidth) * 0.99}px`, overflow: 'hidden' }}>
                     <div
                         title='Create New Task'
                         style={{
                             cursor: 'pointer',
                             paddingTop: '0.2rem',
-                            width: `${(columnWidths.dateWidth)*0.99}px`,
+                            width: `${(columnWidths.dateWidth) * 0.99}px`,
                             display: 'block',
                             backgroundColor: 'gray',
                             color: 'white',
@@ -159,7 +158,7 @@ function AggregateTaskDetailsView({ project, employee, dates, localShowTimeDetai
                     <div
                         style={{
                             paddingTop: '0.2rem',
-                            width: `${(columnWidths.dateWidth)*0.99}px`,
+                            width: `${(columnWidths.dateWidth) * 0.99}px`,
                             display: 'block',
                             borderStyle: 'solid none none none',
                             textAlign: 'center',

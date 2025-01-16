@@ -588,6 +588,7 @@ function TaskOverview() {
                               <IndividualTaskView
                                 key={task.taskId}
                                 project={project}
+                                employee={{"id":userData.id}}
                                 task={task}
                                 dates={dates}
                                 toggleShowTimeComplete={toggleShowTimeComplete}

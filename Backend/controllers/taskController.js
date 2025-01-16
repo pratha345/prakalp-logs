@@ -450,12 +450,11 @@ exports.aggViewPATimes = (req, res) => {
   });
 };
 
-//original api
 exports.indViewPATimes = (req, res) => {
   const projectName = req.body.projectName;
   const dates = req.body.dates;
-  const role = req.body.role; // New role parameter
-  const id = req.body.id; // New id parameter
+  const role = req.body.role || 'Employee'; // Default to 'Employee' if not provided
+  const id = req.body.id; // Employee's ID for filtering
 
   const sqlGetTaskIds = `
     SELECT id
@@ -477,31 +476,29 @@ exports.indViewPATimes = (req, res) => {
       return;
     }
 
-    // Conditionally modify the WHERE clause based on role
     let sqlGetSums = `
       SELECT 
-    te.id, 
-    DATE(te.tasktimeemp)As tasktimeemp, 
-    te.taskid, 
-    te.AssignedTo_emp AS empid, 
-    te.timetocomplete_emp AS planned, 
-    te.actualtimetocomplete_emp AS actual,
-    te.tasklog AS tasklog,
-    t.Status AS Status,
-    te.Activity as Activity
-FROM 
-    Taskemp te
-JOIN 
-    Task t ON te.taskid = t.id 
-      WHERE DATE(tasktimeemp) IN (?)
-        AND taskid IN (?)
+        te.id, 
+        DATE(te.tasktimeemp) AS tasktimeemp, 
+        te.taskid, 
+        te.AssignedTo_emp AS empid, 
+        te.timetocomplete_emp AS planned, 
+        te.actualtimetocomplete_emp AS actual,
+        te.tasklog AS tasklog,
+        t.Status AS Status,
+        te.Activity AS Activity
+      FROM 
+        Taskemp te
+      JOIN 
+        Task t ON te.taskid = t.id 
+      WHERE 
+        DATE(tasktimeemp) IN (?) AND taskid IN (?)
     `;
 
-    // If role is Employee, add an additional condition for AssignedTo_emp
     const queryParams = [dates, taskIds];
     if (role === 'Employee') {
       sqlGetSums += ` AND AssignedTo_emp = ?`;
-      queryParams.push(id); // Add employee's id to the parameters
+      queryParams.push(id);
     }
 
     db.query(sqlGetSums, queryParams, (err, sumResults) => {
@@ -511,15 +508,14 @@ JOIN
         return;
       }
 
-      // Extract employee ids (empid) from sumResults
       const empIds = sumResults.map(result => result.empid);
 
       if (empIds.length === 0) {
-        res.json(sumResults); // No employee IDs to query for nicknames, return the results
+        console.log('No employee data found for the given filter');
+        res.json(sumResults); // No results, return empty array
         return;
       }
 
-      // Get nicknames for each empid
       const sqlGetNicknames = `
         SELECT id, Nickname
         FROM Logincrd
@@ -533,23 +529,23 @@ JOIN
           return;
         }
 
-        // Create a mapping of empid to nickname
         const nicknameMap = {};
         nicknameResults.forEach(row => {
           nicknameMap[row.id] = row.Nickname;
         });
 
-        // Add nicknames to the sumResults
         const finalResults = sumResults.map(result => ({
           ...result,
           nickname: nicknameMap[result.empid] || null
         }));
-
+        
         res.json(finalResults);
       });
     });
   });
 };
+
+
 
 
 //new chatgpt
@@ -992,7 +988,7 @@ exports.empOverviewTaskDtlsIndAggView = (req, res) => {
 
 // add admin and employee side completed and nickname is inprocess
 exports.empOverviewIndAggPATimes = (req, res) => {
-  const { projectName, userId, assignRole, startDate } = req.query;
+  const { projectName, userId, assignRole, startDate, sourcePage } = req.query;
 
   const taskIdQuery = `
     SELECT id 
@@ -1027,8 +1023,8 @@ exports.empOverviewIndAggPATimes = (req, res) => {
     let taskDataQuery;
     let queryParams = [];
 
-    // If the role is "Employee", include AssignedTo_emp = ? in the query
-    if (assignRole === 'Employee') {
+    if (sourcePage === 'Employee' || assignRole === 'Employee') {
+      // Use "Employee" role condition if accessed via Employee page or role is Employee
       taskDataQuery = `
         SELECT 
           DATE(te.tasktimeemp) AS date, 
@@ -1044,7 +1040,7 @@ exports.empOverviewIndAggPATimes = (req, res) => {
       `;
       queryParams = [taskIdList, userId, dateArray];
     } else {
-      // If the role is not "Employee", omit AssignedTo_emp condition
+      // Default condition for other pages
       taskDataQuery = `
         SELECT 
           DATE(te.tasktimeemp) AS date, 
@@ -1060,14 +1056,12 @@ exports.empOverviewIndAggPATimes = (req, res) => {
       queryParams = [taskIdList, dateArray];
     }
 
-    // Execute the query with the appropriate parameters
     db.query(taskDataQuery, queryParams, (err, taskData) => {
       if (err) {
         console.error('Error executing task data query:', err);
         return res.status(500).json({ message: 'Internal server error', error: err.message });
       }
 
-      // Format the dates to local date format
       const formattedData = taskData.map(row => {
         const taskDate = new Date(row.date);
         const adjustedDate = new Date(taskDate.getTime() - taskDate.getTimezoneOffset() * 60000);
@@ -1085,6 +1079,7 @@ exports.empOverviewIndAggPATimes = (req, res) => {
     });
   });
 };
+
 
 
 // testing new query add 

@@ -217,6 +217,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                                                         key={task.taskId}
                                                         project={project}
                                                         task={task}
+                                                        employee={employee}
                                                         dates={dates}
                                                         toggleShowTimeComplete={toggleShowTimeComplete}
                                                         seconds2dayhrmin={seconds2dayhrmin}
