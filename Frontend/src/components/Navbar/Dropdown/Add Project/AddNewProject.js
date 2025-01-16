@@ -24,10 +24,11 @@ function AddNewProject({ open, onClose, onSaveFetchProjects }) {
     setShowMainDialog(true);
     setOpenCopyDialog(false);
   };
+  
   const handleSubmit = async () => {
     const firstchar = projectSalesOrder.charAt(0);
     const withSpace = projectSalesOrder.length;
-
+  
     if (projectSalesOrder === '') {
       toast.error("Please enter project sales order");
     } else if (firstchar !== '2' && firstchar !== "I") {
@@ -43,23 +44,27 @@ function AddNewProject({ open, onClose, onSaveFetchProjects }) {
           sales_order: projectSalesOrder
         });
         if (response.data === "Project exist") {
-          toast.error("This project name is already used");
+          toast.error("This project name is already used.");
         } else if (response.data === "Error") {
           toast.error("Unable to create a new project");
         } else {
           // Notify the parent to fetch the updated projects
           onSaveFetchProjects();
-          toast.success("Project created successfully");
+          toast.success("Project created successfully!");
           setProjectName('');
           setProjectSalesOrder('');
           onClose();
         }
       } catch (error) {
-        toast.error("Error: Unable to create a new project");
+        if (error.response && error.response.status === 409) {
+          toast.error("Sales order already exists.");
+        } else {
+          toast.error("Error: Unable to create a new project");
+        }
       }
     }
-
   };
+  
 
   return (
     <>

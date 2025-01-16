@@ -59,50 +59,56 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
         taskValues.push(task.timetocomplete); // Assuming each task has a TaskValue field
       }
     });
-   
-      // Validation checks
-      const firstchar = salesOrder.charAt(0);
+
+    // Validation checks
+    const firstchar = salesOrder.charAt(0);
     const withSpace = salesOrder.length;
 
     if (salesOrder === '') {
-        toast.error("Please enter project sales order");
-        return;
+      toast.error("Please enter project sales order");
+      return;
     } else if (firstchar !== '2' && firstchar !== "I") {
-        toast.error("Please enter project sales order with first letter must be '2' or 'I'");
-        return;
-      } else if (withSpace !== 6) {
-        toast.error("Sales order length must be equal to 6 characters");
-        return;
+      toast.error("Please enter project sales order with first letter must be '2' or 'I'");
+      return;
+    } else if (withSpace !== 6) {
+      toast.error("Sales order length must be equal to 6 characters");
+      return;
     } else if (projectName === '') {
-        toast.error("Please enter project name");
-        return;
-    } 
+      toast.error("Please enter project name");
+      return;
+    }
+
     try {
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createCopyProject`, {
         projectName,
         salesOrder,
         taskNames,
-        taskValues
+        taskValues,
       });
 
       if (response.data === 'Project exist') {
         toast.error('Project already exists');
+      } else if (response.data === 'Duplicate sales order') {
+        toast.error('Sales order already exists');
       } else if (response.data === 'Success') {
         onSaveFetchProjects();
         toast.success('Project created successfully');
         setTimeout(() => {
           onClose();
-      }, 1500);
-      
+        }, 1500);
       } else {
         toast.error('Error creating project');
       }
     } catch (error) {
       console.error('Error submitting form:', error);
-      // toast.error('Error submitting form');
+      if (error.response && error.response.status === 409) {
+        toast.error("Sales order already exists.");
+      } else {
+        toast.error("Error: Unable to create a new project");
+      }
     }
   };
-  
+
   const handleAllChange = (event) => {
     const checked = event.target.checked;
     setAllChecked(checked);
@@ -128,7 +134,7 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
     }
   };
 
-  
+
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="100%">
@@ -138,7 +144,7 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
           Back
         </Button>
       </DialogTitle>
-      <hr style={{margin:'0',color:'#b2babb',backgroundColor:'#b2babb'}} />
+      <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb' }} />
       <DialogContent>
         <div className='row'>
           <div className='col-md-6'>
@@ -172,31 +178,31 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
           </div>
           <div className='col-md-6'>
             <div className="col-12 col-md-12">
-            <FormControl style={{ marginTop: '0.5rem', marginRight: '3rem' }}>
-            <InputLabel style={{color:'black'}}>Select Project</InputLabel>
-            <Select
-              label="Select Project"
-              id="addprojdrop"
-              size='small'
-              value={selectedProject}
-              onChange={(e) => setSelectedProject(e.target.value)}
-              style={{ fontFamily: 'Nunito', width: '15rem' }}
-              MenuProps={{
-                PaperProps: {
-                  style: {
-                    maxHeight: 400,
-                    width: '25rem',
-                  },
-                },
-              }}
-            >
-              {projects.map((project, index) => (
-                <MenuItem key={index} value={project} dense>
-                  {project}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+              <FormControl style={{ marginTop: '0.5rem', marginRight: '3rem' }}>
+                <InputLabel style={{ color: 'black' }}>Select Project</InputLabel>
+                <Select
+                  label="Select Project"
+                  id="addprojdrop"
+                  size='small'
+                  value={selectedProject}
+                  onChange={(e) => setSelectedProject(e.target.value)}
+                  style={{ fontFamily: 'Nunito', width: '15rem' }}
+                  MenuProps={{
+                    PaperProps: {
+                      style: {
+                        maxHeight: 400,
+                        width: '25rem',
+                      },
+                    },
+                  }}
+                >
+                  {projects.map((project, index) => (
+                    <MenuItem key={index} value={project} dense>
+                      {project}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
               {selectedProject && (
                 <FormControl className="m-2 border border-primary rounded" style={{ maxHeight: '12rem', maxWidth: '20rem', overflow: 'auto', paddingLeft: '1rem' }}>
                   <FormControlLabel
@@ -227,9 +233,9 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
           Close
         </Button>
         {selectedProject && (
-        <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSubmit} color="primary">
-          Save
-        </Button>
+          <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSubmit} color="primary">
+            Save
+          </Button>
         )}
       </DialogActions>
     </Dialog>

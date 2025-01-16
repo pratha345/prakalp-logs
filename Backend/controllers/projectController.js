@@ -3,16 +3,34 @@ const decryptToken = require('../middleware/decryptToken');
 
 exports.addProject = (req, res) => {
   const { ProjectName, sales_order } = req.body;
-  const sql = 'INSERT INTO projects (ProjectName, sales_order) VALUES (?, ?)';
-  db.query(sql, [ProjectName, sales_order], (err, result) => {
+
+  // Check if sales_order already exists in the database
+  const checkDuplicateSQL = 'SELECT COUNT(*) AS count FROM projects WHERE sales_order = ?';
+  db.query(checkDuplicateSQL, [sales_order], (err, result) => {
     if (err) {
-      console.error('Error adding project to database:', err);
+      console.error('Error checking for duplicate sales_order:', err);
       res.status(500).send('Internal Server Error');
     } else {
-      res.status(200).send('Project added successfully');
+      const count = result[0].count;
+      if (count > 0) {
+        res.status(409).send('Duplicate sales order'); 
+      } else {
+        // Insert the new project if no duplicate is found
+        const insertSQL = 'INSERT INTO projects (ProjectName, sales_order) VALUES (?, ?)';
+        db.query(insertSQL, [ProjectName, sales_order], (err, result) => {
+          if (err) {
+            console.error('Error adding project to database:', err);
+            res.status(500).send('Internal Server Error');
+          } else {
+            res.status(200).send('Project added successfully');
+          }
+        });
+      }
     }
   });
 };
+
+
 // FAMT API Endpoint for deleting project and associated tasks
 exports.deleteProject = (req, res) => {
   const projid = req.body.projid;
@@ -552,7 +570,12 @@ exports.createCopyProject = async (req, res) => {
     }
 
     if (results.length > 0) {
-      return res.status(200).send('Project exist');
+      // Check whether it's a duplicate due to salesOrder
+      const salesOrderExists = results.some(project => project.sales_order === salesOrder);
+      if (salesOrderExists) {
+        return res.status(409).send('Duplicate sales order');
+      }
+      return res.status(409).send('Project name already exists');
     }
 
     const insertProjectQuery = 'INSERT INTO projects (ProjectName, sales_order) VALUES (?, ?)';
@@ -585,6 +608,7 @@ exports.createCopyProject = async (req, res) => {
     });
   });
 };
+
 
 //navbar
 exports.updateProjectSorting = (req, res) => {
