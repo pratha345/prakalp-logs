@@ -272,7 +272,6 @@ const handlePreviousMonthClick = () => {
               <Link title='Task Overview' to='/task'><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
             </div>
           ) : <div className="placeholder-class"></div>}
-          {userdata.accessdetails && (
             <div className='dropdown'>
               <button title='Setting Menu' className='home_bg' onClick={() => handleMenuButtonClick('menu')}>
                 <FontAwesomeIcon icon={faBars} style={{ fontSize: '1.6rem' }} color='white' />
@@ -315,7 +314,6 @@ const handlePreviousMonthClick = () => {
               <AddNewProject open={addProjectDialogOpen} onClose={handleCloseAddProjectDialog} onSaveFetchProjects={onSaveFetchProjects} />
               <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
             </div>
-          )}
           <div className='dropdown'>
             <button title='Profile Menu' className='home_bg' onClick={() => handleProfileButtonClick('profile')}>
               <FontAwesomeIcon icon={faCircleUser} size='2x' color='white' />
