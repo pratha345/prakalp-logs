@@ -149,11 +149,15 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
 
   useEffect(() => {
     if (selectedProject) {
-      axios.get(`${process.env.REACT_APP_API_BASE_URL}/task?projectName=${selectedProject}`)
+      axios
+        .get(`${process.env.REACT_APP_API_BASE_URL}/task`, {
+          params: {
+            projectName: selectedProject, // Automatically handles encoding
+          },
+        })
         .then((response) => {
           if (Array.isArray(response.data)) {
             setTasks(response.data); // Populate tasks state with the response data
-            
           } else {
             console.error("Received data is not an array:", response.data);
           }
@@ -162,7 +166,7 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
           console.error('Error fetching tasks:', error);
         });
     }
-  }, [selectedProject]); // This useEffect triggers when `selectedProject` changes
+  }, [selectedProject]);
   
 
   // API to fetch projects

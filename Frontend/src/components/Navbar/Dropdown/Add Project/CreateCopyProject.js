@@ -16,15 +16,18 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
 
   useEffect(() => {
     if (selectedProject) {
-      axios.get(`${process.env.REACT_APP_API_BASE_URL}/task?projectName=${selectedProject}`)
+      axios
+        .get(`${process.env.REACT_APP_API_BASE_URL}/task`, {
+          params: {
+            projectName: selectedProject, // Automatically handles encoding
+          },
+        })
         .then((response) => {
-          setTasks(response.data);
-          const initialCheckedTasks = response.data.reduce((acc, task) => {
-            acc[task.TaskName] = true;
-            return acc;
-          }, {});
-          setCheckedTasks(initialCheckedTasks);
-          setAllChecked(true);
+          if (Array.isArray(response.data)) {
+            setTasks(response.data); // Populate tasks state with the response data
+          } else {
+            console.error("Received data is not an array:", response.data);
+          }
         })
         .catch((error) => {
           console.error('Error fetching tasks:', error);
