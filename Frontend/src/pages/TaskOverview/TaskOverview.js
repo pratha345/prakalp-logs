@@ -19,6 +19,7 @@ import { getUserDataFromToken } from '../../utils/tokenUtils';
 
 
 const today = new Date();
+today.setHours(0, 0, 0, 0); // Normalize to compare only t
 
 const daysOfWeek = [
   'Sun',
@@ -169,6 +170,7 @@ function TaskOverview() {
     }
     setDates(newDates);
   }, [startDateIndex]);
+  console.log('Dates:',dates);
 
   const handleExpandTasks = (projectId) => {
     setExpandedProjects((prevState) => ({
@@ -525,7 +527,7 @@ function TaskOverview() {
                     </div>
                   </div>
                 </th>
-                {dates.map((date, index) => {
+                {/* {dates.map((date, index) => {
                   const currentDate = new Date(date.date);
                   const isSunday = currentDate.getDay() === 0;
                   return (
@@ -539,12 +541,40 @@ function TaskOverview() {
                         minWidth: '80px'
                       }}
                     >
+
                       {currentDate.toLocaleString('default', { month: 'short', day: 'numeric' })}
                       <br />
                       [ {currentDate.toLocaleString('default', { weekday: 'short' })} ]
                     </th>
                   );
-                })}
+                })} */}
+                {dates.map((date, index) => {
+                      const currentDate = new Date(date.date);
+                      currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
+
+                      const isSunday = currentDate.getDay() === 0;
+                      const isToday = currentDate.getTime() === today.getTime(); // Check if it's today
+
+                      return (
+                        <th
+                          ref={tableRef}
+                          key={index}
+                          className={isSunday ? 'th1th' : `th${date.day}`}
+                          style={{
+                            backgroundColor: isToday ? 'rgba(4, 255, 0, 0.98)' // Apply orange for today's date
+                              : isSunday? 'red' // Apply red for Sundays
+                              : '', // Default background for other days
+                            color: 'white',
+                            width: `${100 / dates.length}%`,
+                            minWidth: '80px'
+                          }}
+                        >
+                          {currentDate.toLocaleString('default', { month: 'short', day: 'numeric' })}
+                          <br />
+                          [ {currentDate.toLocaleString('default', { weekday: 'short' })} ]
+                        </th>
+                      );
+                    })}
               </tr>
             </thead>
             <tbody id="projectviewtbody">
