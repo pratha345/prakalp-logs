@@ -120,6 +120,32 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
           <FormControl fullWidth margin="dense">
             <InputLabel>Select Project</InputLabel>
             <Select
+                label="Select Project"
+                size="small"
+                margin="dense"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                style={{ fontFamily: 'Nunito', fontWeight: '700', }}
+                disabled
+                MenuProps={{
+                  PaperProps: {
+                    style: {
+                      maxHeight: 300,
+                      width: '1rem',
+                    },
+                  },
+                }}
+              >
+                {projects.map((project, index) => (
+                  <MenuItem key={index} value={project} style={{ padding: '0.2rem 1rem' }}>
+                    {project}
+                  </MenuItem>
+                ))}
+              </Select>
+
+
+            
+            {/* <Select
               label="Select Project"
               size="small"
               margin="dense"
@@ -140,7 +166,7 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
                   {project}
                 </MenuItem>
               ))}
-            </Select>
+            </Select> */}
           </FormControl>
           <InputLabel style={{ fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '16px', marginTop: '8px' }}>Task Details</InputLabel>
           <TextField
