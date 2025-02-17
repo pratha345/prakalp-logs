@@ -138,7 +138,20 @@ const handlePreviousMonthClick = () => {
   setSelectedDate(newDate);
   onDateChange(newDate); // Notify parent about the new date
 };
+// New function for updating the date by 1 one day
+const handleNextOneDayClick = () => {
+  const newDate = new Date(selectedDate);
+  newDate.setDate(newDate.getDate() + 1); // Increment by 1 day
+  setSelectedDate(newDate);
+  onDateChange(newDate); // Notify parent about the new date
+};
 
+const handlePreviousOneDayClick = () => {
+  const newDate = new Date(selectedDate);
+  newDate.setDate(newDate.getDate() - 1); // Decrement by 1 day
+  setSelectedDate(newDate);
+  onDateChange(newDate); // Notify parent about the new date
+};
 
  
   return (
@@ -153,11 +166,30 @@ const handlePreviousMonthClick = () => {
 
     {/* Add the navigation buttons */}
     <div className="date-navigation-buttons" style={{ display: 'flex', alignItems: 'center', marginLeft: '1rem' }}>
-       {/* Double-arrow Previous Month */}
-        <button
+       {/* triple-arrow Previous Day */}
+       <button
           className="nav-btn prev-month"
           onClick={handlePreviousMonthClick}
           title="Previous Month"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'white',
+            fontSize: '1rem',
+            cursor: 'pointer',
+            marginRight: '0.3rem',
+          }}
+        >
+          <FontAwesomeIcon icon={faAngleLeft} />
+          <FontAwesomeIcon icon={faAngleLeft} />
+          <FontAwesomeIcon icon={faAngleLeft} />
+        </button>
+      
+       {/* Double-arrow Previous Month */}
+        <button
+          className="nav-btn prev-1-days"
+          onClick={handlePrevious7DaysClick}
+          title="Previous 7 Days"
           style={{
             background: 'transparent',
             border: 'none',
@@ -174,8 +206,8 @@ const handlePreviousMonthClick = () => {
       {/* Single-arrow Previous Week */}  
       <button
         className="nav-btn prev-7-days"
-        onClick={handlePrevious7DaysClick}
-        title="Previous 7 Days"
+        onClick={handlePreviousOneDayClick}
+        title="Previous 1 Days"
         style={{
           background: 'transparent',
           border: 'none',
@@ -195,13 +227,13 @@ const handlePreviousMonthClick = () => {
           fontSize: '1.2rem',
           cursor: 'pointer',
           marginLeft: '0.1rem',
-        }}>-</samp>
+        }}>--</samp>
    
      {/* Single-arrow Next Week */}
       <button
-        className="nav-btn next-7-days"
-        onClick={handleNext7DaysClick}
-        title="Next 7 Days"
+        className="nav-btn next-1-days"
+        onClick={handleNextOneDayClick}
+        title="Next 1 Days"
         style={{
           background: 'transparent',
           border: 'none',
@@ -216,8 +248,25 @@ const handlePreviousMonthClick = () => {
       </button>
        {/* Double-arrow Next Month */}
           <button
+            className="nav-btn next-7-days"
+            onClick={handleNext7DaysClick}
+            title="Next 7 Days"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'white',
+              fontSize: '1rem',
+              cursor: 'pointer',
+              marginLeft: '0.3rem',
+            }}
+          >
+            <FontAwesomeIcon icon={faAngleRight} />
+            <FontAwesomeIcon icon={faAngleRight} />
+          </button>
+          {/* Triple-arrow Next Month */}
+          <button
             className="nav-btn next-month"
-            onClick={handleNextMonthClick}
+            onClick={handleNextMonthClick} 
             title="Next Month"
             style={{
               background: 'transparent',
@@ -228,6 +277,7 @@ const handlePreviousMonthClick = () => {
               marginLeft: '0.3rem',
             }}
           >
+            <FontAwesomeIcon icon={faAngleRight} />
             <FontAwesomeIcon icon={faAngleRight} />
             <FontAwesomeIcon icon={faAngleRight} />
           </button>
