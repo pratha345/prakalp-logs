@@ -152,25 +152,30 @@ function TaskOverview() {
 
   useEffect(() => {
     const newDates = [];
-    let currentDate = new Date(today);
+    const baseDate = new Date(today); // Use the original Date object
+    baseDate.setUTCHours(0, 0, 0, 0); // Ensure UTC midnight
+  
     for (let i = 0; i < 7; i++) {
-      const newDate = new Date(currentDate.setDate(currentDate.getDate() + startDateIndex + i));
-      const formattedDate = newDate.toISOString().slice(0, 10);
+      const newDate = new Date(baseDate);
+      newDate.setUTCDate(baseDate.getUTCDate() + startDateIndex + i); // Use UTC functions
+  
+      const formattedDate = newDate.toISOString().split('T')[0]; // YYYY-MM-DD
+  
       newDates.push({
         date: newDate,
         ymdDate: formattedDate,
         dateString: newDate.toLocaleDateString('en-US', {
           month: 'short',
           day: 'numeric',
+          timeZone: 'UTC' // Ensure UTC formatting
         }),
-        day: daysOfWeek[newDate.getDay()],
-        isSunday: newDate.getDay() === 0,
+        day: daysOfWeek[newDate.getUTCDay()], // Use UTC day
+        isSunday: newDate.getUTCDay() === 0, // Check UTC Sunday
       });
-      currentDate = new Date(today);
     }
+  
     setDates(newDates);
   }, [startDateIndex]);
-  console.log('Dates:',dates);
 
   const handleExpandTasks = (projectId) => {
     setExpandedProjects((prevState) => ({
