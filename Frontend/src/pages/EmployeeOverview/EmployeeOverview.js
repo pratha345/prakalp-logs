@@ -15,6 +15,7 @@ import EnableEmployee from '../../components/EmployeeOverview/EnableEmployee';
 import { useNavigate } from 'react-router-dom';
 import EditEmployee from '../../components/Navbar/Dropdown/Manage Employee/EditEmployee';
 import { toast } from 'react-toastify';
+import { getUserDataFromToken } from '../../utils/tokenUtils';
 
 function EmployeeOverview() {
 
@@ -54,6 +55,8 @@ function EmployeeOverview() {
     }));
   }, []);
 
+
+  const userdata = getUserDataFromToken();
 
   const [columnWidths, setColumnWidths] = useState({
     projectWidth: 0,
@@ -425,40 +428,51 @@ function EmployeeOverview() {
                         onClick={() => handleExpandTasks(employee.id)}
                       />
                     )}
-                    {!showExpand[employee.id] && (
-                      <>
-                        {employee.disableemp === 1 ? (
-                          <img
-                            className="font-weight-bold"
-                            src={Disableemp}
-                            style={{ float: 'right', cursor: 'pointer', width: '18px', marginRight: '0.4rem' }}
-                            onClick={() => handleOpenEnableEmployeeDialog(employee.id)}
-                          />
-                        ) : (
+                    {!showExpand[employee.id] && (() => {
+                      const isAdminOrTeamLeader = userdata.Type === "Admin" || userdata.Type === "Team Leader";
+
+                      return (
+                        <>
+                          {employee.disableemp === 1 ? (
+                            <img
+                              className="font-weight-bold"
+                              src={Disableemp}
+                              style={{ float: 'right', cursor: 'pointer', width: '18px', marginRight: '0.4rem' }}
+                              onClick={() => handleOpenEnableEmployeeDialog(employee.id)}
+                              alt="Disabled Employee"
+                            />
+                          ) : (
+                            isAdminOrTeamLeader && (
+                              <FontAwesomeIcon
+                                icon={faTrashAlt}
+                                className="text-danger"
+                                style={{ float: 'right', cursor: 'pointer', paddingTop: '0.2rem', paddingRight: '0.5rem' }}
+                                onClick={() => handleOpenDeleteEmployeeDialog(employee.id)}
+                              />
+                            )
+                          )}
+
+                          {isAdminOrTeamLeader && (
+                            <FontAwesomeIcon
+                              icon={faPencilAlt}
+                              className="text-primary"
+                              style={{ float: 'right', cursor: 'pointer', paddingTop: '0.2rem', paddingRight: '0.5rem' }}
+                              onClick={() => {
+                                setSelectedEmployee(employee); // Store selected employee data
+                                setEditEmployeeOpen(true); // Open EditEmployee dialog
+                              }}
+                            />
+                          )}
+
                           <FontAwesomeIcon
-                            icon={faTrashAlt}
-                            className="text-danger"
+                            icon={faCircleInfo}
+                            className="text-primary"
                             style={{ float: 'right', cursor: 'pointer', paddingTop: '0.2rem', paddingRight: '0.5rem' }}
-                            onClick={() => handleOpenDeleteEmployeeDialog(employee.id)}
+                            onClick={() => handleOpenLogsDialog(employee)}
                           />
-                        )}
-                        <FontAwesomeIcon
-                          icon={faPencilAlt}
-                          className="text-primary"
-                          style={{ float: 'right', cursor: 'pointer', paddingTop: '0.2rem', paddingRight: '0.5rem' }}
-                          onClick={() => {
-                            setSelectedEmployee(employee); // Store the selected employee data
-                            setEditEmployeeOpen(true); // Open the EditEmployee dialog
-                          }}
-                        />
-                        <FontAwesomeIcon
-                          icon={faCircleInfo}
-                          className="text-primary"
-                          style={{ float: 'right', cursor: 'pointer', paddingTop: '0.2rem', paddingRight: '0.5rem' }}
-                          onClick={() => handleOpenLogsDialog(employee)}
-                        />
-                      </>
-                    )}
+                        </>
+                      );
+                    })()}
                     <br />
                     <div id="selempdrop" label="Select Employee" value={selectedEmployee} onChange={(e) => setSelectedEmployee(e.target.value)}>
                       <span key={employee.id} value={employee.Name} style={{ fontSize: '14px' }}>
