@@ -14,13 +14,9 @@ import Footer from '../../components/Footer';
 
 
 const ProjectOverview = () => {
-  const today = new Date();
-  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-  const [dates, setDates] = useState([]);
+  
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
-  const [startDateIndex, setStartDateIndex] = useState(0);
-  const [startDate, setStartDate] = useState(today);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -58,6 +54,12 @@ const ProjectOverview = () => {
       navigate("/");
     }
   }, [navigate]);
+  
+  const today = new Date();
+  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const [dates, setDates] = useState([]);
+  const [startDateIndex, setStartDateIndex] = useState(0);
+  const [startDate, setStartDate] = useState(today);
 
   useEffect(() => {
     const newDates = [];
@@ -398,20 +400,25 @@ const ProjectOverview = () => {
                       Projects
                     </th>
                     <th colSpan="11">Task Status</th>
-                    {dates.map((date, index) => (
-                      <th
-                        key={index}
-                        colSpan="2"
-                        rowSpan="3"
-                        style={{
-                          backgroundColor: date.isSunday ? "red" : "",
-                          color: "white",
-                        }}
-                      >
-                        {date.dateString}
-                        <br />[ {date.day} ]
-                      </th>
-                    ))}
+                    {dates.map((date, index) => {
+                      const currentDate = new Date(date.date);
+                      const isSunday = currentDate.getDay() === 0;
+                      const isToday = currentDate.toDateString() === today.toDateString(); // Check if it's today
+                        return (
+                          <th
+                            key={index}
+                            colSpan="2"
+                            rowSpan="3"
+                            style={{
+                              backgroundColor: isSunday ? "red" : isToday ? "rgba(4, 255, 0, 0.98)" : "", // Red for Sundays, Orange for today
+                              color: "white",
+                            }}
+                          >
+                            {date.dateString}
+                            <br />[ {date.day} ]
+                          </th>
+                        );
+                      })}
                   </tr>
                   <tr
                     className="text-center small totalColumn"
