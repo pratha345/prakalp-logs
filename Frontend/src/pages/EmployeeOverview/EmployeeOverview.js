@@ -30,9 +30,6 @@ function EmployeeOverview() {
     const storedValue = localStorage.getItem("showEmpCompletedTasks");
     return JSON.parse(storedValue) || false; // Ensure a default value
   });
-
-
-
   const [showExpand, setShowExpand] = useState({});
   const [projects, setProjects] = useState([]);
   const [editEmployeeOpen, setEditEmployeeOpen] = useState(false);
@@ -393,12 +390,15 @@ function EmployeeOverview() {
             {dates.map((date, index) => {
               const currentDate = new Date(date.date);
               const isSunday = currentDate.getDay() === 0;
+              const isToday = currentDate.toDateString() === today.toDateString(); // Check if it’s today
+
               return (
-                <th ref={index === 0 ? dateRef : null}
+                <th
+                  ref={index === 0 ? dateRef : null}
                   key={index}
                   className={isSunday ? "th1th" : `th${date.day}`}
                   style={{
-                    backgroundColor: isSunday ? "red" : "",
+                    backgroundColor: isSunday ? "red" : isToday ? "rgba(4, 255, 0, 0.98)" : "", // Set orange for today
                     color: "white",
                   }}
                 >
@@ -412,6 +412,7 @@ function EmployeeOverview() {
                 </th>
               );
             })}
+
           </tr>
         </thead>
         <tbody className="projectviewtbody">
