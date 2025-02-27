@@ -555,7 +555,7 @@ function TaskOverview() {
                 })} */}
                 {dates.map((date, index) => {
                       const currentDate = new Date(date.date);
-                      currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
+                      // currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
 
                       const isSunday = currentDate.getDay() === 0;
                       const isToday = currentDate.getTime() === today.getTime(); // Check if it's today
