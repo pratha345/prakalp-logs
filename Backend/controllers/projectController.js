@@ -55,7 +55,7 @@ exports.deleteProject = (req, res) => {
 
       // Log deletion of project before deleting
       db.query(
-        'INSERT INTO `deletion_logs_m` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
+        'INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
         ['projects', deletedBy, projectData],
         (error) => {
           if (error) {
@@ -76,7 +76,7 @@ exports.deleteProject = (req, res) => {
               if (taskEmpResults.length > 0) {
                 const taskEmpData = JSON.stringify(taskEmpResults);
                 db.query(
-                  'INSERT INTO `deletion_logs_m` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
+                  'INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
                   ['Taskemp', deletedBy, taskEmpData],
                   (error) => {
                     if (error) {
@@ -110,7 +110,7 @@ exports.deleteProject = (req, res) => {
                       if (taskResults.length > 0) {
                         const taskData = JSON.stringify(taskResults);
                         db.query(
-                          'INSERT INTO `deletion_logs_m` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
+                          'INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
                           ['Task', deletedBy, taskData],
                           (error) => {
                             if (error) {
