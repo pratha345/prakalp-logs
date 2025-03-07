@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense, useMemo } from 'react';
 import Navbar from '../../components/Navbar/Navbar';
 import Footer from '../../components/Footer';
 import Disableemp from "../../assets/images/icons/letter-d.png";
@@ -9,7 +9,6 @@ import axios from 'axios';
 import { faEye, faEyeSlash, faTrashAlt, faPencilAlt, faPlus, faMinus, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 
 import '../../pages/TaskOverview/TaskOverview.css';
-import LogsPopup from '../../components/EmployeeOverview/LogsPopup';
 import DeleteEmployeePopup from '../../components/EmployeeOverview/DeleteEmployeePopup';
 import EnableEmployee from '../../components/EmployeeOverview/EnableEmployee';
 import { useNavigate } from 'react-router-dom';
@@ -18,6 +17,8 @@ import { toast } from 'react-toastify';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 
 function EmployeeOverview() {
+
+  const LogsPopup = lazy(() => import('../../components/EmployeeOverview/LogsPopup'));
 
   const navigate = useNavigate();
 
@@ -239,10 +240,15 @@ function EmployeeOverview() {
     fetchProjects();
   }, [showComplete]);
 
-  const handleOpenLogsDialog = (employee) => {
-    setSelectedEmployee(employee);
+
+  const handleOpenLogsDialog = useCallback((employee) => {
+    if (selectedEmployee?.id !== employee.id) {
+      setSelectedEmployee(employee);
+    }
     setLogsPopupOpen(true);
-  };
+  }, [selectedEmployee]);
+
+
 
   const handleCloseLogsDialog = () => {
     setLogsPopupOpen(false);
@@ -346,6 +352,8 @@ function EmployeeOverview() {
     setEditEmployeeOpen(false);
     fetchEmployees();
   };
+  const memoizedEmployees = useMemo(() => employees, [employees]);
+
 
   return (
     <>
@@ -416,7 +424,7 @@ function EmployeeOverview() {
           </tr>
         </thead>
         <tbody className="projectviewtbody">
-          {employees.map((employee) => (
+          {memoizedEmployees.map((employee) => (
             <>
               <tr className="text-center small" key={employee.id}>
                 <td className="p-1">
@@ -488,11 +496,6 @@ function EmployeeOverview() {
                   <AggregateTableCellsView onProjectsCountUpdate={onProjectsCountUpdate} seconds2hrmin={seconds2hrmin} employee={employee} isComplete={showComplete} dates={dates} />
                 )}
               </tr>
-              <LogsPopup
-                open={logsPopupOpen}
-                handleClose={handleCloseLogsDialog}
-                employee={selectedEmployee}
-              />
             </>
           ))}
 
@@ -523,6 +526,17 @@ function EmployeeOverview() {
           onEmployeeEnabled={handleEmployeeEnable} // Callback for updating employee list after enabling
         />
       )}
+      <Suspense fallback={<div>Loading...</div>}>
+        {logsPopupOpen && selectedEmployee && (
+          <LogsPopup
+            open={logsPopupOpen}
+            handleClose={handleCloseLogsDialog}
+            employee={selectedEmployee}
+          />
+        )}
+      </Suspense>
+
+
 
 
       <Footer />
