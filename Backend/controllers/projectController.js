@@ -34,54 +34,120 @@ exports.addProject = (req, res) => {
 // FAMT API Endpoint for deleting project and associated tasks
 exports.deleteProject = (req, res) => {
   const projid = req.body.projid;
+  const deletedBy = req.body.deletedBy; // Assuming the 'deletedBy' field is passed in request
 
   // Fetch project details
   db.query(
     'SELECT * FROM `projects` WHERE `id` = ?',
     [projid],
-    (error, results) => {
+    (error, projectResults) => {
       if (error) {
         console.error('Error fetching project: ' + error);
         return res.status(500).json({ message: 'Error fetching project' });
       }
 
-      if (results.length === 0) {
+      if (projectResults.length === 0) {
         return res.status(404).json({ message: 'Project not found' });
       }
 
-      const proname = results[0].ProjectName;
+      const projectData = JSON.stringify(projectResults[0]);
+      const proname = projectResults[0].ProjectName;
 
-      // First delete tasks related to the project
+      // Log deletion of project before deleting
       db.query(
-        'DELETE FROM `Taskemp` WHERE `taskid` IN (SELECT DISTINCT `id` FROM `Task` WHERE `projectName` = ?)',
-        [proname],
+        'INSERT INTO `deletion_logs_m` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
+        ['projects', deletedBy, projectData],
         (error) => {
           if (error) {
-            console.error('Error deleting task employees: ' + error);
-            return res.status(500).json({ message: 'Error deleting task employees' });
+            console.error('Error logging project deletion: ' + error);
+            return res.status(500).json({ message: 'Error logging project deletion' });
           }
 
-          // Then delete tasks associated with the project
+          // Fetch and log task employees before deletion
           db.query(
-            'DELETE FROM `Task` WHERE `projectName` = ?',
+            'SELECT * FROM `Taskemp` WHERE `taskid` IN (SELECT DISTINCT `id` FROM `Task` WHERE `projectName` = ?)',
             [proname],
-            (error) => {
+            (error, taskEmpResults) => {
               if (error) {
-                console.error('Error deleting tasks: ' + error);
-                return res.status(500).json({ message: 'Error deleting tasks' });
+                console.error('Error fetching task employees: ' + error);
+                return res.status(500).json({ message: 'Error fetching task employees' });
               }
 
-              // Finally delete the project itself
+              if (taskEmpResults.length > 0) {
+                const taskEmpData = JSON.stringify(taskEmpResults);
+                db.query(
+                  'INSERT INTO `deletion_logs_m` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
+                  ['Taskemp', deletedBy, taskEmpData],
+                  (error) => {
+                    if (error) {
+                      console.error('Error logging task employees deletion: ' + error);
+                      return res.status(500).json({ message: 'Error logging task employees deletion' });
+                    }
+                  }
+                );
+              }
+
+              // Delete task employees
               db.query(
-                'DELETE FROM `projects` WHERE `id` = ?',
-                [projid],
+                'DELETE FROM `Taskemp` WHERE `taskid` IN (SELECT DISTINCT `id` FROM `Task` WHERE `projectName` = ?)',
+                [proname],
                 (error) => {
                   if (error) {
-                    console.error('Error deleting project: ' + error);
-                    return res.status(500).json({ message: 'Error deleting project' });
+                    console.error('Error deleting task employees: ' + error);
+                    return res.status(500).json({ message: 'Error deleting task employees' });
                   }
 
-                  res.status(200).json({ message: 'Success' });
+                  // Fetch and log tasks before deletion
+                  db.query(
+                    'SELECT * FROM `Task` WHERE `projectName` = ?',
+                    [proname],
+                    (error, taskResults) => {
+                      if (error) {
+                        console.error('Error fetching tasks: ' + error);
+                        return res.status(500).json({ message: 'Error fetching tasks' });
+                      }
+
+                      if (taskResults.length > 0) {
+                        const taskData = JSON.stringify(taskResults);
+                        db.query(
+                          'INSERT INTO `deletion_logs_m` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
+                          ['Task', deletedBy, taskData],
+                          (error) => {
+                            if (error) {
+                              console.error('Error logging tasks deletion: ' + error);
+                              return res.status(500).json({ message: 'Error logging tasks deletion' });
+                            }
+                          }
+                        );
+                      }
+
+                      // Delete tasks
+                      db.query(
+                        'DELETE FROM `Task` WHERE `projectName` = ?',
+                        [proname],
+                        (error) => {
+                          if (error) {
+                            console.error('Error deleting tasks: ' + error);
+                            return res.status(500).json({ message: 'Error deleting tasks' });
+                          }
+
+                          // Finally, delete the project
+                          db.query(
+                            'DELETE FROM `projects` WHERE `id` = ?',
+                            [projid],
+                            (error) => {
+                              if (error) {
+                                console.error('Error deleting project: ' + error);
+                                return res.status(500).json({ message: 'Error deleting project' });
+                              }
+
+                              res.status(200).json({ message: 'Success' });
+                            }
+                          );
+                        }
+                      );
+                    }
+                  );
                 }
               );
             }

@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import { getUserDataFromToken } from '../../utils/tokenUtils';
 
 const theme = createTheme({
   typography: {
@@ -14,12 +15,12 @@ const theme = createTheme({
 
 const DeleteTaskPopup = ({ open, handleClose, task, onSaveFetchProjects }) => {
 
-  
+  const userData = getUserDataFromToken();
 
   const handleDelete = async () => {
     try {
       const token = localStorage.getItem('token'); // Assuming you store your token in localStorage
-      const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/deleteTask`, { taskId: task.taskId??task.id });
+      const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/deleteTask`, { taskId: task.taskId??task.id, deletedBy: userData.Name });
       
       if (response.data === 'Success') {
         onSaveFetchProjects();

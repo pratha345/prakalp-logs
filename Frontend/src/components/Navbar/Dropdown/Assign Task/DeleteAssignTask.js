@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import { getUserDataFromToken } from '../../../../utils/tokenUtils';
 
 const theme = createTheme({
   typography: {
@@ -13,6 +14,8 @@ const theme = createTheme({
 });
 
 const DeleteAssignTask = ({ open, handleClose, task, taskData, empid, tasktimeemp, Activity, timingId, onSaveFetchProjects }) => {
+
+  const userData = getUserDataFromToken();
 
   const handleDeleteAssignTask = async () => {
     try {
@@ -23,6 +26,7 @@ const DeleteAssignTask = ({ open, handleClose, task, taskData, empid, tasktimeem
         tasktimeemp: tasktimeemp,
         Activity: Activity,
         timetocomplete_emp: timingId,
+        deletedBy: userData.Name,
       });
 
       if (response.status === 200) {

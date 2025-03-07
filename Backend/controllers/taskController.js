@@ -1301,30 +1301,7 @@ exports.assignTask = (req, res) => {
   const todaydatetime = Dateassign + ' 00:00:01';
   const taskcomleteat = parseInt(inputhraray) * 3600 + parseInt(inputminaray) * 60;
 
-  const selectQuery = `SELECT * FROM Taskemp WHERE DATE(tasktimeemp) = ? AND taskid = ? AND AssignedTo_emp = ?`;
-  db.query(selectQuery, [todaydatetime.split(' ')[0], valuetask, empid], (err, result) => {
-    if (err) throw err;
-
-    if (result.length > 0) {
-      const updateQuery = `UPDATE Taskemp SET timetocomplete_emp = ?, Activity = ? WHERE DATE(tasktimeemp) = ? AND taskid = ? AND AssignedTo_emp = ?`;
-      db.query(updateQuery, [taskcomleteat, Activity, todaydatetime.split(' ')[0], valuetask, empid], (err, result) => {
-        if (err) throw err;
-
-        const query = `SELECT * FROM Logincrd WHERE id = ?`;
-        db.query(query, [empid], (err, queryResult) => {
-          if (err) throw err;
-
-          const rowqueryResult = queryResult[0];
-          const finalmsg = 'Task updated.';
-
-          if (sendEmail) {
-            sendEmailNotification(rowqueryResult.Email, valuetask, Activity);
-          }
-
-          res.send(finalmsg);
-        });
-      });
-    } else {
+  
       const insertQuery = `INSERT INTO Taskemp (taskid, tasktimeemp, timetocomplete_emp, taskDetails_emp, AssignedTo_emp, Activity) VALUES (?, ?, ?, ?, ?, ?)`;
       db.query(insertQuery, [valuetask, todaydatetime, taskcomleteat, '', empid, Activity], (err, result) => {
         if (err) throw err;
@@ -1343,8 +1320,7 @@ exports.assignTask = (req, res) => {
           res.send(finalmsg);
         });
       });
-    }
-  });
+    };
 
   function sendEmailNotification(empEmail, taskId, activity) {
     let transporter = nodemailer.createTransport({
@@ -1395,8 +1371,7 @@ exports.assignTask = (req, res) => {
         console.error('Error sending email:', error);
       }
     });
-  }
-};
+  };
 
 exports.employeeLogs = async (req, res) => {
   const { employeeId, fromDate, toDate } = req.body;
@@ -1584,32 +1559,77 @@ exports.empOverviewIndIndPATimes = (req, res) => {
 
 
 exports.deleteTask = (req, res) => {
-  const { taskId } = req.body;
+  const { taskId, deletedBy } = req.body;
 
   if (!taskId) {
     return res.status(400).send('Task ID is required');
   }
 
-  const deleteTaskQuery = 'DELETE FROM `Task` WHERE id = ?';
-  const deleteTaskEmpQuery = 'DELETE FROM `Taskemp` WHERE taskid = ?';
+  // Fetch task details before deletion
+  const fetchTaskQuery = 'SELECT * FROM `Task` WHERE id = ?';
+  const fetchTaskEmpQuery = 'SELECT * FROM `Taskemp` WHERE taskid = ?';
 
-  // First, delete from Taskemp table
-  db.query(deleteTaskEmpQuery, [taskId], (err, result) => {
+  db.query(fetchTaskQuery, [taskId], (err, taskResults) => {
     if (err) {
-      return res.status(500).send('Error deleting from Taskemp table.');
+      console.error('Error fetching task:', err);
+      return res.status(500).send('Error fetching task.');
     }
 
-    // Then, delete from Task table
-    db.query(deleteTaskQuery, [taskId], (err, result) => {
+    db.query(fetchTaskEmpQuery, [taskId], (err, taskEmpResults) => {
       if (err) {
-        return res.status(500).send('Error deleting from Task table.');
+        console.error('Error fetching task employees:', err);
+        return res.status(500).send('Error fetching task employees.');
       }
 
-      // If both operations succeed, send success response
-      res.send('Success');
+      // Insert fetched task data INTO deletion_logs before deleting
+      if (taskResults.length > 0) {
+        const deletedTaskData = JSON.stringify(taskResults[0]);
+        db.query(
+          'INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)',
+          ['Task', deletedBy, deletedTaskData],
+          (logErr) => {
+            if (logErr) {
+              console.error('Error logging task deletion:', logErr);
+              return res.status(500).send('Error logging task deletion.');
+            }
+          }
+        );
+      }
+
+      // Insert fetched taskemp data INTO deletion_logs before deleting
+      if (taskEmpResults.length > 0) {
+        const deletedTaskEmpData = JSON.stringify(taskEmpResults);
+        db.query(
+          'INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)',
+          ['Taskemp', deletedBy, deletedTaskEmpData],
+          (logErr) => {
+            if (logErr) {
+              console.error('Error logging task employee deletion:', logErr);
+              return res.status(500).send('Error logging task employee deletion.');
+            }
+          }
+        );
+      }
+
+      // Delete from Taskemp table first
+      db.query('DELETE FROM `Taskemp` WHERE taskid = ?', [taskId], (err) => {
+        if (err) {
+          return res.status(500).send('Error deleting from Taskemp table.');
+        }
+
+        // Then delete from Task table
+        db.query('DELETE FROM `Task` WHERE id = ?', [taskId], (err) => {
+          if (err) {
+            return res.status(500).send('Error deleting from Task table.');
+          }
+
+          res.send('Success');
+        });
+      });
     });
   });
 };
+
 
 exports.saveEditTask = (req, res) => {
   const {
@@ -1812,33 +1832,62 @@ exports.projectOverviewIndAggPATimes = (req, res) => {
 
 // Route to delete an assigned task based on project, task, employee, date, and activity
 exports.deleteAssignTask = (req, res) => {
-  const { taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp } = req.body;
+  const { taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp, deletedBy } = req.body;
 
-  // Assuming the database structure matches these columns
-  const query = `DELETE FROM Taskemp 
-                 WHERE taskid = ? 
-                 AND AssignedTo_emp = ? 
-                 AND DATE(tasktimeemp) = ? 
-                 AND Activity = ? 
-                 AND timetocomplete_emp = ?`;
+  // Fetch the task details before deletion
+  const fetchQuery = `SELECT * FROM Taskemp 
+                      WHERE taskid = ? 
+                      AND AssignedTo_emp = ? 
+                      AND DATE(tasktimeemp) = ? 
+                      AND Activity = ? 
+                      AND timetocomplete_emp = ?`;
 
   const queryParams = [taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp];
 
-  db.query(query, queryParams, (error, result) => {
+  db.query(fetchQuery, queryParams, (error, results) => {
     if (error) {
-      console.error('Error deleting assigned task:', error);
-      return res.status(500).json({ message: 'Failed to delete assigned task' });
+      console.error('Error fetching assigned task:', error);
+      return res.status(500).json({ message: 'Error fetching assigned task' });
     }
 
-    // console.log('Request body:', req.body);
-
-    if (result.affectedRows > 0) {
-      res.status(200).json({ message: 'Assigned task deleted successfully' });
-    } else {
-      res.status(404).json({ message: 'Assigned task not found' });
-      console.log('No matching task found.');
+    if (results.length === 0) {
+      return res.status(404).json({ message: 'Assigned task not found' });
     }
+
+    const deletedData = JSON.stringify(results[0]);
+
+    // Insert INTO deletion_logs
+    const logQuery = `INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)`;
+
+    db.query(logQuery, ['Taskemp', deletedBy, deletedData], (logError) => {
+      if (logError) {
+        console.error('Error logging deletion:', logError);
+        return res.status(500).json({ message: 'Error logging deletion' });
+      }
+
+      // Proceed with deletion
+      const deleteQuery = `DELETE FROM Taskemp 
+                           WHERE taskid = ? 
+                           AND AssignedTo_emp = ? 
+                           AND DATE(tasktimeemp) = ? 
+                           AND Activity = ? 
+                           AND timetocomplete_emp = ?`;
+
+      db.query(deleteQuery, queryParams, (deleteError, result) => {
+        if (deleteError) {
+          console.error('Error deleting assigned task:', deleteError);
+          return res.status(500).json({ message: 'Failed to delete assigned task' });
+        }
+
+        if (result.affectedRows > 0) {
+          res.status(200).json({ message: 'Assigned task deleted successfully' });
+        } else {
+          res.status(404).json({ message: 'Assigned task not found' });
+        }
+      });
+    });
   });
 };
+
 
 

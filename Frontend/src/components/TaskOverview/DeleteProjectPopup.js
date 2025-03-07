@@ -4,6 +4,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
+import { getUserDataFromToken } from '../../utils/tokenUtils';
 
 const theme = createTheme({
   typography: {
@@ -16,6 +17,7 @@ const theme = createTheme({
 const DeleteProjectPopup = ({ open, handleClose, selectedProjectId, projectName, onSaveFetchProjects }) => {
   const [isDeleting, setIsDeleting] = useState(false); // New state to track deletion in progress
 
+  const userData = getUserDataFromToken();
   const handleDelete = async () => {
     setIsDeleting(true); // Set to true when delete starts
     try {
@@ -24,7 +26,7 @@ const DeleteProjectPopup = ({ open, handleClose, selectedProjectId, projectName,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ projid: selectedProjectId }),
+        body: JSON.stringify({ projid: selectedProjectId, deletedBy:userData.Name }),
       });
 
       if (response.ok) {
