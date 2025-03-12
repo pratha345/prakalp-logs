@@ -30,7 +30,7 @@ const DeleteAssignTask = ({ open, handleClose, task, taskData, empid, tasktimeem
       });
 
       if (response.status === 200) {
-        console.log('Assigned task deleted successfully');
+       // console.log('Assigned task deleted successfully');
         toast.success('Assigned task deleted successfully.');
         onSaveFetchProjects(); // Call the function to refetch updated project data
         handleClose(); // Close the assign task dialog

@@ -86,7 +86,7 @@ const IndividualTaskView = ({ project, employee, dates, task, toggleShowTimeComp
     try {
       const formattedDates = dates.map(item => format(new Date(item.date), 'yyyy-MM-dd'));
       const role = currentPage === 'employee' ? 'Employee' : userData.Type;
-      console.log("fd role - ", role);
+     // console.log("fd role - ", role);
       // Adjust role based on page
       const responses = await Promise.all(formattedDates.map(formattedDate => (
         axios.post(`${process.env.REACT_APP_API_BASE_URL}/indViewPATimes`, {

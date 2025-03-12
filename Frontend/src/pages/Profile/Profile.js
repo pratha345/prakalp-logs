@@ -91,7 +91,7 @@ const Profile = () => {
         }
       })
         .then(response => {
-          console.log(response.data);
+         // console.log(response.data);
           if (response.data === 'Success') {
             toast.success("User profile updated successfully !");
             setTimeout(() => {
@@ -137,7 +137,7 @@ const Profile = () => {
   }, []);
 
   const handleProfileButtonClick = () => {
-    console.log(showProfileDropdown);
+   // console.log(showProfileDropdown);
     setShowProfileDropdown(!showProfileDropdown);
   };
 

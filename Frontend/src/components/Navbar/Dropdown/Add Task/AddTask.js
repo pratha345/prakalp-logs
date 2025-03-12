@@ -44,7 +44,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       return;
     }
     if (hours > 99 || minutes > 59) {
-      toast.error('Hours limit must be less than 100 and minutes limit must be less than 60');
+      toast.error('Hours must be less than 100 and minutes must be less than 60');
       return;
     }
     if (!selectedEmployee.id) {
@@ -54,17 +54,18 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
     if (taskName === '') {
       toast.error('Please enter task name');
       return;
-    } if (taskDetails === '') {
+    } 
+    if (taskDetails === '') {
       toast.error('Please enter task Description');
       return;
     }
-
+  
     try {
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
         ProjectName: selectedProject,
         TaskName: taskName,
-        Empemail: selectedEmployee.Email, // passing employee name
-        AssignTo: selectedEmployee.id,  // passing employee's ID
+        Empemail: selectedEmployee.Email,
+        AssignTo: selectedEmployee.id,
         islasttask: lastTask ? 1 : 0,
         taskdetails: taskDetails,
         hr: hours,
@@ -75,34 +76,44 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
         sendEmail,
         token: localStorage.getItem('token'),
       });
-
-      if (response.data === 'Success') {
+  
+      if (response.data.message === 'Success') {
         onSaveFetchProjects();
         onTaskSaved();
         toast.success('Task added successfully!');
         setTimeout(onClose, 2500);
-      } else if (response.data === 'Last Task exist') {
-        toast.warning('Already Last Task exist');
-      }
-
+      } 
+  
     } catch (error) {
       console.error('Error saving task:', error);
+      
+      if (error.response) {
+        if (error.response.status === 400 && error.response.data.message === 'Task with this name already exists in the project.') {
+          toast.error('Task with this name already exists in the project.');
+          return;
+        }
+        if (error.response.status === 400 && error.response.data.message === 'Last Task already exists.') {
+          toast.warning('Already Last Task exists.');
+          return;
+        }
+      }
+      
       toast.error('Error saving task');
-    } finally {
-      setTaskName('');
-      setLastTask(false);
-      setHours(0);
-      setMinutes(0);
-      setMinAssign(0);
-      setAssignDate(new Date().toISOString().substr(0, 10));
-      setHrAssign(0);
-      setSelectedProject(projectName || '');
-      setSelectedEmployee('');
-      setTaskDetails('');
-      setSendEmail(false);
-    }
+    }   finally {
+          setTaskName('');
+          setLastTask(false);
+          setHours(0);
+          setMinutes(0);
+          setMinAssign(0);
+          setAssignDate(new Date().toISOString().substr(0, 10));
+          setHrAssign(0);
+          setSelectedProject(projectName || '');
+          setSelectedEmployee('');
+          setTaskDetails('');
+          setSendEmail(false);
+        } 
   };
-
+  
   useEffect(() => {
     fetchProjects();
     fetchEmployees();

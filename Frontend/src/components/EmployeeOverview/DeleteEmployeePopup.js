@@ -34,7 +34,7 @@ function DeleteEmployeePopup({ open, handleClose,selectedEmployeeId, onEmployeeD
               const data = response.data;
               toast.success("Employee deleted successfully!");
               if (data.message === 'Success') {
-                  console.log("Employee deleted successfully!");
+                 // console.log("Employee deleted successfully!");
                   if (userRole === 'Employee') {
                       localStorage.clear();
                       setTimeout(() => {
@@ -51,11 +51,11 @@ function DeleteEmployeePopup({ open, handleClose,selectedEmployeeId, onEmployeeD
                       }, 2000);
                   }
               } else {
-                  console.log("Could not delete the employee!");
+                 // console.log("Could not delete the employee!");
                   setTimeout(handleClose, 1500);
               }
           } else {
-              console.log("Could not delete the employee!");
+             // console.log("Could not delete the employee!");
               setTimeout(handleClose, 1500);
           }
       } catch (error) {
