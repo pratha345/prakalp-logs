@@ -26,6 +26,7 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
   const [employees, setEmployees] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [sendEmail, setSendEmail] = useState(false);
+  const [updateTask, setUpdateTask] = useState(false);
   const [selectedTask, setSelectedTask] = useState('');
   const [deleteAssignTaskOpen, setDeleteAssignTaskOpen] = useState(false);
   const [removeTask, setRemoveTask] = useState(false);
@@ -48,38 +49,42 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
       toast.error("Expected time range: hour (0 - 8); minutes (0 - 59)");
       return;
     }
-  
-    // Find task name based on the selected task ID
-  const taskObj = tasks.find(task => task.id == selectedTask);
-  const taskName = taskObj ? taskObj.TaskName : "";
 
-  if (!taskName) {
-    toast.error("Selected task name is not available.");
-    return;
-  }
-  
-    
-  
-    // Prepare data with additional project and task names
+    // Find task name based on the selected task ID
+    const taskObj = tasks.find(task => task.id == selectedTask);
+    const taskName = taskObj ? taskObj.TaskName : "";
+
+    if (!taskName) {
+      toast.error("Selected task name is not available.");
+      return;
+    }
+
+    // Convert new timing to seconds
+    const newTimingSeconds = (parseInt(hours, 10) * 3600) + (parseInt(minutes, 10) * 60);
+
+    // Prepare data with old and new timing
     const data = {
       valuetask: selectedTask,         // Task ID
-      taskName: taskName,               // Task name
-      projectName: selectedProject,     // Project name
+      taskName: taskName,              // Task name
+      projectName: selectedProject,    // Project name
       inputminaray: minutes,
       inputhraray: hours,
       Activity: activity,
       Dateassign: date,
       employeeId: selectedEmployeeId,
       sendEmail,
+      updateTask,
+      oldTiming: timingId,             // **Old timing in seconds**
+      newTiming: newTimingSeconds,     // **New timing in seconds**
       token: localStorage.getItem('token'),
     };
-  
+
     // Send data to the API
     axios.post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
       .then(response => {
         onSaveFetchProjects();
         toast.success(response.data);
-        setTimeout(onClose, 1500); 
+        setTimeout(onClose, 1500);
       })
       .catch(error => {
         console.error('Error assigning task:', error);
@@ -96,11 +101,23 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
         setActivity('');
         setSelectedTask('');
         setSendEmail(false);
+        setUpdateTask(false);
       });
   };
-  
+
+
 
   const handleClose = () => {
+    setSelectedProject('');
+    setSelectedEmployeeId('');
+    setSelectedEmployeeName('');
+    setHours(0);
+    setMinutes(0);
+    setDate(new Date().toISOString().substr(0, 10));
+    setActivity('');
+    setSelectedTask('');
+    setSendEmail(false);
+    setUpdateTask(false);
     onClose();
   };
 
@@ -167,7 +184,7 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
         });
     }
   }, [selectedProject]);
-  
+
 
   // API to fetch projects
   const fetchProjects = async () => {
@@ -226,15 +243,8 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
                 size='small'
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
+                disabled={!!projectData}  // Disable if projectData is pre-filled
                 style={{ fontFamily: 'Nunito', width: '15rem' }}
-                MenuProps={{
-                  PaperProps: {
-                    style: {
-                      maxHeight: 400,
-                      width: '25rem',
-                    },
-                  },
-                }}
               >
                 {projects.map((project, index) => (
                   <MenuItem key={index} value={project} dense>
@@ -243,24 +253,25 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
                 ))}
               </Select>
             </FormControl>
-            {selectedProject && (
-              <FormControl style={{ marginRight: '3rem', marginBottom: '1rem' }}>
-                <InputLabel>Select Task</InputLabel>
-                <Select
-                  label="Select Task"
-                  id="taskdrop"
-                  size='small'
-                  value={selectedTask}
-                  onChange={(e) => setSelectedTask(e.target.value)}
-                >
-                  {tasks.map((task, index) => (
-                    <MenuItem key={index} value={task.id}>
-                      {task.TaskName}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            )}
+
+            <FormControl style={{ marginRight: '3rem', marginBottom: '1rem' }}>
+              <InputLabel>Select Task</InputLabel>
+              <Select
+                label="Select Task"
+                id="taskdrop"
+                size='small'
+                value={selectedTask}
+                onChange={(e) => setSelectedTask(e.target.value)}
+                disabled={!!taskData}  // Disable if taskData is pre-filled
+              >
+                {tasks.map((task, index) => (
+                  <MenuItem key={index} value={task.id}>
+                    {task.TaskName}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
             <FormControl>
               <InputLabel>Select Employee</InputLabel>
               <Select
@@ -269,15 +280,8 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
                 size='small'
                 value={selectedEmployeeId}
                 onChange={handleEmployeeChange}
+                disabled={!!empid}  // Disable if empid is pre-filled
                 style={{ fontFamily: 'Nunito', width: '15rem' }}
-                MenuProps={{
-                  PaperProps: {
-                    style: {
-                      maxHeight: 400,
-                      width: '10rem',
-                    },
-                  },
-                }}
               >
                 {employees.map((employee) => (
                   <MenuItem key={employee.id} value={employee.id} dense>
@@ -286,6 +290,7 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
                 ))}
               </Select>
             </FormControl>
+
           </div>
 
           <InputLabel style={{ fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '18px', marginBottom: '1rem', marginTop: '1rem' }}>Task Details</InputLabel>
@@ -316,49 +321,53 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
           </div>
           {selectedEmployeeName && (
             <>
-            <div style={{ display: 'flex' }}>
-              <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px', marginRight: '1rem' }}>{selectedEmployeeName}</InputLabel>
-              <TextField
-                style={{ marginRight: '1rem' }}
-                margin="dense"
-                id="addprojhr"
-                type="number"
-                value={hours}
-                onChange={(e) => setHours(e.target.value)}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>
-                  ),
-                  style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-                  inputProps: { min: 0, max: 12, style: { padding: '25px' } }
-                }}
-              />
-              <TextField
-                margin="dense"
-                id="addprojmin"
-                type="number"
-                value={minutes}
-                onChange={(e) => setMinutes(e.target.value)}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end" style={{ outline: 'none' }}>Min</InputAdornment>
-                  ),
-                  style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-                  inputProps: { min: 0, max: 59, style: { padding: '25px' } }
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex' }}>
-            <FormControlLabel
-            control={<Checkbox
-              checked={sendEmail}
-              onChange={(e) => setSendEmail(e.target.checked)}
-              id="send-email-checkbox"
-            />}
-            label="Send Email Notification"
-          />
-          </div>
-          </>
+              <div style={{ display: 'flex' }}>
+                <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px', marginRight: '1rem' }}>{selectedEmployeeName}</InputLabel>
+                <TextField
+                  style={{ marginRight: '1rem' }}
+                  margin="dense"
+                  id="addprojhr"
+                  type="number"
+                  value={hours}
+                  onChange={(e) => setHours(e.target.value)}
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>
+                    ),
+                    style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
+                    inputProps: { min: 0, max: 12, style: { padding: '25px' } }
+                  }}
+                />
+                <TextField
+                  margin="dense"
+                  id="addprojmin"
+                  type="number"
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end" style={{ outline: 'none' }}>Min</InputAdornment>
+                    ),
+                    style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
+                    inputProps: { min: 0, max: 59, style: { padding: '25px' } }
+                  }}
+                />
+              </div>
+              <div style={{ display: 'flex' }}>
+                <FormControlLabel
+                  control={<Checkbox
+                    checked={sendEmail}
+                    onChange={(e) => setSendEmail(e.target.checked)}
+                    id="send-email-checkbox"
+                  />}
+                  label="Send Email Notification"
+                />
+                <FormControlLabel
+                  control={<Checkbox checked={updateTask} onChange={(e) => setUpdateTask(e.target.checked)} />}
+                  label="Update subtask date, time and activity"
+                />
+              </div>
+            </>
           )}
         </DialogContent>
         <DialogActions>
@@ -371,8 +380,8 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
             </Button>
           )}
           {selectedTask && (
-            <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSave} color="primary">
-              Save
+            <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSave}>
+              {updateTask ? "Update Task" : "Save Task"}
             </Button>
           )}
         </DialogActions>
