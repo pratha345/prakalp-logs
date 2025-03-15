@@ -300,6 +300,7 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
               type="date"
               value={date}
               size='small'
+              disabled={!!tasktimeemp} 
               onChange={(e) => setDate(e.target.value)}
               InputLabelProps={{
                 shrink: true,
@@ -312,6 +313,7 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
             <TextField
               id="activitytxtfield"
               value={activity}
+              disabled={!!Activity} 
               onChange={(e) => setActivity(e.target.value)}
               placeholder='Enter Activity Name'
               multiline
@@ -364,7 +366,7 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
                 />
                 <FormControlLabel
                   control={<Checkbox checked={updateTask} onChange={(e) => setUpdateTask(e.target.checked)} />}
-                  label="Update subtask date, time and activity"
+                  label="Update subtask time"
                 />
               </div>
             </>
