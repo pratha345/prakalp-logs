@@ -1315,7 +1315,7 @@ exports.assignTask = (req, res) => {
   if (updateTask) {
     // **Step 1: Fetch Task Count from Task Table**
     const fetchTaskCountQuery = `
-      SELECT id AS taskCount FROM task 
+      SELECT id AS taskCount FROM Task 
       WHERE projectName = ? AND TaskName = ?
     `;
 
