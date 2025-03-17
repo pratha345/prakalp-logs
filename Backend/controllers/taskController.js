@@ -559,48 +559,6 @@ exports.indViewPATimes = (req, res) => {
 
 
 
-
-//new chatgpt
-// exports.indViewPATimes = (req, res) => {
-//   const projectName = req.body.projectName;
-//   const dates = req.body.dates;
-
-//   const sqlGetTaskIds = `
-//     SELECT id
-//     FROM Task
-//     WHERE projectName = ?
-//   `;
-
-//   db.query(sqlGetTaskIds, projectName, (err, taskResults) => {
-//     if (err) {
-//      // console.log('Error executing task ID query:', err);
-//       res.status(500).json({ error: 'Error executing task ID query' });
-//       return;
-//     }
-
-//     const taskIds = taskResults.map(result => result.id);
-
-//     const sqlGetSums = `
-//       SELECT t.taskid, t.timetocomplete_emp AS planned,
-//              t.actualtimetocomplete_emp AS actual, e.nickname AS planned_nickname
-//       FROM Taskemp t
-//       JOIN Employees e ON t.employee_id = e.id
-//       WHERE DATE(t.tasktimeemp) IN (?)
-//         AND t.taskid IN (?)
-//     `;
-
-//     db.query(sqlGetSums, [dates, taskIds], (err, sumResults) => {
-//       if (err) {
-//        // console.log('Error executing ind query:', err);
-//         res.status(500).json({ error: 'Error executing SUM query' });
-//         return;
-//       }
-
-//       res.json(sumResults);
-//     });
-//   });
-// };
-
 exports.taskInfoDialog = (req, res) => {
   const { token, taskId } = req.body;
 
@@ -919,85 +877,6 @@ exports.empOverviewTaskDtlsIndAggView = (req, res) => {
 };
 
 
-
-
-//original api 
-// exports.empOverviewIndAggPATimes = (req, res) => {
-//   const { projectName, userId, startDate ,userRole} = req.query;
-//  //// console.log(`Received request with params: projectName=${projectName}, startDate=${startDate},u_type=${userRole}, employeeId=${userId}`);
-
-//   const taskIdQuery = `
-//     SELECT id 
-//     FROM Task 
-//     WHERE projectName = ?
-//   `;
-
-//   db.query(taskIdQuery, [projectName], (err, taskIds) => {
-//     if (err) {
-//       console.error('Error executing task ID query:', err);
-//       return res.status(500).json({ message: 'Internal server error', error: err.message });
-//     }
-
-//     const taskIdList = taskIds.map(task => task.id);
-
-//     if (taskIdList.length === 0) {
-//       return res.status(200).json({ message: 'No tasks found for the given criteria', data: [] });
-//     }
-
-//     // Convert taskIdList to a comma-separated string
-//     const taskIdString = taskIdList.join(', ');
-
-//     // Generate the array of dates within the range
-//     const startDateObj = new Date(startDate);
-//     const dateArray = [];
-//     for (let i = 0; i < 7; i++) {
-//       const date = new Date(startDateObj);
-//       date.setDate(date.getDate() + i);
-//       dateArray.push(date.toISOString().split('T')[0]);
-//     }
-
-//     // Convert dateArray to a comma-separated string for the SQL query
-//     const dateArrayString = dateArray.map(date => `'${date}'`).join(', ');
-
-//     // Step 2: Get planned and actual time data within the date range
-//     const taskDataQuery = `
-//       SELECT 
-//         DATE(tasktimeemp) AS date, 
-//         SUM(timetocomplete_emp) AS planned, 
-//         SUM(actualtimetocomplete_emp) AS actual 
-//       FROM Taskemp 
-//       WHERE taskid IN (${taskIdString}) 
-//       AND AssignedTo_emp = ? 
-//       AND DATE(tasktimeemp) IN (${dateArrayString}) 
-//       GROUP BY DATE(tasktimeemp)
-//     `;
-
-//     db.query(taskDataQuery, [userId], (err, taskData) => {
-//       if (err) {
-//         console.error('Error executing task data query:', err);
-//         return res.status(500).json({ message: 'Internal server error', error: err.message });
-//       }
-
-//       // Format the dates to local date format
-//         const formattedData = taskData.map(row => {
-//         const taskDate = new Date(row.date);
-//         // Adjust the date for the desired output format (DD-MM-YYYY)
-//         const adjustedDate = new Date(taskDate.getTime() - taskDate.getTimezoneOffset() * 60000); // Adjust for timezone offset
-//         const day = String(adjustedDate.getDate()).padStart(2, '0');
-//         const month = String(adjustedDate.getMonth() + 1).padStart(2, '0'); // Months are zero-based
-//         const year = adjustedDate.getFullYear();
-//         return {
-//           taskDate: `${year}-${month}-${day}`,
-//           planned: row.planned,
-//           actual: row.actual
-//         };
-//       });
-
-//       res.status(200).json({ message: 'Success', data: formattedData });
-//     });
-//   });
-// };
-
 // add admin and employee side completed and nickname is inprocess
 exports.empOverviewIndAggPATimes = (req, res) => {
   const { projectName, userId, assignRole, startDate, sourcePage } = req.query;
@@ -1092,191 +971,6 @@ exports.empOverviewIndAggPATimes = (req, res) => {
   });
 };
 
-
-
-// testing new query add 
-// exports.empOverviewIndAggPATimes = (req, res) => {
-//   const { projectName, startDate } = req.query;
-
-//   const taskIdQuery = `
-//     SELECT id 
-//     FROM Task 
-//     WHERE projectName = ?
-//   `;
-
-//   db.query(taskIdQuery, [projectName], (err, taskIds) => {
-//     if (err) {
-//       console.error('Error executing task ID query:', err);
-//       return res.status(500).json({ message: 'Internal server error', error: err.message });
-//     }
-
-//     const taskIdList = taskIds.map(task => task.id);
-
-//     if (taskIdList.length === 0) {
-//       return res.status(200).json({ message: 'No tasks found for the given criteria', data: [] });
-//     }
-
-//     // Convert taskIdList to a comma-separated string
-//     const taskIdString = taskIdList.join(', ');
-
-//     // Generate the array of dates within the range
-//     const startDateObj = new Date(startDate);
-//     const dateArray = [];
-//     for (let i = 0; i < 7; i++) {
-//       const date = new Date(startDateObj);
-//       date.setDate(date.getDate() + i);
-//       dateArray.push(date.toISOString().split('T')[0]);
-//     }
-
-//     // Convert dateArray to a comma-separated string for the SQL query
-//     const dateArrayString = dateArray.map(date => `'${date}'`).join(', ');
-
-//     // Step 2: Get planned and actual time data within the date range for all employees
-//     const taskDataQuery = `
-//       SELECT 
-//         AssignedTo_emp AS employeeId,
-//         DATE(tasktimeemp) AS date, 
-//         SUM(timetocomplete_emp) AS planned, 
-//         SUM(actualtimetocomplete_emp) AS actual 
-//       FROM Taskemp 
-//       WHERE taskid IN (${taskIdString}) 
-//       AND DATE(tasktimeemp) IN (${dateArrayString}) 
-//       GROUP BY AssignedTo_emp, DATE(tasktimeemp)
-//     `;
-
-//     db.query(taskDataQuery, (err, taskData) => {
-//       if (err) {
-//         console.error('Error executing task data query:', err);
-//         return res.status(500).json({ message: 'Internal server error', error: err.message });
-//       }
-
-//       // Format the dates to local date format
-//       const formattedData = taskData.map(row => {
-//         const taskDate = new Date(row.date);
-//         // Adjust the date for the desired output format (DD-MM-YYYY)
-//         const adjustedDate = new Date(taskDate.getTime() - taskDate.getTimezoneOffset() * 60000); // Adjust for timezone offset
-//         const day = String(adjustedDate.getDate()).padStart(2, '0');
-//         const month = String(adjustedDate.getMonth() + 1).padStart(2, '0'); // Months are zero-based
-//         const year = adjustedDate.getFullYear();
-//         return {
-//           employeeId: row.employeeId,
-//           taskDate: `${year}-${month}-${day}`,
-//           planned: row.planned,
-//           actual: row.actual
-//         };
-//       });
-
-//       res.status(200).json({ message: 'Success', data: formattedData });
-//     });
-//   });
-// };
-
-//role ways query
-
-// exports.empOverviewIndAggPATimes = (req, res) => {
-//   const { projectName, userId, startDate, userRole } = req.query;
-
-//  // console.log(`Received request with params: projectName=${projectName}, startDate=${startDate}, userRole=${userRole}, employeeId=${userId}`);
-
-//   const taskIdQuery = `
-//     SELECT id 
-//     FROM Task 
-//     WHERE projectName = ?
-//   `;
-
-//   db.query(taskIdQuery, [projectName], (err, taskIds) => {
-//     if (err) {
-//       console.error('Error executing task ID query:', err);
-//       return res.status(500).json({ message: 'Internal server error', error: err.message });
-//     }
-
-//     const taskIdList = taskIds.map(task => task.id);
-
-//     if (taskIdList.length === 0) {
-//       return res.status(200).json({ message: 'No tasks found for the given criteria', data: [] });
-//     }
-
-//     // Convert taskIdList to a comma-separated string
-//     const taskIdString = taskIdList.join(', ');
-
-//     // Generate the array of dates within the range
-//     const startDateObj = new Date(startDate);
-//     const dateArray = [];
-//     for (let i = 0; i < 7; i++) {
-//       const date = new Date(startDateObj);
-//       date.setDate(date.getDate() + i);
-//       dateArray.push(date.toISOString().split('T')[0]);
-//     }
-
-//     // Convert dateArray to a comma-separated string for the SQL query
-//     const dateArrayString = dateArray.map(date => `'${date}'`).join(', ');
-
-//     // Determine whether to query data for an individual employee or all employees
-//     let taskDataQuery;
-
-//     if (userId) {
-//       // Employee-specific query
-//       taskDataQuery = `
-//         SELECT 
-//           DATE(tasktimeemp) AS date, 
-//           SUM(timetocomplete_emp) AS planned, 
-//           SUM(actualtimetocomplete_emp) AS actual 
-//         FROM Taskemp 
-//         WHERE taskid IN (${taskIdString}) 
-//         AND AssignedTo_emp = ? 
-//         AND DATE(tasktimeemp) IN (${dateArrayString}) 
-//         GROUP BY DATE(tasktimeemp)
-//       `;
-//     } else {
-//       // Admin query for all employees
-//       taskDataQuery = `
-//         SELECT 
-//           AssignedTo_emp AS employeeId,
-//           DATE(tasktimeemp) AS date, 
-//           SUM(timetocomplete_emp) AS planned, 
-//           SUM(actualtimetocomplete_emp) AS actual 
-//         FROM Taskemp 
-//         WHERE taskid IN (${taskIdString}) 
-//         AND DATE(tasktimeemp) IN (${dateArrayString}) 
-//         GROUP BY AssignedTo_emp, DATE(tasktimeemp)
-//       `;
-//     }
-
-//     // Execute the query with the appropriate parameters
-//     db.query(taskDataQuery, userId ? [userId] : [], (err, taskData) => {
-//       if (err) {
-//         console.error('Error executing task data query:', err);
-//         return res.status(500).json({ message: 'Internal server error', error: err.message });
-//       }
-
-//       // Format the dates to local date format
-//       const formattedData = taskData.map(row => {
-//         const taskDate = new Date(row.date);
-//         // Adjust the date for the desired output format (DD-MM-YYYY)
-//         const adjustedDate = new Date(taskDate.getTime() - taskDate.getTimezoneOffset() * 60000); // Adjust for timezone offset
-//         const day = String(adjustedDate.getDate()).padStart(2, '0');
-//         const month = String(adjustedDate.getMonth() + 1).padStart(2, '0'); // Months are zero-based
-//         const year = adjustedDate.getFullYear();
-//         const formattedDate = `${year}-${month}-${day}`;
-
-//         return userId
-//           ? {
-//               taskDate: formattedDate,
-//               planned: row.planned,
-//               actual: row.actual
-//             }
-//           : {
-//               employeeId: row.employeeId,
-//               taskDate: formattedDate,
-//               planned: row.planned,
-//               actual: row.actual
-//             };
-//       });
-
-//       res.status(200).json({ message: 'Success', data: formattedData });
-//     });
-//   });
-// };
 exports.task = (req, res) => {
   const projectName = req.query.projectName;
 
@@ -1973,4 +1667,113 @@ exports.deleteAssignTask = (req, res) => {
 };
 
 
+// Today's Tasks
+exports.getTodaysTasks = (req, res) => {
+  console.log("Request received for getTodaysTasks");
+  
+  // Extract token from headers
+   const token = req.headers.authorization; // Support both body and headers
+
+  if (!token) {
+     //     console.error("Token is missing from request");
+      return res.status(400).json({ error: "Token is required" });
+  }
+
+  let userData;
+  try {
+      userData = decryptToken(token);
+      console.log("Decoded user data:", userData);
+  } catch (err) {
+      console.error("Token decryption failed:", err);
+      return res.status(400).json({ error: "Invalid token" });
+  }
+
+  if (!userData || !userData.Name) {
+      console.error("Invalid user data from token");
+      return res.status(400).json({ error: "Invalid user data" });
+  }
+
+  const employeeName = userData.Name;
+  console.log("Fetching tasks for employee:", employeeName);
+
+  const query = `
+     SELECT 
+    DATE(te.tasktimeemp) as Date, 
+    lc.Name as Employee, 
+    t.projectName as Project, 
+    t.TaskName as Task, 
+    te.Activity, 
+    te.tasklog as Logs, 
+    TIME_FORMAT(SEC_TO_TIME(te.timetocomplete_emp), '%H:%i:%s') AS Required, 
+    TIME_FORMAT(SEC_TO_TIME(te.actualtimetocomplete_emp), '%H:%i:%s') AS Actual 
+FROM Taskemp te 
+JOIN Task t ON te.taskid = t.id 
+JOIN Logincrd lc ON te.AssignedTo_emp = lc.id 
+WHERE DATE(te.tasktimeemp) = CURDATE() 
+  AND lc.Name = ? 
+ORDER BY Employee ASC, Date ASC;
+`;
+
+  db.query(query, [employeeName], (err, results) => {
+      if (err) {
+          console.error("Database error:", err);
+          return res.status(500).json({ error: "Database query failed", details: err });
+      }
+      console.log("Query results:", results);
+      res.json(results);
+  });
+};
+
+
+
+
+// Pending Tasks
+exports.getPendingTasks = (req, res) => {
+  console.log("Request received for getPendingTasks");
+  console.log("Request body:", req.body);
+
+  const token = req.headers.authorization; // Support both body and headers
+
+  if (!token) {
+      return res.status(400).json({ error: "Token is required" });
+  }
+
+  let userData;
+  try {
+      userData = decryptToken(token);
+      console.log("Decoded user data:", userData);
+  } catch (err) {
+      console.error("Token decryption failed:", err);
+      return res.status(400).json({ error: "Invalid token" });
+  }
+
+  const employeeId = userData.id;
+  console.log("Fetching pending tasks for employee ID:", employeeId);
+
+  const query = `
+ SELECT 
+    t.id, 
+    t.projectName, 
+    t.TaskName, 
+    t.Status,
+    DATE_FORMAT(te.tasktimeemp, '%d/%m/%Y') AS Assigned_Date, -- Date in dd/mm/yyyy format
+    TIME_FORMAT(SEC_TO_TIME(te.timetocomplete_emp), '%H:%i:%s') AS Required_Time,
+    TIME_FORMAT(SEC_TO_TIME(te.actualtimetocomplete_emp), '%H:%i:%s') AS Actual_Time
+FROM Task t
+JOIN Taskemp te ON t.id = te.taskid
+WHERE te.AssignedTo_emp = 80
+  AND (te.actualtimetocomplete_emp = '' OR te.actualtimetocomplete_emp IS NULL) 
+  AND (te.tasktimeemp < CURDATE() OR te.tasktimeemp >= CURDATE()) -- Include today & future
+ORDER BY te.tasktimeemp ASC;
+  `;
+
+  db.query(query, [employeeId], (err, results) => {
+      if (err) {
+          console.error("Database error:", err);
+          return res.status(500).json({ error: "Database query failed", details: err });
+      }
+      console.log("Query results:", results);
+      res.json(results);
+  });
+};
 
