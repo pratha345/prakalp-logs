@@ -1,0 +1,130 @@
+/* Popup overlay styling */
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+/* Popup container */
+.popup-container {
+    background: white;
+    padding: 20px;
+    width: 70%;
+    max-width: 800px;
+    border-radius: 10px;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+/* Close button */
+/* .popup-close {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    color: red;
+    cursor: pointer;
+} */
+
+/* Cards */
+.popup-card {
+    margin-bottom: 20px;
+}
+
+/* Scrollable table container */
+.scrollable-table {
+    max-height: 250px; /* Makes the table scrollable */
+    overflow-y: auto;
+    border: 1px solid black; /* Black border around table container */
+}
+
+/* Custom table styling */
+.custom-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+/* Sticky header */
+.custom-table thead {
+    position: sticky;
+    top: 0;
+    background: #1976d2; /* Header background */
+    z-index: 10;
+}
+
+/* Header styling */
+.custom-table th {
+    color: white;
+    font-weight: bold;
+    text-align: left;
+    padding: 10px;
+    border: 1px solid black; /* Black border */
+}
+
+/* Table cell styling */
+.custom-table td {
+    padding: 10px;
+    border: 1px solid black; /* Black border */
+}
+
+/* Zebra striping */
+.custom-table tbody tr:nth-child(odd) {
+    background-color: #f9f9f9;
+}
+
+/* Hover effect */
+.custom-table tbody tr:hover {
+    background-color: #e3f2fd;
+    transition: 0.3s;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .popup-container {
+        width: 90%;
+    }
+
+    .custom-table th, .custom-table td {
+        padding: 8px;
+    }
+}
+/* Close button styling */
+.popup-close-container {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Close button */
+.popup-close {
+    color: red;
+    cursor: pointer;
+    background: white;
+    border-radius: 50%;
+    padding: 8px;
+    border: 1px solid red;
+}
+
+/* Small box below close button */
+.small-box {
+    margin-top: 5px;
+    padding: 5px 10px;
+    background: #ffcccc;
+    color: red;
+    font-size: 12px;
+    border-radius: 5px;
+    text-align: center;
+    border: 1px solid red;
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
+}
