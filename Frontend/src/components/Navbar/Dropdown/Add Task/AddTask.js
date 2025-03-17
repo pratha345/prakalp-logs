@@ -59,6 +59,14 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       toast.error('Please enter task Description');
       return;
     }
+    if ((!hours && !minutes)) {
+        toast.error("Required Time is mandatory.");
+        return;
+      }
+    if ((!hrAssign && !minAssign)) {
+        toast.error("Planned Time is required.");
+        return;
+      }
   
     try {
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {

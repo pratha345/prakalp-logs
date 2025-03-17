@@ -31,24 +31,27 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
   const [deleteAssignTaskOpen, setDeleteAssignTaskOpen] = useState(false);
   const [removeTask, setRemoveTask] = useState(false);
 
-  const handleSave = () => {
-    // Validation checks
-    if (!selectedTask) {
-      toast.error("Please select a task.");
-      return;
-    }
-    if (!selectedEmployeeId) {
-      toast.error("Please select an employee.");
-      return;
-    }
-    if (!activity.trim()) {
-      toast.error("Please enter activity details.");
-      return;
-    }
-    if (hours < 0 || hours > 8 || minutes < 0 || minutes > 59 || (!hours && !minutes)) {
-      toast.error("Expected time range: hour (0 - 8); minutes (0 - 59)");
-      return;
-    }
+const handleSave = () => {
+  if (!selectedTask) {
+    toast.error("Please select a task.");
+    return;
+  }
+  if (!selectedEmployeeId) {
+    toast.error("Please select an employee.");
+    return;
+  }
+  if (!newActivity.trim()) { // Ensure activity is not empty
+    toast.error("Please enter activity details.");
+    return;
+  }
+  if (hours < 0 || hours > 8 || minutes < 0 || minutes > 59) {
+    toast.error("Expected time range: hour (0 - 8); minutes (0 - 59)");
+    return;
+  }
+  if ((!hours && !minutes)) {
+    toast.error("Time is required.");
+    return;
+  }
 
     // Find task name based on the selected task ID
     const taskObj = tasks.find(task => task.id == selectedTask);
