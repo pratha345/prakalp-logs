@@ -16,7 +16,7 @@ import { faEye, faEyeSlash, faTrashAlt, faPencilAlt, faPlus, faMinus } from '@fo
 import CircularProgress from '@mui/material/CircularProgress';
 import { useNavigate } from 'react-router-dom';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
-
+import PendingTask from '../../components/TaskOverview/PendingTask.js';
 
 const today = new Date();
 today.setHours(0, 0, 0, 0); // Normalize to compare only t
@@ -60,6 +60,8 @@ const getBackgroundColor = (proj_status) => {
 };
 
 function TaskOverview() {
+
+ 
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -95,6 +97,16 @@ function TaskOverview() {
   const [noTaskMessage, setNoTaskMessage] = useState('');
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false); // Manage dialog open/close
   const [filterOptions, setFilterOptions] = useState({ amc: false, internal: false, lessThanTenTasks: false });
+ const [showPendingTask, setShowPendingTask] = useState(false);
+
+  useEffect(() => {
+    // Check if user just logged in
+    const justLoggedIn = sessionStorage.getItem('justLoggedIn');
+    if (justLoggedIn) {
+      setShowPendingTask(true);
+      sessionStorage.removeItem('justLoggedIn'); // Prevent it from opening again on refresh
+    }
+  }, []);
 
   useEffect(() => {
 
@@ -219,64 +231,6 @@ function TaskOverview() {
   const handleCloseAddTaskModal = () => {
     setShowAddTaskModal(false);
   };
-
-
-  // const fetchProjects = async (filters = { amc: false, internal: false, lessThanTenTasks: false }) => {
-
-  //   if (filters.amc || filters.internal || filters.lessThanTenTasks) {
-  //     setIsFunnelFilled(true); // Set to true if any filter is being used
-  //   } else {
-  //     setIsFunnelFilled(false); // Set to false if no filters are applied
-  //   }
-
-  //   try {
-  //     const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
-  //       method: 'POST',
-  //       headers: {
-  //         'Content-Type': 'application/json',
-  //       },
-  //       body: JSON.stringify({
-  //         token: localStorage.getItem('token'),
-  //         is_complete: '0',
-  //         amc: filters.amc,
-  //         internal: filters.internal,
-  //       }),
-  //     });
-
-  //     const contentType = response.headers.get('Content-Type');
-  //     let data;
-  //     if (contentType && contentType.includes('application/json')) {
-  //       data = await response.json();
-  //     } else {
-  //       data = await response.text();
-  //     }
-
-  //     if (data.message === 'No Task Assign') {
-  //       setNoTaskMessage(data.message);
-  //       setProjects([]);
-  //     } else {
-  //       let filteredProjects = data;
-
-
-  //       //let sortedProjects = filteredProjects.sort((a, b) => a.projectName.localeCompare(b.projectName));
-  //      let sortedProjects = filteredProjects.sort((a, b) => a.projectSalesOrder.localeCompare(b.projectSalesOrder));
-  //       // let sortedProjects = filteredProjects.sort((a, b) => a.projectId - b.projectId);
-
-  //       // Apply filter for less than 10 tasks
-  //       if (filters.lessThanTenTasks) {
-  //         sortedProjects = sortedProjects.filter(project => project.tasks.length < 10 && project.tasks.length > 0);
-  //       }
-
-  //       setProjects(sortedProjects);
-  //       setNoTaskMessage('');
-  //     }
-
-  //     setLoading(false);
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //     setLoading(false);
-  //   }
-  // };
 
   const fetchProjects = async (filters = { amc: false, internal: false, lessThanTenTasks: false, aToZ: false }) => {
     if (filters.amc || filters.internal || filters.lessThanTenTasks) {
@@ -532,30 +486,9 @@ function TaskOverview() {
                     </div>
                   </div>
                 </th>
-                {/* {dates.map((date, index) => {
-                  const currentDate = new Date(date.date);
-                  const isSunday = currentDate.getDay() === 0;
-                  return (
-                    <th
-                      ref={tableRef}
-                      key={index}
-                      className={isSunday ? 'th1th' : `th${date.day}`}
-                      style={{
-                        backgroundColor: isSunday ? 'red' : '', color: 'white',
-                        width: `${100 / dates.length}%`,
-                        minWidth: '80px'
-                      }}
-                    >
-
-                      {currentDate.toLocaleString('default', { month: 'short', day: 'numeric' })}
-                      <br />
-                      [ {currentDate.toLocaleString('default', { weekday: 'short' })} ]
-                    </th>
-                  );
-                })} */}
                 {dates.map((date, index) => {
                       const currentDate = new Date(date.date);
-                      // currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
+                      currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
 
                       const isSunday = currentDate.getDay() === 0;
                       const isToday = currentDate.getTime() === today.getTime(); // Check if it's today
@@ -691,6 +624,9 @@ function TaskOverview() {
               onSave={handleFilterSave}
             />
           )}
+          {showPendingTask && (
+            <PendingTask onClose={() => setShowPendingTask(false)} 
+            />)}
           <Footer />
         </>
       )}
