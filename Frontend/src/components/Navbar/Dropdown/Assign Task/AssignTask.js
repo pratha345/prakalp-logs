@@ -30,6 +30,10 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
   const [selectedTask, setSelectedTask] = useState('');
   const [deleteAssignTaskOpen, setDeleteAssignTaskOpen] = useState(false);
   const [removeTask, setRemoveTask] = useState(false);
+  const [oldAssignDate, setOldAssignDate] = useState('');
+const [newAssignDate, setNewAssignDate] = useState(new Date().toISOString().substr(0, 10));
+const [oldActivity, setOldActivity] = useState('');
+const [newActivity, setNewActivity] = useState('');
 
 const handleSave = () => {
   if (!selectedTask) {
@@ -53,61 +57,55 @@ const handleSave = () => {
     return;
   }
 
-    // Find task name based on the selected task ID
-    const taskObj = tasks.find(task => task.id == selectedTask);
-    const taskName = taskObj ? taskObj.TaskName : "";
+  const taskObj = tasks.find(task => task.id == selectedTask);
+  const taskName = taskObj ? taskObj.TaskName : "";
+  if (!taskName) {
+    toast.error("Selected task name is not available.");
+    return;
+  }
 
-    if (!taskName) {
-      toast.error("Selected task name is not available.");
-      return;
-    }
+  const newTimingSeconds = (parseInt(hours, 10) * 3600) + (parseInt(minutes, 10) * 60);
+  const newAssignedDatetime = `${newAssignDate} 00:00:01`;
 
-    // Convert new timing to seconds
-    const newTimingSeconds = (parseInt(hours, 10) * 3600) + (parseInt(minutes, 10) * 60);
-
-    // Prepare data with old and new timing
-    const data = {
-      valuetask: selectedTask,         // Task ID
-      taskName: taskName,              // Task name
-      projectName: selectedProject,    // Project name
-      inputminaray: minutes,
-      inputhraray: hours,
-      Activity: activity,
-      Dateassign: date,
-      employeeId: selectedEmployeeId,
-      sendEmail,
-      updateTask,
-      oldTiming: timingId,             // **Old timing in seconds**
-      newTiming: newTimingSeconds,     // **New timing in seconds**
-      token: localStorage.getItem('token'),
-    };
-
-    // Send data to the API
-    axios.post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
-      .then(response => {
-        onSaveFetchProjects();
-        toast.success(response.data);
-        setTimeout(onClose, 1500);
-      })
-      .catch(error => {
-        console.error('Error assigning task:', error);
-        toast.error('Failed to assign task. Please try again.');
-      })
-      .finally(() => {
-        // Reset form fields
-        setSelectedProject('');
-        setSelectedEmployeeId('');
-        setSelectedEmployeeName('');
-        setHours(0);
-        setMinutes(0);
-        setDate(new Date().toISOString().substr(0, 10));
-        setActivity('');
-        setSelectedTask('');
-        setSendEmail(false);
-        setUpdateTask(false);
-      });
+  const data = {
+    valuetask: selectedTask,
+    taskName,
+    projectName: selectedProject,
+    employeeId: selectedEmployeeId,
+    sendEmail,
+    updateTask,
+    oldTiming: timingId,
+    newTiming: newTimingSeconds,
+    oldAssignDate: tasktimeemp,  // Ensure oldAssignDate is correctly set
+    newAssignDate: date, // Use the latest state value
+    oldActivity: Activity, // Ensure oldActivity is correctly set
+    newActivity: activity, // Use the latest state value
+    token: localStorage.getItem('token'),
   };
 
+  axios.post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
+    .then(response => {
+      onSaveFetchProjects();
+      toast.success(response.data);
+      setTimeout(onClose, 1500);
+    })
+    .catch(error => {
+      console.error('Error assigning task:', error);
+      toast.error('Failed to assign task. Please try again.');
+    })
+    .finally(() => {
+      setSelectedProject('');
+      setSelectedEmployeeId('');
+      setSelectedEmployeeName('');
+      setHours(0);
+      setMinutes(0);
+      setNewAssignDate(new Date().toISOString().substr(0, 10));
+      setNewActivity('');
+      setSelectedTask('');
+      setSendEmail(false);
+      setUpdateTask(false);
+    });
+};
 
 
   const handleClose = () => {
@@ -146,11 +144,14 @@ const handleSave = () => {
       }
     }
     if (tasktimeemp) {
-      setDate(tasktimeemp);
-
+      setOldAssignDate(tasktimeemp);
+      setDate(tasktimeemp); 
+      setNewAssignDate(tasktimeemp); 
     }
     if (Activity) {
       setActivity(Activity);
+      setOldActivity(Activity);
+      setNewActivity(Activity); // Default to same value initially
     }
     if (timingId) {
       const seconds2hrmin = (ss) => {
@@ -165,7 +166,7 @@ const handleSave = () => {
       };
       seconds2hrmin(timingId);
     }
-  }, [employees]); // Make sure the effect depends on the 'employees' list
+  }, [employees, tasktimeemp, Activity]); // Make sure the effect depends on the 'employees' list
 
   useEffect(() => {
     if (selectedProject) {
@@ -303,7 +304,6 @@ const handleSave = () => {
               type="date"
               value={date}
               size='small'
-              disabled={!!tasktimeemp} 
               onChange={(e) => setDate(e.target.value)}
               InputLabelProps={{
                 shrink: true,
@@ -316,7 +316,6 @@ const handleSave = () => {
             <TextField
               id="activitytxtfield"
               value={activity}
-              disabled={!!Activity} 
               onChange={(e) => setActivity(e.target.value)}
               placeholder='Enter Activity Name'
               multiline
@@ -369,7 +368,7 @@ const handleSave = () => {
                 />
                 <FormControlLabel
                   control={<Checkbox checked={updateTask} onChange={(e) => setUpdateTask(e.target.checked)} />}
-                  label="Update subtask time"
+                  label="Update subtask details"
                 />
               </div>
             </>

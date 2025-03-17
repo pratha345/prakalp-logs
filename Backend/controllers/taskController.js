@@ -1297,20 +1297,22 @@ exports.task = (req, res) => {
 
 exports.assignTask = (req, res) => {
   const {
-    valuetask, // Task ID or unique identifier
+    valuetask, 
     projectName,
     taskName,
-    Activity,
-    Dateassign,
     employeeId,
     sendEmail,
     updateTask, 
-    oldTiming,  // Old total time in seconds
-    newTiming,  // New total time in seconds
+    oldTiming,  
+    newTiming,
+    oldAssignDate,  // Store old assigned date
+    newAssignDate,  // New assigned date
+    oldActivity,    // Store old activity
+    newActivity     // New activity
   } = req.body;
 
   const empid = employeeId;
-  const todaydatetime = `${Dateassign} 00:00:01`;
+  const newAssignedDatetime = `${newAssignDate} 00:00:01`;
 
   if (updateTask) {
     // **Step 1: Fetch Task Count from Task Table**
@@ -1330,9 +1332,9 @@ exports.assignTask = (req, res) => {
         return res.status(404).send('No matching task found in task table.');
       }
 
-      // **Step 2: Fetch Task ID using old timing (total seconds)**
+      // **Step 2: Fetch Task ID using old values**
       const fetchTaskIdQuery = `
-        SELECT id FROM Taskemp 
+        SELECT id, tasktimeemp, Activity FROM Taskemp 
         WHERE AssignedTo_emp = ? 
           AND DATE(tasktimeemp) = ? 
           AND taskid = ? 
@@ -1340,7 +1342,7 @@ exports.assignTask = (req, res) => {
           AND Activity = ?
       `;
 
-      db.query(fetchTaskIdQuery, [empid, Dateassign, taskCount, oldTiming, Activity], (err, results) => {
+      db.query(fetchTaskIdQuery, [empid, oldAssignDate, taskCount, oldTiming, oldActivity], (err, results) => {
         if (err) {
           console.error('Error fetching task ID:', err);
           return res.status(500).send('Failed to fetch task ID.');
@@ -1351,15 +1353,17 @@ exports.assignTask = (req, res) => {
         }
 
         const taskIdToUpdate = results[0].id;
+        const oldAssignedDate = results[0].tasktimeemp;
+        const oldActivityStored = results[0].Activity;
 
-        // **Step 3: Update Task with new timing**
+        // **Step 3: Update Task with new values**
         const updateQuery = `
           UPDATE Taskemp
           SET tasktimeemp = ?, timetocomplete_emp = ?, Activity = ?
           WHERE id = ? AND AssignedTo_emp = ?
         `;
 
-        db.query(updateQuery, [todaydatetime, newTiming, Activity, taskIdToUpdate, empid], (err, result) => {
+        db.query(updateQuery, [newAssignedDatetime, newTiming, newActivity, taskIdToUpdate, empid], (err, result) => {
           if (err) {
             console.error('Error updating task:', err);
             return res.status(500).send('Failed to update task.');
@@ -1375,7 +1379,7 @@ exports.assignTask = (req, res) => {
       VALUES (?, ?, ?, ?, ?, ?)
     `;
 
-    db.query(insertQuery, [valuetask, todaydatetime, newTiming, '', empid, Activity], (err, result) => {
+    db.query(insertQuery, [valuetask, newAssignedDatetime, newTiming, '', empid, newActivity], (err, result) => {
       if (err) {
         console.error('Error inserting task:', err);
         return res.status(500).send('Failed to assign task.');
@@ -1392,7 +1396,7 @@ exports.assignTask = (req, res) => {
         const finalmsg = `Task assigned successfully to ${rowqueryResult.Name}.`;
 
         if (sendEmail) {
-          sendEmailNotification(rowqueryResult.Email, valuetask, Activity);
+          sendEmailNotification(rowqueryResult.Email, valuetask, newActivity);
         }
 
         res.send(finalmsg);
