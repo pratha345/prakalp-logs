@@ -44,7 +44,7 @@ const handleSave = () => {
     toast.error("Please select an employee.");
     return;
   }
-  if (!newActivity.trim()) { // Ensure activity is not empty
+  if (!activity.trim()) { // Ensure activity is not empty
     toast.error("Please enter activity details.");
     return;
   }
