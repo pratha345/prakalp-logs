@@ -1669,7 +1669,7 @@ exports.deleteAssignTask = (req, res) => {
 
 // Today's Tasks
 exports.getTodaysTasks = (req, res) => {
-  console.log("Request received for getTodaysTasks");
+  // console.log("Request received for getTodaysTasks");
   
   // Extract token from headers
    const token = req.headers.authorization; // Support both body and headers
@@ -1694,7 +1694,7 @@ exports.getTodaysTasks = (req, res) => {
   }
 
   const employeeName = userData.Name;
-  console.log("Fetching tasks for employee:", employeeName);
+  // console.log("Fetching tasks for employee:", employeeName);
 
   const query = `
      SELECT 
@@ -1761,10 +1761,10 @@ exports.getPendingTasks = (req, res) => {
     TIME_FORMAT(SEC_TO_TIME(te.actualtimetocomplete_emp), '%H:%i:%s') AS Actual_Time
 FROM Task t
 JOIN Taskemp te ON t.id = te.taskid
-WHERE te.AssignedTo_emp = 80
+WHERE te.AssignedTo_emp = ?
   AND (te.actualtimetocomplete_emp = '' OR te.actualtimetocomplete_emp IS NULL) 
   AND (te.tasktimeemp < CURDATE() OR te.tasktimeemp >= CURDATE()) -- Include today & future
-ORDER BY te.tasktimeemp ASC;
+ORDER BY te.tasktimeemp DESC;
   `;
 
   db.query(query, [employeeId], (err, results) => {
