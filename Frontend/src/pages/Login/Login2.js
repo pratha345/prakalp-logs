@@ -58,6 +58,7 @@ function Login2() {
 
   const setLoginSession = () => {
     sessionStorage.setItem('justLoggedIn', 'true'); // Flag to trigger PendingTask popup
+    console.log(sessionStorage);
   };
 
   const handleGoogleLoginSuccess = async () => {
