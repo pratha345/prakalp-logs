@@ -23,10 +23,10 @@ function Login2() {
 
     // Fetch the 'email' query param from the URL
     const params = new URLSearchParams(window.location.search);
-    const emailFromUrl = params.get('email'); // Get 'email' from the URL query params
+    const emailFromUrl = params.get('email');
 
     if (emailFromUrl) {
-      setUrlEmail(emailFromUrl); // Store the email from the URL in state
+      setUrlEmail(emailFromUrl);
     }
 
     if (savedEmail && savedPassword && savedRememberMe) {
@@ -56,25 +56,29 @@ function Login2() {
     localStorage.setItem('token', token);
   };
 
+  const setLoginSession = () => {
+    sessionStorage.setItem('justLoggedIn', 'true'); // Flag to trigger PendingTask popup
+  };
+
   const handleGoogleLoginSuccess = async () => {
     try {
       const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/googlelogin`, {
         params: {
-          token: urlEmail, // Pass the extracted email
+          token: urlEmail,
         },
       });
       if (response.data.message === 'Success') {
         const userData = response.data.result;
 
         // Extract projsorting values from userData
-        const projsorting = userData[0].projsorting.split(' ').map(Number); // Assuming it is space-separated numbers
+        const projsorting = userData[0].projsorting.split(' ').map(Number);
         const projsorting2 = userData[0].projsorting2.split(' ').map(Number);
         const projsorting_pv = userData[0].projsorting_pv.split(' ').map(Number);
 
         // Create the filterState object
         const filterState = {
           pv: projsorting,
-          ev: projsorting_pv,  // Assuming "ev" uses the same as "projsorting"
+          ev: projsorting_pv,
           pv2: projsorting2,
         };
 
@@ -88,6 +92,7 @@ function Login2() {
         // Generate and store token
         generateToken(userData);
         saveCredentials();
+        setLoginSession();
 
         toast.success('Login successful');
         navigate('/task');  
@@ -102,8 +107,6 @@ function Login2() {
 const handleGoogleLoginFailure = () => {
   toast.error('Google Login failed');
 };
-
-
 
 return (
   <div id="login2-body">
