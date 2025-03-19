@@ -1666,7 +1666,6 @@ exports.deleteAssignTask = (req, res) => {
   });
 };
 
-
 // Today's Tasks
 exports.getTodaysTasks = (req, res) => {
   // console.log("Request received for getTodaysTasks");
@@ -1724,13 +1723,10 @@ ORDER BY Employee ASC, Date ASC;
   });
 };
 
-
-
-
 // Pending Tasks
 exports.getPendingTasks = (req, res) => {
-  console.log("Request received for getPendingTasks");
-  console.log("Request body:", req.body);
+  // console.log("Request received for getPendingTasks");
+  // console.log("Request body:", req.body);
 
   const token = req.headers.authorization; // Support both body and headers
 
@@ -1748,7 +1744,7 @@ exports.getPendingTasks = (req, res) => {
   }
 
   const employeeId = userData.id;
-  console.log("Fetching pending tasks for employee ID:", employeeId);
+  // console.log("Fetching pending tasks for employee ID:", employeeId);
 
   const query = `
  SELECT 
@@ -1772,8 +1768,92 @@ ORDER BY te.tasktimeemp DESC;
           console.error("Database error:", err);
           return res.status(500).json({ error: "Database query failed", details: err });
       }
-      console.log("Query results:", results);
+      // console.log("Query results:", results);
       res.json(results);
   });
 };
 
+//Logs Download
+const ExcelJS = require('exceljs');
+
+exports.logsDownload = (req, res) => {
+  const { fromDate, toDate, format } = req.query; // Changed from req.body to req.query
+
+  if (!fromDate || !toDate) {
+    return res.status(400).json({ message: "From Date and To Date are required" });
+  }
+  // Optimized query with indexing on tasktimeemp
+  const query = `
+    SELECT 
+      DATE(te.tasktimeemp) AS Date,
+      lc.Name AS Employee,
+      t.projectName AS Project,
+      t.TaskName AS Task,
+      te.Activity,
+      te.tasklog AS Logs,
+      ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) + 
+             MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 + 
+             SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required,
+      ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) + 
+             MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 + 
+             SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
+    FROM Taskemp te
+    JOIN Task t ON te.taskid = t.id
+    JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
+    WHERE te.tasktimeemp BETWEEN ? AND ?
+    ORDER BY Employee ASC, Date ASC;
+  `;
+
+  db.query(query, [fromDate, toDate], async (error, results) => {
+    if (error) {
+      console.error("Error fetching logs:", error);
+      return res.status(500).json({ message: "Error fetching logs" });
+    }
+
+    if (results.length === 0) {
+      return res.status(404).json({ message: "No logs found for the selected date range" });
+    }
+
+    if (format === 'excel') {
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Logs');
+    
+      // Define columns and apply header styling
+      worksheet.columns = Object.keys(results[0]).map((key) => ({
+        header: key,
+        key,
+        width: 20, // Adjust column width as needed
+      }));
+    
+      // Apply background color and text formatting to the header row
+      worksheet.getRow(1).eachCell((cell) => {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFD700' }, // Change this to any color (this is Gold)
+        };
+        cell.font = { bold: true, color: { argb: '000000' } }; // Black text
+        cell.alignment = { horizontal: 'center' };
+        cell.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' },
+        };
+      });
+    
+      // Add rows
+      results.forEach((row) => worksheet.addRow(row));
+    
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader('Content-Disposition', 'attachment; filename=logs.xlsx');
+    
+      return workbook.xlsx.write(res).then(() => res.end());
+    }
+    
+    return res.status(200).json(results);
+  });
+};
