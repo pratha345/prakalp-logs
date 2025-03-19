@@ -79,6 +79,10 @@ const handleDownload = useCallback(async () => {
     alert('Please select both From Date and To Date before downloading');
     return;
   }
+
+  // Extract year and month from fromDate
+  const fromMonthYear = new Date(fromDate).toLocaleString('default', { month: 'long', year: 'numeric' });
+
   setDownloading(true);
   try {
     const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/logsDownload`, {
@@ -88,7 +92,7 @@ const handleDownload = useCallback(async () => {
     const url = window.URL.createObjectURL(new Blob([response.data]));
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `logs.xlsx`);
+    link.setAttribute('download', `logs_${fromMonthYear}.xlsx`); // Naming the file dynamically
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -102,6 +106,7 @@ const handleDownload = useCallback(async () => {
     setDownloading(false);
   }
 }, [fromDate, toDate]);
+
 
 const handleClosePopup = () => {
   setLogs([]); // Clear logs when closing the popup
