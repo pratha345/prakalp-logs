@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, Link, } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGear, faSquarePlus, faUser, faUsers, faBars, faCircleUser, faDiagramProject, faRightFromBracket, faHouse ,faAngleRight ,faAngleLeft} from '@fortawesome/free-solid-svg-icons';
+import { faGear, faSquarePlus, faUser, faUsers, faBars, faCircleUser, faDiagramProject, faRightFromBracket, faHouse ,faAngleRight ,faAngleLeft,faDownload} from '@fortawesome/free-solid-svg-icons';
 import './Navbar.css';
 import AddTaskModal from '../Navbar/Dropdown/Add Task/AddTask'
 import AddNewProject from '../Navbar/Dropdown/Add Project/AddNewProject';
@@ -9,6 +9,7 @@ import AssignTaskDialog from '../Navbar/Dropdown/Assign Task/AssignTask';
 import SettingsDialog from '../Navbar/Dropdown/Settings/SettingsDialog';
 import AddEmployee from '../Navbar/Dropdown/Manage Employee/AddEmployee';
 import LogoutPopup from '../../components/Navbar/Dropdown/Logout/LogoutPopup'
+import LogsDownloadPopup from '../../components/Navbar/Dropdown/LogsDownload/LogsDownload';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 import { useDispatch } from 'react-redux';
 import { openAddProjectModal } from '../../services/redux/AddEmployeeSlice';
@@ -18,10 +19,10 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
 import { TextField } from '@mui/material';
 import LiveHelpIcon from '@mui/icons-material/LiveHelp';
 import Doc from '../../assets/Documentation/Prakalp.pdf';
-
+ 
 function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved }) {
-
-
+ 
+ 
   const [showMenuDropdown, setShowMenuDropdown] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [addProjectDialogOpen, setAddProjectDialogOpen] = useState(false);
@@ -30,8 +31,8 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   const [addEmployeeDialogOpen, setAddEmployeeDialogOpen] = useState(false);
   const [logoutPopupOpen, setLogoutPopupOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(startDate);
-
-
+  const [logsDownloadPopupOpen, setLogsDownloadPopupOpen] = useState(false);
+ 
   // Handle date change for the DatePicker
   const handleDateChange = (date) => {
     setSelectedDate(date);
@@ -43,16 +44,16 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
     handleDateChange(today);    // Trigger onDateChange for parent component
     onTodayClick();             // Call parent `onTodayClick` if needed for additional logic
   };
-
+ 
   const dispatch = useDispatch();
-
+ 
   const handleOpenAddEmployeeModal = () => {
     setShowMenuDropdown(false);
     dispatch(openAddProjectModal());
-
+ 
   }
   const location = useLocation();
-
+ 
   const handleOpenAddProjectDialog = () => {
     setShowMenuDropdown(!showMenuDropdown);
     setAddProjectDialogOpen(true);
@@ -60,11 +61,11 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   const handleCloseAddProjectDialog = () => {
     setAddProjectDialogOpen(false);
   };
-
+ 
   const handleCloseAddEmployeeDialog = () => {
     setAddEmployeeDialogOpen();
   };
-
+ 
   const handleOpenAddTaskDialog = () => {
     setShowMenuDropdown(!showMenuDropdown);
     setAddTaskDialogOpen(true);
@@ -82,9 +83,9 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   const handleCloseAssignTaskDialog = () => {
     setAssignTaskDialogOpen(false);
   };
-
+ 
   const userdata = getUserDataFromToken();
-
+ 
   const handleMenuButtonClick = () => {
     setShowMenuDropdown(!showMenuDropdown);
     setShowProfileDropdown(false);
@@ -93,21 +94,29 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
     setShowProfileDropdown(!showProfileDropdown);
     setShowMenuDropdown(false);
   };
-
-
+ 
+ 
   const handleOpenlogoutPopup = () => {
     setLogoutPopupOpen(true);
   };
-
+ 
   const handleCloselogoutPopup = () => {
     setLogoutPopupOpen(false);
   };
-
+ 
   const fetchTaskDetails = () => {
     // This function does nothing but prevents errors when passed as a prop
   };
-
-
+ 
+  //Logs Download
+  const handleOpenLogsDownloadPopup = () => {
+    setLogsDownloadPopupOpen(true);
+  };
+ 
+  const handleCloseLogsDownloadPopup = () => {
+    setLogsDownloadPopupOpen(false);
+  };
+ 
   // New function for updating the date by 7 days
 const handleNext7DaysClick = () => {
   const newDate = new Date(selectedDate);
@@ -115,15 +124,15 @@ const handleNext7DaysClick = () => {
   setSelectedDate(newDate);
   onDateChange(newDate); // Notify parent about the new date
 };
-
+ 
 const handlePrevious7DaysClick = () => {
   const newDate = new Date(selectedDate);
   newDate.setDate(newDate.getDate() - 7); // Decrement by 7 days
   setSelectedDate(newDate);
   onDateChange(newDate); // Notify parent about the new date
 };
-
-
+ 
+ 
 // New function for updating the date by 1 month
 const handleNextMonthClick = () => {
   const newDate = new Date(selectedDate);
@@ -131,7 +140,7 @@ const handleNextMonthClick = () => {
   setSelectedDate(newDate);
   onDateChange(newDate); // Notify parent about the new date
 };
-
+ 
 const handlePreviousMonthClick = () => {
   const newDate = new Date(selectedDate);
   newDate.setMonth(newDate.getMonth() - 1); // Decrement by 1 month
@@ -145,14 +154,14 @@ const handleNextOneDayClick = () => {
   setSelectedDate(newDate);
   onDateChange(newDate); // Notify parent about the new date
 };
-
+ 
 const handlePreviousOneDayClick = () => {
   const newDate = new Date(selectedDate);
   newDate.setDate(newDate.getDate() - 1); // Decrement by 1 day
   setSelectedDate(newDate);
   onDateChange(newDate); // Notify parent about the new date
 };
-
+ 
  
   return (
     <div className="App">
@@ -163,7 +172,7 @@ const handlePreviousOneDayClick = () => {
           </Link>
         </div>
         <div className='navbar-container'>
-
+ 
     {/* Add the navigation buttons */}
     <div className="date-navigation-buttons" style={{ display: 'flex', alignItems: 'center', marginLeft: '1rem' }}>
        {/* triple-arrow Previous Day */}
@@ -184,7 +193,7 @@ const handlePreviousOneDayClick = () => {
           <FontAwesomeIcon icon={faAngleLeft} />
           <FontAwesomeIcon icon={faAngleLeft} />
         </button>
-      
+ 
        {/* Double-arrow Previous Month */}
         <button
           className="nav-btn prev-1-days"
@@ -202,7 +211,7 @@ const handlePreviousOneDayClick = () => {
           <FontAwesomeIcon icon={faAngleLeft} />
           <FontAwesomeIcon icon={faAngleLeft} />
         </button>
-
+ 
       {/* Single-arrow Previous Week */}  
       <button
         className="nav-btn prev-7-days"
@@ -219,7 +228,7 @@ const handlePreviousOneDayClick = () => {
        <FontAwesomeIcon icon={faAngleLeft} /> 
        {new Date(selectedDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
       </button>
-       
+ 
         <samp  style={{
           background: 'transparent',
           border: 'none',
@@ -228,7 +237,7 @@ const handlePreviousOneDayClick = () => {
           cursor: 'pointer',
           marginLeft: '0.1rem',
         }}>--</samp>
-   
+ 
      {/* Single-arrow Next Week */}
       <button
         className="nav-btn next-1-days"
@@ -282,7 +291,7 @@ const handlePreviousOneDayClick = () => {
             <FontAwesomeIcon icon={faAngleRight} />
           </button>
       </div>
-
+ 
           <li className="today-nav-item dropdown no-arrow mx-1 p-0">
             <Link title='Go to' onClick={handleTodayClick} className="nav-link text-white th1 py-1" style={{ paddingRight: '10px', cursor: 'pointer', fontFamily: 'Nunito' }}>Today</Link>
           </li>
@@ -291,7 +300,7 @@ const handlePreviousOneDayClick = () => {
                 value={selectedDate}
                 onChange={handleDateChange}
                 format='dd-MM-yyyy'
-
+ 
                 slotProps={{ textField: { size: 'small' } }}
                 sx={{
                   "& .MuiInputBase-input": {
@@ -356,6 +365,16 @@ const handlePreviousOneDayClick = () => {
                   <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
                   <div onClick={handleOpenSettingsDialog}><button className="dropdown-item d-flex align-items-center" onClick={onOpenSettingsDialog} title="Setting">
                     <div className="mr-3"><div className="icon-circle bg-secondary"><FontAwesomeIcon icon={faGear} style={{ color: "white" }} /></div></div><div>Setting</div></button></div>
+                    <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                    {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
+                    <>
+                      <button className='dropdown-item d-flex align-items-center' onClick={handleOpenLogsDownloadPopup} title="Download Logs">
+                        <div className='mr-3'><div className='icon-circle bg-info'><FontAwesomeIcon icon={faDownload} style={{ color: "white" }} /></div></div>
+                        <div>Download Logs</div>
+                      </button>
+                      <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                    </>
+                  )}
                 </div>
               )}
               <AddEmployee openDialog={addEmployeeDialogOpen} handleClose={handleCloseAddEmployeeDialog} />
@@ -363,6 +382,7 @@ const handlePreviousOneDayClick = () => {
               <AssignTaskDialog open={assignTaskDialogOpen} onClose={handleCloseAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} fetchTaskDetails={fetchTaskDetails} />
               <AddNewProject open={addProjectDialogOpen} onClose={handleCloseAddProjectDialog} onSaveFetchProjects={onSaveFetchProjects} />
               <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
+              <LogsDownloadPopup open={logsDownloadPopupOpen} handleClose={handleCloseLogsDownloadPopup} />
             </div>
           <div className='dropdown'>
             <button title='Profile Menu' className='home_bg' onClick={() => handleProfileButtonClick('profile')}>
