@@ -24,5 +24,5 @@ router.get('/projectOverviewIndAggPATimes', taskController.projectOverviewIndAgg
 router.post('/deleteAssignTask', taskController.deleteAssignTask);
 router.get('/getTodaysTasks', taskController.getTodaysTasks);
 router.get('/getPendingTasks', taskController.getPendingTasks);
-
+router.get('/logsDownload', taskController.logsDownload);
 module.exports = router;
