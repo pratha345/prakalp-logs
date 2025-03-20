@@ -1681,7 +1681,7 @@ exports.getTodaysTasks = (req, res) => {
   let userData;
   try {
       userData = decryptToken(token);
-      console.log("Decoded user data:", userData);
+      // console.log("Decoded user data:", userData);
   } catch (err) {
       console.error("Token decryption failed:", err);
       return res.status(400).json({ error: "Invalid token" });
@@ -1718,7 +1718,7 @@ ORDER BY Employee ASC, Date ASC;
           console.error("Database error:", err);
           return res.status(500).json({ error: "Database query failed", details: err });
       }
-      console.log("Query results:", results);
+      // console.log("Query results:", results);
       res.json(results);
   });
 };
@@ -1737,7 +1737,7 @@ exports.getPendingTasks = (req, res) => {
   let userData;
   try {
       userData = decryptToken(token);
-      console.log("Decoded user data:", userData);
+      // console.log("Decoded user data:", userData);
   } catch (err) {
       console.error("Token decryption failed:", err);
       return res.status(400).json({ error: "Invalid token" });
