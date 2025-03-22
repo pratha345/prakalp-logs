@@ -194,7 +194,15 @@ const IndividualTaskView = ({ project, employee, dates, task, toggleShowTimeComp
               }}>
               {task.taskName.length > 39 ? `${task.taskName.slice(0, 39)}...` : task.taskName}
             </h6>
-            <FontAwesomeIcon icon={faTrashAlt} title='Delete Task' style={{ float: 'right', cursor: 'pointer', color: 'red', paddingTop: '0.2rem', paddingLeft: '0.5rem', paddingRight: '0.4rem' }} onClick={handleOpenDeleteTaskDialog} />
+            {(userData.Type === 'Admin' || userData.Type === 'Team Leader') && (
+              <FontAwesomeIcon 
+                icon={faTrashAlt} 
+                title='Delete Task' 
+                style={{ float: 'right', cursor: 'pointer', color: 'red', paddingTop: '0.2rem', paddingLeft: '0.5rem', paddingRight: '0.4rem' }} 
+                onClick={handleOpenDeleteTaskDialog} 
+              />
+            )}
+            {/* <FontAwesomeIcon icon={faTrashAlt} title='Delete Task' style={{ float: 'right', cursor: 'pointer', color: 'red', paddingTop: '0.2rem', paddingLeft: '0.5rem', paddingRight: '0.4rem' }} onClick={handleOpenDeleteTaskDialog} /> */}
             <FontAwesomeIcon icon={faPencilAlt} title='Edit Task' style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} onClick={handleOpenEditTaskDialog} />
             {task.taskStatus === "1" && (<FontAwesomeIcon icon={faCopyright} color='#1cc88a' title='Marked as Complete' style={{ float: 'right', paddingTop: '0.2rem', marginLeft: '0.4rem', verticalAlign: 'middle' }} />)}
             <FontAwesomeIcon icon={faCircleInfo} title='Task Info' style={{ float: 'right', cursor: 'pointer', color: '#4e73df', paddingTop: '0.2rem', paddingLeft: '0.5rem' }} onClick={handleTaskInfoDialogOpen} />
