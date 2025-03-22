@@ -4,145 +4,107 @@ const nodemailer = require('nodemailer');
 
 
 exports.createTask = (req, res) => {
-  // console.log("Received request body:", req.body);
-
-  const {
-    ProjectName,
-    TaskName,
-    Empemail,
-    AssignTo,
-    islasttask,
-    taskdetails,
-    hr,
-    min,
-    assignDate,
-    hrAssign,
-    minAssign,
-    token,
-    sendEmail,
-  } = req.body;
-
-  if (!ProjectName || !TaskName || !AssignTo || !taskdetails || !token) {
-    console.error("Missing required fields:", req.body);
-    return res.status(400).json({ message: "Missing required fields" });
-  }
-
+  const { ProjectName, TaskName, Empemail, AssignTo, islasttask, taskdetails, hr, min, assignDate, hrAssign, minAssign, token, sendEmail } = req.body;
   const userData = decryptToken(token);
-  //// console.log("Decrypted user data:", userData);
-
   const AssignBy = userData.id;
-  const taskcompletedat = parseInt(hr) * 3600 + parseInt(min) * 60;
-  const taskcompleteat_assign = parseInt(hrAssign) * 3600 + parseInt(minAssign) * 60;
+  const taskcompletedat = (parseInt(hr) * 3600) + (parseInt(min) * 60);
+  const taskcompleteat_assign = (parseInt(hrAssign) * 3600) + (parseInt(minAssign) * 60);
 
-  //// console.log("Checking if task already exists...");
-  let checkTaskSql = `SELECT TaskName FROM Task WHERE TaskName = ? AND projectName = ?`;
-
-  db.query(checkTaskSql, [TaskName, ProjectName], (err, result) => {
+  let sql = `SELECT ProjectName FROM projects WHERE ProjectName = ? AND lasttask = '1'`;
+  db.query(sql, [ProjectName], (err, result) => {
     if (err) {
-      console.error("Error checking task existence:", err);
-      return res.status(500).json({ message: "Database error", error: err });
-    }
-    if (result.length > 0) {
-      //// console.log("Task with this name already exists in the project.");
-      return res.status(400).json({ message: "Task with this name already exists in the project." });
-    }
-    //// console.log("Task does not exist, proceeding with insertion...");
-    checkLastTaskAndInsert();
-  });
-
-  function checkLastTaskAndInsert() {
-    //// console.log("Checking if last task exists...");
-    let sql = `SELECT ProjectName FROM projects WHERE ProjectName = ? AND lasttask = '1'`;
-
-    db.query(sql, [ProjectName], (err, result) => {
-      if (err) {
-        console.error("Error executing SQL:", err);
-        return res.status(500).json({ message: "Database error", error: err });
-      }
-
+      console.error('Error executing SQL:', err);
+      res.status(500).send('Error');
+    } else {
       if (result.length > 0) {
         const lasttaskchange = req.body.lasttaskchange || 0;
         if (lasttaskchange == 1) {
-          //// console.log("Updating last task status...");
           let updateProjectSql = `UPDATE projects SET lasttask = ? WHERE ProjectName = ?`;
           db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
             if (err) {
-              console.error("Error updating project:", err);
-              return res.status(500).json({ message: "Database error", error: err });
+              console.error('Error updating project:', err);
+              res.status(500).send('Error');
+            } else {
+              insertTask();
             }
-            insertTask();
           });
         } else {
-          //// console.log("Last Task already exists.");
-          return res.status(400).json({ message: "Last Task already exists." });
+          res.send('Last Task exist');
         }
       } else {
-        //// console.log("Updating last task status and inserting task...");
         let updateProjectSql = `UPDATE projects SET lasttask = ? WHERE ProjectName = ?`;
         db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
           if (err) {
-            console.error("Error updating project:", err);
-            return res.status(500).json({ message: "Database error", error: err });
+            console.error('Error updating project:', err);
+            res.status(500).send('Error');
+          } else {
+            insertTask();
           }
-          insertTask();
         });
       }
-    });
-  }
+    }
+  });
 
   function insertTask() {
-    //// console.log("Inserting task into database...");
     let insertTaskSql = `INSERT INTO Task (projectName, TaskName, TaskTime, taskDetails, AssignBy, statusby, timetocomplete) VALUES (?, ?, NOW(), ?, ?, ?, ?)`;
-
     db.query(insertTaskSql, [ProjectName, TaskName, taskdetails, AssignBy, AssignTo, taskcompletedat], (err, result) => {
       if (err) {
-        console.error("Error inserting task:", err);
-        return res.status(500).json({ message: "Database error", error: err });
-      }
+        console.error('Error inserting task:', err);
+        res.status(500).send('Error');
+      } else {
+        const taskId = result.insertId;
 
-      const taskId = result.insertId;
-      //// console.log("Task inserted successfully with ID:", taskId);
-
-      let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
-      db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err, result) => {
-        if (err) {
-          console.error("Error updating project with taskid:", err);
-          return res.status(500).json({ message: "Database error", error: err });
+        // Split the logic based on islasttask
+        if (islasttask == 1) {
+          let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
+          db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err, result) => {
+            if (err) {
+              console.error('Error updating project with taskid:', err);
+              res.status(500).send('Error');
+            } else {
+              handleTaskAssignment(taskId);
+            }
+          });
+        } else {
+          let updateProjectSql = `UPDATE projects SET lasttask = 0, taskid = ' ' WHERE ProjectName = ?`;
+          db.query(updateProjectSql, [ProjectName], (err, result) => {
+            if (err) {
+              console.error('Error updating project without taskid:', err);
+              res.status(500).send('Error');
+            } else {
+              handleTaskAssignment(taskId);
+            }
+          });
         }
-        handleTaskAssignment(taskId);
-      });
+      }
     });
   }
 
   function handleTaskAssignment(taskId) {
-    //// console.log("Assigning task to employee...");
-    if (Empemail !== "Selectedemp") {
+    if (Empemail !== 'Selectedemp') {
       let insertTaskEmpSql = `INSERT INTO Taskemp (taskid, tasktimeemp, AssignedTo_emp, timetocomplete_emp) VALUES (?, ?, ?, ?)`;
       db.query(insertTaskEmpSql, [taskId, assignDate, AssignTo, taskcompleteat_assign], (err, result) => {
         if (err) {
-          console.error("Error inserting task employee:", err);
-          return res.status(500).json({ message: "Database error", error: err });
+          console.error('Error inserting task employee:', err);
+          res.status(500).send('Error');
+        } else {
+          if (sendEmail) {
+            sendEmailNotification(Empemail, TaskName, taskdetails);
+          }
+          res.send('Success');
         }
-        //// console.log("Task assigned successfully.");
-        if (sendEmail) {
-          sendEmailNotification(Empemail, TaskName, taskdetails);
-        }
-        res.json({ message: "Success" });
       });
     } else {
-     // console.log("No specific employee assigned.");
       if (sendEmail) {
         sendEmailNotification(Empemail, TaskName, taskdetails);
       }
-      res.json({ message: "Success" });
+      res.send('Success');
     }
   }
 
   function sendEmailNotification(Empemail, taskName, taskDetails) {
-    //// console.log("Sending email notification to:", Empemail);
-
     let transporter = nodemailer.createTransport({
-      service: "gmail",
+      service: 'gmail',
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASSWORD,
@@ -150,29 +112,58 @@ exports.createTask = (req, res) => {
     });
 
     let mailOptions = {
-      from: `Prakalp <${process.env.EMAIL_USER}>`,
+      from: 'Prakalp <${process.env.EMAIL_USER}>',
       to: `${Empemail}`,
       subject: `New Task Assigned : "${taskName}"`,
       html: `
-        <p>Dear Team Member,</p>
-        <p>You have been assigned a new task: <strong>${taskName}</strong></p>
-        <p><strong>Project Name:</strong> ${ProjectName}</p>
-        <p><strong>Task Details:</strong> ${taskDetails}</p>
-        <p><strong>Task Completion Deadline:</strong> ${assignDate}</p>
-        <p><strong>Expected Completion Time:</strong> ${hrAssign} hour(s) and ${minAssign} minute(s)</p>
-        <p>Do not reply to this automated message.</p>
-      `,
+      <div style="font-family: Arial, sans-serif; color: #333;">
+      <p>Dear Team Member,</p>
+
+      <p>You have been assigned a new task. Below are the details:</p>
+
+      <hr style="border:none; border-top:1px solid #ccc;" />
+
+      <p><strong>Task Name:</strong> ${taskName}</p>
+      <p><strong>Project Name:</strong> ${ProjectName}</p>
+      <p><strong>Task Details:</strong> ${taskdetails}</p>
+      <p><strong>Task Completion Deadline:</strong> ${assignDate}</p>
+      <p><strong>Expected Completion Time:</strong> ${hrAssign} hour(s) and ${minAssign} minute(s)</p>
+
+      <hr style="border:none; border-top:1px solid #ccc;" />
+
+      <p>Do not reply to this automated message.</p>
+
+      <br>
+
+    <!-- Centered Company Name -->
+    <div style="font-family: &quot;Trebuchet MS&quot;, Verdana, Arial, Helvetica, sans-serif;text-align:center;font-size: 2rem;font-weight:bold;color:rgb(80,0,80);margin-top:20px">
+      <div id="logo">
+        <span class="style1" style="
+        color: #FF9900;
+    ">Pro</span><span class="style2" style="
+        color: #0099CC;
+    ">to</span><span class="style3" style="
+        color: #009933;
+    ">vec</span>
+        
+        </div>  </div>
+
+
+    <!-- Copyright Footer -->
+    <div style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">
+        Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved.
+    </div>
+    </div>`,
     };
 
     transporter.sendMail(mailOptions, (error, info) => {
       if (error) {
-        console.error("Error sending email:", error);
-      } else {
-        //// console.log("Email sent:", info.response);
+        return console.error('Error sending email:', error);
       }
     });
   }
 };
+
 
 
 exports.taskOverview = (req, res) => {
@@ -556,9 +547,6 @@ exports.indViewPATimes = (req, res) => {
     });
   });
 };
-
-
-
 exports.taskInfoDialog = (req, res) => {
   const { token, taskId } = req.body;
 
@@ -638,8 +626,6 @@ exports.completeTask = (req, res) => {
     });
   });
 };
-
-
 //original api 
 
 exports.EmpOverviewtaskDtlsAggView = async (req, res) => {
@@ -816,8 +802,6 @@ exports.empAggtasktimes = (req, res) => {
     }
   });
 };
-
-
 exports.empOverviewTaskDtlsIndAggView = (req, res) => {
   const assignBy = req.query.assignBy;
   const projectName = req.query.projectName;
@@ -875,7 +859,6 @@ exports.empOverviewTaskDtlsIndAggView = (req, res) => {
     });
   });
 };
-
 
 // add admin and employee side completed and nickname is inprocess
 exports.empOverviewIndAggPATimes = (req, res) => {
@@ -1333,8 +1316,6 @@ exports.empOverviewIndIndPATimes = (req, res) => {
     });
   });
 };
-
-
 exports.deleteTask = (req, res) => {
   const { taskId, deletedBy } = req.body;
 
@@ -1406,8 +1387,6 @@ exports.deleteTask = (req, res) => {
     });
   });
 };
-
-
 exports.saveEditTask = (req, res) => {
   const {
     projectName,
@@ -1500,8 +1479,6 @@ const updateTaskEmp = (taskId, taskDetails, taskActualTime, res) => {
     res.send('Success');
   });
 };
-
-
 exports.projectOverviewIndAggPATimes = (req, res) => {
   const { projectNames, userId, assignRole, startDate, endDate } = req.query;
 
@@ -1606,7 +1583,6 @@ exports.projectOverviewIndAggPATimes = (req, res) => {
     });
   });
 };
-
 // Route to delete an assigned task based on project, task, employee, date, and activity
 exports.deleteAssignTask = (req, res) => {
   const { taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp, deletedBy } = req.body;
@@ -1665,7 +1641,6 @@ exports.deleteAssignTask = (req, res) => {
     });
   });
 };
-
 // Today's Tasks
 exports.getTodaysTasks = (req, res) => {
   // console.log("Request received for getTodaysTasks");
@@ -1722,7 +1697,6 @@ ORDER BY Employee ASC, Date ASC;
       res.json(results);
   });
 };
-
 // Pending Tasks
 exports.getPendingTasks = (req, res) => {
   // console.log("Request received for getPendingTasks");
@@ -1772,7 +1746,6 @@ ORDER BY te.tasktimeemp DESC;
       res.json(results);
   });
 };
-
 //Logs Download
 const ExcelJS = require('exceljs');
 
