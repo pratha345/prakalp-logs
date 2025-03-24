@@ -1,70 +1,94 @@
+const { Buffer } = require('buffer');
 const db = require('../config/db');
 const decryptToken = require('../middleware/decryptToken');
 const crypto = require('crypto');
+const { OAuth2Client } = require('google-auth-library');
+require('dotenv').config();
 
-// Google OAuth2 Callback Route
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID); // Use your actual Google Client ID
+
 exports.googlelogin = async (req, res) => {
-  const { token } = req.query; // Now the token is actually the email
+  const { token } = req.query;
+
+  if (!token) {
+    return res.status(400).json({ error: 'Token is required' });
+  }
 
   try {
-    const email = token; // Directly use token as the email
+    // Verify token with Google
+    const ticket = await client.verifyIdToken({
+      idToken: token,
+      audience: process.env.GOOGLE_CLIENT_ID, // Ensure correct env variable
+    });
 
-    // Check if user exists in database
-    const selectlogin = `SELECT 
-        Logincrd.id, 
-        Logincrd.Name, 
-        Logincrd.Nickname, 
-        Logincrd.Email, 
-        Logincrd.Password, 
-        Logincrd.Type, 
-        Logincrd.Location, 
-        Logincrd.loginusinggmail, 
-        Logincrd.disableemp, 
-        Logincrd.projsorting, 
-        Logincrd.projsorting2, 
-        Logincrd.projsorting_pv, 
-        GROUP_CONCAT(CONCAT(EmpAcess.AcessTo, ' : ', EmpAcess.acesstype) ORDER BY EmpAcess.id DESC SEPARATOR ', ') AS accessdetails 
-    FROM 
-        Logincrd 
-    LEFT JOIN (
-        SELECT Empid, AcessTo, acesstype, id 
-        FROM EmpAcess 
-        WHERE Empid = (
-            SELECT id 
-            FROM Logincrd 
-            WHERE Email = ?
-        )
-        ORDER BY id DESC 
-        LIMIT 3
-    ) AS EmpAcess ON EmpAcess.Empid = Logincrd.id 
-    WHERE 
-        Logincrd.Email = ? 
-    GROUP BY 
-        Logincrd.id 
-    ORDER BY 
-        Logincrd.id DESC 
-    LIMIT 1`;
+    // Extract user info
+    const payload = ticket.getPayload();
+    const email = payload.email;
 
-    db.query(selectlogin, [email,email], (err, result) => {
+    if (!email) {
+      return res.status(401).json({ error: 'Invalid Google token' });
+    }
+
+    // Use callback-based MySQL query
+    db.query('SELECT * FROM Logincrd WHERE Email = ?', [email], (err, rows) => {
       if (err) {
-        console.error(err);
-        res.status(500).send('Error');
+        console.error('Database query error:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
+
+      if (!rows) {
+        return res.status(401).json({ error: 'User not found' });
+      }
+
+      // Set secure httpOnly cookie
+      res.cookie('username', email, { 
+        maxAge: 30 * 24 * 3600 * 1000, 
+        httpOnly: true, 
+        secure: true, 
+        sameSite: 'Strict' 
+      });
+
+      return res.json({ message: 'Success', user: rows });
+    });
+
+  } catch (error) {
+    console.error('Google login error:', error);
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+};
+
+
+
+exports.register = (req, res) => {
+  const { email, fname, lname, slectedval, passwd } = req.body;
+  console.log("req.body : ", req);
+  const password = Buffer.from(passwd).toString('base64'); // Encrypting password
+
+  const selectQuery = 'SELECT * FROM Logincrd WHERE Email=? OR Password=?';
+  db.query(selectQuery, [email, password], (error, results) => {
+    if (error) {
+      res.status(500).json({ message: 'Error occurred while executing query' });
+      return;
+    }
+
+    if (results.length > 0) {
+      res.status(400).json({ message: 'User already exists' });
+      return;
+    }
+
+    const insertQuery = 'INSERT INTO Logincrd (Name, Nickname, Email, Password, Type, Location) VALUES (?, ?, ?, ?, ?, ?)';
+    db.query(insertQuery, [fname, lname, email, password, 'Employee', slectedval], (error, results) => {
+      if (error) {
+        res.status(500).json({ message: 'Error occurred while inserting data' });
         return;
       }
 
-      if (result.length === 0) {
-        // You may want to create a new user here if they don't exist
-        return res.status(401).send('Error: User not found');
-      }
-
-      // Set cookies or other session logic
-      res.cookie('username', email, { maxAge: 30 * 24 * 3600 * 1000, httpOnly: true });
-      res.send({ message: 'Success', result: result });
+      res.status(200).json({ message: 'Success' });
     });
-  } catch (error) {
-    res.status(401).send('Error: Invalid token');
-  }
+  });
 };
+
+
 
 exports.AES256CBClogin = async (req, res) => {
   const { token } = req.query;
