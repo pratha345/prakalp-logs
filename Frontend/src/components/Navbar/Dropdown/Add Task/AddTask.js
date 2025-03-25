@@ -33,87 +33,168 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
     onClose();
   };
 
+  // const handleSave = async () => {
+  //   // Validation checks
+  //   if (selectedProject === '') {
+  //     toast.error('Select at least one project');
+  //     return;
+  //   }
+  //   if (hours === 0 && minutes === 0) {
+  //     toast.error('Please enter time required to complete the task');
+  //     return;
+  //   }
+  //   if (hours > 99 || minutes > 59) {
+  //     toast.error('Hours limit must be less than 100 and minutes limit must be less than 60');
+  //     return;
+  //   }
+  //   if (!selectedEmployee.id) {
+  //     toast.error('Select an employee');
+  //     return;
+  //   }
+  //   if (taskName === '') {
+  //     toast.error('Please enter task name');
+  //     return;
+  //   } 
+  //   if (taskDetails === '') {
+  //     toast.error('Please enter task Description');
+  //     return;
+  //   }
+  //   if ((!hours && !minutes)) {
+  //       toast.error("Required Time is mandatory.");
+  //       return;
+  //     }
+  //   if ((!hrAssign && !minAssign)) {
+  //       toast.error("Planned Time is required.");
+  //       return;
+  //     }
+  
+  //   try {
+  //     const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
+  //       ProjectName: selectedProject,
+  //       TaskName: taskName,
+  //       Empemail: selectedEmployee.Email,
+  //       AssignTo: selectedEmployee.id,
+  //       islasttask: lastTask ? 1 : 0,
+  //       taskdetails: taskDetails,
+  //       hr: hours,
+  //       min: minutes,
+  //       assignDate: assignDate,
+  //       hrAssign: hrAssign,
+  //       minAssign: minAssign,
+  //       sendEmail,
+  //       token: localStorage.getItem('token'),
+  //     }); 
+
+  
+  //     if (response.data === 'Success') {
+  //       onSaveFetchProjects();
+  //       onTaskSaved();
+  //       toast.success('Task added successfully!');
+  //       setTimeout(onClose, 2500);
+  //     } else if (response.data === 'Last Task exist') {
+  //       toast.warning('Already Last Task exist');
+  //     }
+
+  //   } catch (error) {
+  //     console.error('Error saving task:', error);
+  //     toast.error('Error saving task');
+  //   }  finally {
+  //     setTaskName('');
+  //     setLastTask(false);
+  //     setHours(0);
+  //     setMinutes(0);
+  //     setMinAssign(0);
+  //     setAssignDate(new Date().toISOString().substr(0, 10));
+  //     setHrAssign(0);
+  //     setSelectedProject(projectName || '');
+  //     setSelectedEmployee('');
+  //     setTaskDetails('');
+  //     setSendEmail(false);
+  //   }
+
+  // };
   const handleSave = async () => {
-    // Validation checks
     if (selectedProject === '') {
-      toast.error('Select at least one project');
-      return;
-    }
-    if (hours === 0 && minutes === 0) {
-      toast.error('Please enter time required to complete the task');
-      return;
-    }
-    if (hours > 99 || minutes > 59) {
-      toast.error('Hours limit must be less than 100 and minutes limit must be less than 60');
-      return;
-    }
-    if (!selectedEmployee.id) {
-      toast.error('Select an employee');
-      return;
+        toast.error('Select at least one project');
+        return;
     }
     if (taskName === '') {
-      toast.error('Please enter task name');
-      return;
+        toast.error('Please enter task name');
+        return;
     } 
     if (taskDetails === '') {
-      toast.error('Please enter task Description');
-      return;
-    }
-    if ((!hours && !minutes)) {
-        toast.error("Required Time is mandatory.");
+        toast.error('Please enter task description');
         return;
-      }
+    }
+    if (hours === 0 && minutes === 0) {
+        toast.error('Please enter time required to complete the task');
+        return;
+    }
+    if (hours > 99 || minutes > 59) {
+        toast.error('Hours must be < 100 and minutes must be < 60');
+        return;
+    }
+    if (!selectedEmployee.id) {
+        toast.error('Select an employee');
+        return;
+    }
     if ((!hrAssign && !minAssign)) {
         toast.error("Planned Time is required.");
         return;
-      }
-  
-    try {
-      const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
-        ProjectName: selectedProject,
-        TaskName: taskName,
-        Empemail: selectedEmployee.Email,
-        AssignTo: selectedEmployee.id,
-        islasttask: lastTask ? 1 : 0,
-        taskdetails: taskDetails,
-        hr: hours,
-        min: minutes,
-        assignDate: assignDate,
-        hrAssign: hrAssign,
-        minAssign: minAssign,
-        sendEmail,
-        token: localStorage.getItem('token'),
-      }); 
-
-  
-      if (response.data === 'Success') {
-        onSaveFetchProjects();
-        onTaskSaved();
-        toast.success('Task added successfully!');
-        setTimeout(onClose, 2500);
-      } else if (response.data === 'Last Task exist') {
-        toast.warning('Already Last Task exist');
-      }
-
-    } catch (error) {
-      console.error('Error saving task:', error);
-      toast.error('Error saving task');
-    }  finally {
-      setTaskName('');
-      setLastTask(false);
-      setHours(0);
-      setMinutes(0);
-      setMinAssign(0);
-      setAssignDate(new Date().toISOString().substr(0, 10));
-      setHrAssign(0);
-      setSelectedProject(projectName || '');
-      setSelectedEmployee('');
-      setTaskDetails('');
-      setSendEmail(false);
     }
 
-  };
-  
+    try {
+        const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
+            ProjectName: selectedProject,
+            TaskName: taskName,
+            Empemail: selectedEmployee.Email,
+            AssignTo: selectedEmployee.id,
+            islasttask: lastTask ? 1 : 0,
+            taskdetails: taskDetails,
+            hr: hours,
+            min: minutes,
+            assignDate,
+            hrAssign,
+            minAssign,
+            sendEmail,
+            token: localStorage.getItem('token'),
+        });
+
+        if (response.data === 'Success') {
+            onSaveFetchProjects();
+            onTaskSaved();
+            toast.success('Task added successfully!');
+            setTimeout(onClose, 2500);
+        } else if (response.data === 'Last Task exist') {
+            toast.warning('Already Last Task exists');
+        }
+
+    } catch (error) {
+        if (error.response && error.response.status === 400) {
+            toast.warning(error.response.data.message); // Show duplicate task warning
+        } else {
+            toast.error('Error saving task');
+        }
+        console.error('Error saving task:', error);
+    } finally {
+        resetForm();
+    }
+};
+
+const resetForm = () => {
+    setTaskName('');
+    setLastTask(false);
+    setHours(0);
+    setMinutes(0);
+    setMinAssign(0);
+    setAssignDate(new Date().toISOString().substr(0, 10));
+    setHrAssign(0);
+    setSelectedProject(projectName || '');
+    setSelectedEmployee('');
+    setTaskDetails('');
+    setSendEmail(false);
+};
+
   useEffect(() => {
     fetchProjects();
     fetchEmployees();

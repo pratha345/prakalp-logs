@@ -45,41 +45,87 @@ exports.createTask = (req, res) => {
     }
   });
 
-  function insertTask() {
-    let insertTaskSql = `INSERT INTO Task (projectName, TaskName, TaskTime, taskDetails, AssignBy, statusby, timetocomplete) VALUES (?, ?, NOW(), ?, ?, ?, ?)`;
-    db.query(insertTaskSql, [ProjectName, TaskName, taskdetails, AssignBy, AssignTo, taskcompletedat], (err, result) => {
-      if (err) {
-        console.error('Error inserting task:', err);
-        res.status(500).send('Error');
-      } else {
-        const taskId = result.insertId;
+  // function insertTask() {
+  //   let insertTaskSql = `INSERT INTO Task (projectName, TaskName, TaskTime, taskDetails, AssignBy, statusby, timetocomplete) VALUES (?, ?, NOW(), ?, ?, ?, ?)`;
+  //   db.query(insertTaskSql, [ProjectName, TaskName, taskdetails, AssignBy, AssignTo, taskcompletedat], (err, result) => {
+  //     if (err) {
+  //       console.error('Error inserting task:', err);
+  //       res.status(500).send('Error');
+  //     } else {
+  //       const taskId = result.insertId;
 
-        // Split the logic based on islasttask
+  //       // Split the logic based on islasttask
+  //       if (islasttask == 1) {
+  //         let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
+  //         db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err, result) => {
+  //           if (err) {
+  //             console.error('Error updating project with taskid:', err);
+  //             res.status(500).send('Error');
+  //           } else {
+  //             handleTaskAssignment(taskId);
+  //           }
+  //         });
+  //       } else {
+  //         let updateProjectSql = `UPDATE projects SET lasttask = 0, taskid = ' ' WHERE ProjectName = ?`;
+  //         db.query(updateProjectSql, [ProjectName], (err, result) => {
+  //           if (err) {
+  //             console.error('Error updating project without taskid:', err);
+  //             res.status(500).send('Error');
+  //           } else {
+  //             handleTaskAssignment(taskId);
+  //           }
+  //         });
+  //       }
+  //     }
+  //   });
+  // }
+  function insertTask() {
+    // First, check if the TaskName already exists
+    let checkTaskSql = `SELECT TaskName FROM Task WHERE TaskName = ? AND projectName = ?`;
+    db.query(checkTaskSql, [TaskName, ProjectName], (err, result) => {
+      if (err) {
+        console.error('Error checking task existence:', err);
+        return res.status(500).send('Error');
+      }
+  
+      if (result.length > 0) {
+        // Task already exists, send response to show Toastify notification
+        return res.status(400).json({ message: 'Task with the same name already exists!' });
+      }
+  
+      // If task does not exist, proceed with inserting
+      let insertTaskSql = `INSERT INTO Task (projectName, TaskName, TaskTime, taskDetails, AssignBy, statusby, timetocomplete) VALUES (?, ?, NOW(), ?, ?, ?, ?)`;
+      db.query(insertTaskSql, [ProjectName, TaskName, taskdetails, AssignBy, AssignTo, taskcompletedat], (err, result) => {
+        if (err) {
+          console.error('Error inserting task:', err);
+          return res.status(500).send('Error');
+        }
+  
+        const taskId = result.insertId;
+  
         if (islasttask == 1) {
           let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
-          db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err, result) => {
+          db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err) => {
             if (err) {
               console.error('Error updating project with taskid:', err);
-              res.status(500).send('Error');
-            } else {
-              handleTaskAssignment(taskId);
+              return res.status(500).send('Error');
             }
+            handleTaskAssignment(taskId);
           });
         } else {
           let updateProjectSql = `UPDATE projects SET lasttask = 0, taskid = ' ' WHERE ProjectName = ?`;
-          db.query(updateProjectSql, [ProjectName], (err, result) => {
+          db.query(updateProjectSql, [ProjectName], (err) => {
             if (err) {
               console.error('Error updating project without taskid:', err);
-              res.status(500).send('Error');
-            } else {
-              handleTaskAssignment(taskId);
+              return res.status(500).send('Error');
             }
+            handleTaskAssignment(taskId);
           });
         }
-      }
+      });
     });
   }
-
+  
   function handleTaskAssignment(taskId) {
     if (Empemail !== 'Selectedemp') {
       let insertTaskEmpSql = `INSERT INTO Taskemp (taskid, tasktimeemp, AssignedTo_emp, timetocomplete_emp) VALUES (?, ?, ?, ?)`;
