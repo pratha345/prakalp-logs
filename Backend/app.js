@@ -9,9 +9,9 @@ const app = express();
 app.use(cors()); 
 app.use(bodyParser.json());
 
-app.use('/api', profileRoutes);
-app.use('/api', taskRoutes);
-app.use('/api', projectRoutes);
+app.use('/', profileRoutes);
+app.use('/', taskRoutes);
+app.use('/', projectRoutes);
 
 app.get('/', (req, res) => {
     const options = {
