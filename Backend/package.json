@@ -20,7 +20,7 @@
     "exceljs": "^4.4.0",
     "express": "^4.19.2",
     "express-session": "^1.18.0",
-    "google-auth-library": "^9.13.0",
+    "google-auth-library": "^9.15.1",
     "mysql2": "^3.10.2",
     "nodemailer": "^6.9.16",
     "passport": "^0.7.0",

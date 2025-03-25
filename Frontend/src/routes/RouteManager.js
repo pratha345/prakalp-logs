@@ -13,7 +13,7 @@ function RouteManager() {
         <Router>
             <Routes>
                 {/* AES token based login */}
-                <Route path="/" element={<Login3 />} />
+                <Route path="/" element={<Login />} />
                 {/* regular password login */}
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />

@@ -5,7 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import './Profile.css';
 import axios from 'axios';
-import { getUserDataFromToken } from '../../utils/tokenUtils';
+import { decryptToken, getUserDataFromToken } from '../../utils/tokenUtils';
 import { toast } from 'react-toastify';
 import LogoutPopup from '../../components/Navbar/Dropdown/Logout/LogoutPopup'
 
@@ -115,10 +115,11 @@ const Profile = () => {
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    const decodedData = JSON.parse(atob(token));
+    const decodedData = decryptToken(token);
+    
 
-    if (decodedData && decodedData.length > 0) {
-      const userData = decodedData[0];
+    if (decodedData) {
+      const userData = decodedData;
       setName(userData.Name);
       setEmail(userData.Email);
       setPassword(atob(userData.Password));
