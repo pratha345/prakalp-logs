@@ -8,7 +8,6 @@ import { Buffer } from "buffer";
 import "./Login.css";
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { toast } from 'react-toastify';
-import { useGoogleLogin } from '@react-oauth/google';
 
 function Login() {
   const [password, setPassword] = useState("");
@@ -175,10 +174,7 @@ function Login() {
     setMessage('Google Login failed');
   };
 
- const googleLogin = useGoogleLogin({
-  onSuccess: handleGoogleLoginSuccess,
-  onError: handleGoogleLoginFailure,
-});
+
   
   return (
     <div id="login-body">
@@ -299,7 +295,7 @@ function Login() {
                           </button>
                         </div>
                         <hr />
-                        {/* <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}
+                        <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}
                         >
                         
                         <GoogleLogin
@@ -307,31 +303,16 @@ function Login() {
                           onFailure={handleGoogleLoginFailure}
                           className="google-login-button" 
                         >
-                          <img
+                          {/* <img
                             src={googleIcon}
                             alt="Google Icon"
                             style={{ width: "1.5rem", marginRight: "1rem" }}
                             className="googleIcon"
                           />
                           <i className="fab fa-google fa-fw"></i>{" "}
-                          <strong>Login with Protovec Account.</strong>
+                          <strong>Login with Protovec Account.</strong> */}
                         </GoogleLogin>
-                        </GoogleOAuthProvider> */}
-                       
-
-                      <button
-                        className="btn btn-danger btn-user btn-block"
-                        onClick={googleLogin}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "10px",
-                        }}
-                      >
-                        <img src={googleIcon} alt="Google Icon" style={{ width: "20px" }} />
-                        <strong>Login with Protovec</strong>
-                      </button>
+                        </GoogleOAuthProvider>
                       </form>
                       {message && <p style={{color:'red'}}>{message}</p>}
                       <hr/>
