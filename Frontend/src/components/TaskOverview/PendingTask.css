@@ -93,22 +93,35 @@
 /* Close button styling */
 .popup-close-container {
     position: absolute;
-    top: 10px;
-    right: 15px;
+    top: 12px;
+    right: 17px;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 /* Close button */
-.popup-close {
+/* .popup-close {
     color: red;
     cursor: pointer;
     background: white;
     border-radius: 50%;
     padding: 8px;
     border: 1px solid red;
-}
+} */
+.close-icon2 {
+    position: absolute; /* Position the icon relative to its closest positioned ancestor */
+    top: 10px; /* Adjust distance from the top */
+    right: 10px; /* Adjust distance from the right */
+    cursor: pointer; /* Change the cursor to a pointer to indicate it is clickable */
+    font-size: 40px; /* Icon size */
+    color: #6c6868; /* Icon color */
+  }
+  
+  /* Optional: Add hover effect for the icon */
+  .close-icon2:hover {
+    color: #df1111; /* Change color on hover */
+  }
 
 /* Small box below close button */
 .small-box {
