@@ -263,13 +263,36 @@ const IndividualTaskView = ({ project, employee, dates, task, toggleShowTimeComp
             />
           )}
 
-          {localShowTimeDetails && (
+          {/* {localShowTimeDetails && (
             <div className="card-body text-left" style={{ padding: '0', fontSize: '11px', height: 'auto', width: '13rem', marginLeft: '0.2rem', marginBottom: '0.2rem' }}>
               R: {seconds2dayhrmin(task.taskRequiredTime)}
               <br />
               T: {seconds2dayhrmin(task.taskActualTime)}
             </div>
+          )} */}
+          {localShowTimeDetails && (
+            <div
+              className="card"
+              style={{
+                padding: '0',
+                fontSize: '11px',
+                height: 'auto',
+                width: '13rem',
+                textAlign:'left',
+                marginTop:'0.1rem',
+                marginLeft: '0.2rem',
+                marginBottom: '0.2rem',
+                backgroundColor: task.taskActualTime > task.taskRequiredTime ? '#f3493e' : 'transparent', // Apply red background if actual > required
+                color: task.taskActualTime > task.taskRequiredTime ? 'white' : 'black', // Change text color for readability
+                border:'0',
+              }}
+            >
+              R: {seconds2dayhrmin(task.taskRequiredTime)}
+              <br />
+              T: {seconds2dayhrmin(task.taskActualTime)}
+            </div>
           )}
+
         </div>
 
         <div style={{ flex: 1, marginLeft: `${([taskDetailsWidth] - taskDetailsWidth * 0.1)}px` }}> {/* Adjust margin as needed */}
