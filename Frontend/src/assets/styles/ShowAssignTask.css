@@ -1,0 +1,92 @@
+/* Overlay styling */
+.dialog-container {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
+    padding: 20px;
+}
+
+/* Table container */
+.table-container1 {
+    max-height: 300px; /* Scrollable table */
+    overflow-y: auto;
+    border: 1px solid black;
+}
+
+/* Custom table */
+.custom-table1 {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+/* Table Header */
+.custom-table1 thead {
+    position: sticky;
+    top: 0;
+    background: #1976d2; /* Header background color */
+    z-index: 10;
+}
+
+/* Header text */
+.custom-table1 th {
+    color: white;
+    font-weight: bold;
+    text-align: center; /* Center text */
+    padding: 10px;
+    border: 1px solid black;
+}
+
+/* Table cell styling */
+.custom-table1 td {
+    padding: 10px;
+    text-align: center; /* Center table cell content */
+    border: 1px solid black;
+}
+
+/* Zebra striping for rows */
+.custom-table1 tbody tr:nth-child(odd) {
+    background-color: #f9f9f9;
+}
+
+/* Hover effect */
+.custom-table1 tbody tr:hover {
+    background-color: #e3f2fd;
+    transition: 0.3s;
+}
+
+/* Dialog title */
+.dialog-title {
+    font-size: 20px;
+    text-align: center; /* Center table cell content */
+    font-weight:bold;
+}
+
+/* Dialog close button */
+.dialog-close {
+    color: red;
+    cursor: pointer;
+    background: white;
+    border-radius: 50%;
+    padding: 8px;
+    border: 1px solid red;
+}
+.close-icon1 {
+    position: absolute; /* Position the icon relative to its closest positioned ancestor */
+    top: 10px; /* Adjust distance from the top */
+    right: 10px; /* Adjust distance from the right */
+    cursor: pointer; /* Change the cursor to a pointer to indicate it is clickable */
+    font-size: 40px; /* Icon size */
+    color: #6c6868; /* Icon color */
+  }
+  
+  /* Optional: Add hover effect for the icon */
+  .close-icon1:hover {
+    color: #df1111; /* Change color on hover */
+  }
+
+/* Responsive styling */
+@media (max-width: 768px) {
+    .custom-table1 th, .custom-table1 td {
+        padding: 8px;
+    }
+}
