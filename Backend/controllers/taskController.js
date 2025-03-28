@@ -1904,7 +1904,7 @@ exports.showAssignTask = (req, res) => {
         lc.Nickname 
       FROM Taskemp te
       INNER JOIN Task t ON te.taskid = t.id
-      INNER JOIN logincrd lc ON te.AssignedTo_emp = lc.id
+      INNER JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
       WHERE t.projectName = ? 
       AND DATE(te.tasktimeemp) = ?`;
   } else if (role === 'Employee') {
@@ -1928,7 +1928,7 @@ exports.showAssignTask = (req, res) => {
         lc.Nickname 
       FROM Taskemp te
       INNER JOIN Task t ON te.taskid = t.id
-      INNER JOIN logincrd lc ON te.AssignedTo_emp = lc.id
+      INNER JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
       WHERE t.projectName = ? 
       AND te.AssignedTo_emp = ? 
       AND DATE(te.tasktimeemp) = ?`;
