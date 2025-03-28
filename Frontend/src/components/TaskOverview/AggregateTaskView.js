@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import AddTaskModal from '../Navbar/Dropdown/Add Task/AddTask';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
-
+import ShowAssignTask from './ShowAssignTask';
 const AggregateTaskView = ({ project, dates, toggleShowTimeComplete, seconds2dayhrmin, showComplete }) => {
   const [localShowTimeDetails, setLocalShowTimeDetails] = useState(() => {
     const storedValue = localStorage.getItem('showTimeDetails');
@@ -18,6 +18,8 @@ const AggregateTaskView = ({ project, dates, toggleShowTimeComplete, seconds2day
   const [addTaskDialogOpen, setAddTaskDialogOpen] = useState(false);
   const [projectTimeDetails, setProjectTimeDetails] = useState({}); // Store time details per project
   const [loading, setLoading] = useState(false); // Loading state
+  const [showAssignTask, setShowAssignTask] = useState(false);
+  const [selectedTaskDate, setSelectedTaskDate] = useState();
 
   const seconds2hrmin = (ss) => {
     if (ss == null) { return ``; }
@@ -83,10 +85,38 @@ const AggregateTaskView = ({ project, dates, toggleShowTimeComplete, seconds2day
     setLocalShowTimeDetails(prev => !prev);
     toggleShowTimeComplete(project.projectId);
   };
+  // const handleOpenAddTaskDialog = (plannedTime, actualTime) => {
+  //   // console.log("Planned Time:", plannedTime, "Actual Time:", actualTime);
+  
+  //   if (plannedTime !== undefined && plannedTime !== null && actualTime !== undefined && actualTime !== null) { 
+  //     setShowAssignTask(true);
+  //   } else {
+  //     setAddTaskDialogOpen(true);
+  //   }
+  // };
+  
 
-  const handleOpenAddTaskDialog = () => {
-    setAddTaskDialogOpen(true);
+  const handleOpenAddTaskDialog = (plannedTime, actualTime, taskDate) => {
+    setSelectedTaskDate(taskDate); // Store selected date
+    if (plannedTime !== undefined && plannedTime !== null && actualTime !== undefined && actualTime !== null) { 
+      setShowAssignTask(true);
+    } else {
+      setAddTaskDialogOpen(true);
+    }    console.log("Planned Time:", plannedTime, "Actual Time:", actualTime,"taskDate:",taskDate);
+
   };
+  
+  
+  
+  const handleCloseAssignTask = () => {
+    setShowAssignTask(false);
+  };
+  // const handleOpenAddTaskDialog = (plannedTime, actualTime) => {
+  //   if (!plannedTime && !actualTime) {
+  //     setAddTaskDialogOpen(true);
+  //   }
+  // };
+  
 
   const handleCloseAddTaskDialog = () => {
     setAddTaskDialogOpen(false);
@@ -105,12 +135,15 @@ const AggregateTaskView = ({ project, dates, toggleShowTimeComplete, seconds2day
       return 'bg-success border border-success';
     }
   }
+  
 
   const filteredTasks = project.tasks.filter(task => showComplete || task.taskAproved !== 1);
   const noOfAssignedTasks = filteredTasks.length;
 
   const projectTime = projectTimeDetails[project.projectId] || { planned: {}, actual: {}, projectName: '' };
 
+
+  
   return (
     <>
       <td style={{ width: '100%', verticalAlign: 'unset', paddingBottom: 'auto', display: 'flex', alignItems: 'center', border: 'none' }} className="p-0">
@@ -153,11 +186,11 @@ const AggregateTaskView = ({ project, dates, toggleShowTimeComplete, seconds2day
 
         return (
           <td key={i} style={{ padding: '0', fontSize: '15px', width: `${100 / dates.length}%`,minWidth: '80px', }}>
-            <div title='Create New Task'
-              style={{ cursor: 'pointer', paddingTop: '0.2rem', width: '100%', display: 'block', backgroundColor: 'gray', color: 'white', border: 'none', textAlign: 'center', height: '2rem', verticalAlign: 'middle' }}
-              onClick={handleOpenAddTaskDialog}>
-              {plannedTime !== null ? seconds2hrmin(plannedTime) : ''}
-            </div>
+           <div title='Create New Task'
+            style={{ cursor: 'pointer', paddingTop: '0.2rem', width: '100%', display: 'block', backgroundColor: 'gray', color: 'white', border: 'none', textAlign: 'center', height: '2rem', verticalAlign: 'middle' }}
+            onClick={() => handleOpenAddTaskDialog(plannedTime, actualTime, date.ymdDate)}>
+            {plannedTime !== null ? seconds2hrmin(plannedTime) : ''}
+          </div>
             <div style={{ paddingTop: '0.2rem', width: '100%', display: 'block', borderStyle: 'solid none none none', textAlign: 'center', height: '2rem', verticalAlign: 'middle', borderWidth: 'thin' }}>
               {actualTime !== null ? seconds2hrmin(actualTime) : ''}
             </div>
@@ -171,6 +204,14 @@ const AggregateTaskView = ({ project, dates, toggleShowTimeComplete, seconds2day
         onSaveFetchProjects={defaultSaveFetchProjects} // Pass the default function
         onTaskSaved={handleTaskSaved}
       />}
+     {showAssignTask && (
+        <ShowAssignTask 
+          projectName={project.projectName} 
+          taskDate={selectedTaskDate} 
+          onClose={handleCloseAssignTask} 
+        />
+      )}
+
     </>
   );
 }
