@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper
 import { Card, CardContent, CircularProgress, Typography } from '@mui/material';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faRectangleXmark } from '@fortawesome/free-solid-svg-icons';
 import "./PendingTask.css"; // Importing CSS for styling
 
 const PendingTask = ({ onClose }) => {
@@ -58,11 +58,11 @@ const PendingTask = ({ onClose }) => {
         <div className="popup-overlay">
             <div className="popup-container">
             <div className="popup-close-container">
-                    <IconButton className="popup-close" onClick={onClose}>
+                    {/* <IconButton className="popup-close" onClick={onClose}>
                         <FontAwesomeIcon icon={faTimes} size="lg" />
-                    </IconButton>
+                    </IconButton> */}
+                        <FontAwesomeIcon icon={faRectangleXmark} className="close-icon2"onClick={onClose} />
                 </div>
-
 
                 {/* Today's Tasks */}
                 <Card variant="outlined" className="popup-card">
