@@ -1128,7 +1128,7 @@ exports.assignTask = (req, res) => {
   }
 };
 
-  function sendEmailNotification(empEmail, taskId, activity) {
+function sendEmailNotification(empEmail, taskId, activity) {
     let transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
@@ -1874,5 +1874,76 @@ exports.logsDownload = (req, res) => {
     }
     
     return res.status(200).json(results);
+  });
+};
+
+exports.showAssignTask = (req, res) => {
+  const { role, projectName, taskDate, id } = req.query;
+  console.error('Missing required parameters:', { role, projectName, taskDate }); // Validate required parameters
+  if (!role || !projectName || !taskDate) {
+    return res.status(400).json({ message: 'Missing required parameters' });
+  }
+
+  let taskQuery;
+  let queryParams = [projectName, taskDate];
+
+  if (role === 'Admin' || role === 'Team Leader') {
+    // Query for Admin or Team Leader
+    taskQuery = `
+      SELECT 
+        t.TaskName AS Task, 
+        te.Activity, 
+        te.tasklog AS Logs, 
+        ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) + 
+               MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 + 
+               SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Planned,
+        ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) + 
+               MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 + 
+               SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual,
+        te.AssignedTo_emp, 
+        lc.Nickname 
+      FROM Taskemp te
+      INNER JOIN Task t ON te.taskid = t.id
+      INNER JOIN logincrd lc ON te.AssignedTo_emp = lc.id
+      WHERE t.projectName = ? 
+      AND DATE(te.tasktimeemp) = ?`;
+  } else if (role === 'Employee') {
+    // Validate ID for Employee role
+    if (!id) {
+      return res.status(400).json({ message: 'Employee ID is required for role Employee' });
+    }
+
+    // Adjust query and parameters for Employee role
+    taskQuery = `
+      SELECT 
+        t.TaskName AS Task, 
+        te.Activity, 
+        te.tasklog AS Logs, 
+        ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) + 
+               MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 + 
+               SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Planned,
+        ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) + 
+               MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 + 
+               SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual,
+        lc.Nickname 
+      FROM Taskemp te
+      INNER JOIN Task t ON te.taskid = t.id
+      INNER JOIN logincrd lc ON te.AssignedTo_emp = lc.id
+      WHERE t.projectName = ? 
+      AND te.AssignedTo_emp = ? 
+      AND DATE(te.tasktimeemp) = ?`;
+
+    queryParams = [projectName, id, taskDate]; // Ensure correct parameter order
+  } else {
+    return res.status(400).json({ message: 'Invalid role' });
+  }
+
+  // Execute query
+  db.query(taskQuery, queryParams, (err, results) => {
+    if (err) {
+      console.error('Error executing task query:', err);
+      return res.status(500).json({ message: 'Internal server error', error: err.message });
+    }
+    res.status(200).json({ message: 'Success', data: results });
   });
 };

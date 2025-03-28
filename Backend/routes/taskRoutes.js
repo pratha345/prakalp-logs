@@ -25,4 +25,6 @@ router.post('/deleteAssignTask', taskController.deleteAssignTask);
 router.get('/getTodaysTasks', taskController.getTodaysTasks);
 router.get('/getPendingTasks', taskController.getPendingTasks);
 router.get('/logsDownload', taskController.logsDownload);
+router.get('/showAssignTask', taskController.showAssignTask);
+
 module.exports = router;
