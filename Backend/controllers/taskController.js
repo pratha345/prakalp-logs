@@ -194,12 +194,10 @@ exports.createTask = (req, res) => {
         
         </div>  </div>
 
-
-    <!-- Copyright Footer -->
-    <div style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">
-        Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved.
-    </div>
-    </div>`,
+        <div style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">
+          Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved | Prakalp v 2.0
+        </div>
+      </div>`
     };
 
     transporter.sendMail(mailOptions, (error, info) => {
@@ -1119,7 +1117,9 @@ exports.assignTask = (req, res) => {
         const finalmsg = `Task assigned successfully to ${rowqueryResult.Name}.`;
 
         if (sendEmail) {
-          sendEmailNotification(rowqueryResult.Email, valuetask, newActivity);
+          const hours = Math.floor(newTiming / 3600);
+          const minutes = Math.floor((newTiming % 3600) / 60);
+          sendEmailNotification(projectName, rowqueryResult.Email, hours, minutes, taskName, newAssignDate, newActivity);
         }
 
         res.send(finalmsg);
@@ -1128,20 +1128,20 @@ exports.assignTask = (req, res) => {
   }
 };
 
-function sendEmailNotification(empEmail, taskId, activity) {
-    let transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD,
-      },
-    });
+function sendEmailNotification(projectName, empEmail, inputhraray, inputminaray, taskName, Dateassign, activity) {
+  let transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASSWORD,
+    },
+  });
 
-    let mailOptions = {
-      from: `Prakalp <${process.env.EMAIL_USER}>`,
-      to: empEmail,
-      subject: `New Subtask Assigned`,
-      html: `
+  let mailOptions = {
+    from: `Prakalp <${process.env.EMAIL_USER}>`,
+    to: empEmail,
+    subject: `New Subtask Assigned`,
+    html: `
       <div style="font-family: Arial, sans-serif; color: #333;">
         <p>Dear Team Member,</p>
         <p>Here are your assigned subtask details:</p>
@@ -1167,7 +1167,7 @@ function sendEmailNotification(empEmail, taskId, activity) {
         </div>  </div>
 
         <div style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">
-          Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved.
+          Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved | Prakalp v 2.0
         </div>
       </div>`,
     };
