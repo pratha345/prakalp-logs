@@ -1819,7 +1819,8 @@ exports.logsDownload = (req, res) => {
     FROM Taskemp te
     JOIN Task t ON te.taskid = t.id
     JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
-    WHERE te.tasktimeemp BETWEEN ? AND ?
+    WHERE te.tasktimeemp >= CONCAT(?, ' 00:00:00') 
+    AND te.tasktimeemp <= CONCAT(?, ' 23:59:59')
     ORDER BY Employee ASC, Date ASC;
   `;
 
