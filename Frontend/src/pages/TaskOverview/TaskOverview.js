@@ -232,13 +232,22 @@ function TaskOverview() {
     setShowAddTaskModal(false);
   };
 
-  const fetchProjects = async (filters = { amc: false, internal: false, lessThanTenTasks: false, aToZ: false }) => {
-    if (filters.amc || filters.internal || filters.lessThanTenTasks) {
-      setIsFunnelFilled(true); // Set to true if any filter is being used
-    } else {
-      setIsFunnelFilled(false); // Set to false if no filters are applied
+  const fetchProjects = async (
+    filters = {
+      amc: false,
+      internal: false,
+      lessThanTenTasks: false,
+      aToZ: false,
+      hrProjects: false, // ✅ New filter added
     }
-
+  ) => {
+    setIsFunnelFilled(
+      filters.amc ||
+      filters.internal ||
+      filters.lessThanTenTasks ||
+      filters.hrProjects
+    );
+  
     try {
       const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
         method: 'POST',
@@ -252,43 +261,49 @@ function TaskOverview() {
           internal: filters.internal,
         }),
       });
-
+  
       const contentType = response.headers.get('Content-Type');
-      let data;
-      if (contentType && contentType.includes('application/json')) {
-        data = await response.json();
-      } else {
-        data = await response.text();
-      }
-
+      const data = contentType && contentType.includes('application/json')
+        ? await response.json()
+        : await response.text();
+  
       if (data.message === 'No Task Assign') {
         setNoTaskMessage(data.message);
         setProjects([]);
       } else {
         let filteredProjects = data;
-
-        // Apply A to Z sorting if the option is checked
+  
+        // ✅ HR Projects filter
+        if (filters.hrProjects) {
+          filteredProjects = filteredProjects.filter(project =>
+            project.projectName?.startsWith('HR ')
+          );
+        }
+  
+        // ✅ A-Z or Sales Order sorting
         if (filters.aToZ) {
           filteredProjects.sort((a, b) => a.projectName.localeCompare(b.projectName));
         } else {
           filteredProjects.sort((a, b) => a.projectSalesOrder.localeCompare(b.projectSalesOrder));
         }
-
-        // Apply filter for less than 10 tasks
+  
+        // ✅ Filter projects with less than 10 tasks
         if (filters.lessThanTenTasks) {
-          filteredProjects = filteredProjects.filter(project => project.tasks.length < 10 && project.tasks.length > 0);
+          filteredProjects = filteredProjects.filter(
+            project => project.tasks.length < 10 && project.tasks.length > 0
+          );
         }
-
+  
         setProjects(filteredProjects);
         setNoTaskMessage('');
       }
-
+  
       setLoading(false);
     } catch (error) {
       console.error('Error:', error);
       setLoading(false);
     }
-  };
+  };  
 
   const handleOpenEditProjectDialog = (project) => {
     setSelectedProject({
