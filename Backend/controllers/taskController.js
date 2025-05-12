@@ -336,7 +336,7 @@ exports.taskOverview = (req, res) => {
         }
       } else {
         // Base query for employee: only include projects where the user is assigned
-        selectProjectQuery = `SELECT DISTINCT p.* FROM projects p JOIN task t ON p.ProjectName = t.projectName JOIN taskemp te ON te.taskid = t.id WHERE te.AssignedTo_emp = ? `;
+        selectProjectQuery = `SELECT DISTINCT p.* FROM projects p JOIN Task t ON p.ProjectName = t.projectName JOIN Taskemp te ON te.taskid = t.id WHERE te.AssignedTo_emp = ? `;
         projectFilterParams = [u_id];
 
         let sort_Status = '';
