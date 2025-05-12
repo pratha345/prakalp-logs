@@ -129,7 +129,6 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
             maxWidth: '500px',
           },
         }}
-        style={{ bottom: "32%", margin: "0", position: "absolute" }}
       >
         <DialogTitle
           id="time-complete-title"
