@@ -87,7 +87,6 @@ const handleSave = () => {
     .then(response => {
       onSaveFetchProjects();
       toast.success(response.data);
-      setTimeout(onClose, 1500);
     })
     .catch(error => {
       console.error('Error assigning task:', error);
@@ -101,6 +100,7 @@ const handleSave = () => {
       setMinutes(0);
       setNewAssignDate(new Date().toISOString().substr(0, 10));
       setNewActivity('');
+      setActivity('');
       setSelectedTask('');
       setSendEmail(false);
       setUpdateTask(false);
