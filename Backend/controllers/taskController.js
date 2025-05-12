@@ -308,35 +308,56 @@ exports.taskOverview = (req, res) => {
         filterClause = projectFilter.length > 0 ? `(${projectFilter.join(' OR ')})` : '';
       }
 
-      // Start building the query
-      selectProjectQuery = 'SELECT * FROM projects';
-
-      // Check if there are any sorting conditions
-      if (proj_sort_str === '') {
-        // If no sorting, just add the filter clause if it exists
-        if (filterClause) {
-          selectProjectQuery += ` WHERE ${filterClause} ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
+      if (U_type === 'Admin' || U_type === 'Team Leader') {
+        selectProjectQuery = 'SELECT * FROM projects';
+        // Check if there are any sorting conditions
+        if (proj_sort_str === '') {
+          // If no sorting, just add the filter clause if it exists
+          if (filterClause) {
+            selectProjectQuery += ` WHERE ${filterClause} ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
+          } else {
+            // If no filter, just add default ordering
+            selectProjectQuery += ` ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
+          }
         } else {
-          // If no filter, just add default ordering
+          // Prepare the status condition
+          const sort_Status = proj_sort.map(status => `'${status}'`).join(',');
+
+          // Always include the status filter
+          selectProjectQuery += ` WHERE Status IN (${sort_Status})`;
+
+          // If there's an additional filter, combine it with AND
+          if (filterClause) {
+            selectProjectQuery += ` AND ${filterClause}`;
+          }
+
+          // Add the default ordering at the end
           selectProjectQuery += ` ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
         }
       } else {
-        // Prepare the status condition
-        const sort_Status = proj_sort.map(status => `'${status}'`).join(',');
+        // Base query for employee: only include projects where the user is assigned
+        selectProjectQuery = `SELECT DISTINCT p.* FROM projects p JOIN task t ON p.ProjectName = t.projectName JOIN taskemp te ON te.taskid = t.id WHERE te.AssignedTo_emp = ? `;
+        projectFilterParams = [u_id];
 
-        // Always include the status filter
-        selectProjectQuery += ` WHERE Status IN (${sort_Status})`;
+        let sort_Status = '';
+        if (proj_sort_str !== '') {
+          const placeholders = proj_sort.map(() => '?').join(', ');
+          sort_Status = ` AND p.Status IN (${placeholders})`;
+          projectFilterParams.push(...proj_sort);
+        }
 
-        // If there's an additional filter, combine it with AND
         if (filterClause) {
           selectProjectQuery += ` AND ${filterClause}`;
         }
 
-        // Add the default ordering at the end
-        selectProjectQuery += ` ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
+        selectProjectQuery += sort_Status; // Append status filter at the correct point
+        selectProjectQuery += ` ORDER BY p.ProjectName ASC, p.id ASC, p.sales_order ASC`;
+
       }
 
-      db.query(selectProjectQuery, (err, projectResults) => {
+
+
+      db.query(selectProjectQuery, projectFilterParams, (err, projectResults) => {
         if (err) {
           console.error('Error executing project query:', err.stack);
           return res.status(500).send('Database query error');
@@ -467,7 +488,7 @@ exports.aggViewPATimes = (req, res) => {
 
   db.query(sqlGetTaskIds, projectName, (err, taskResults) => {
     if (err) {
-     // console.log('Error executing task ID query:', err);
+      // console.log('Error executing task ID query:', err);
       res.status(500).json({ error: 'Error executing task ID query' });
       return;
     }
@@ -486,7 +507,7 @@ exports.aggViewPATimes = (req, res) => {
 
     db.query(sqlGetSums, [dates, taskIds], (err, sumResults) => {
       if (err) {
-       // console.log('Error executing SUM query:', err);
+        // console.log('Error executing SUM query:', err);
         res.status(500).json({ error: 'Error executing SUM query' });
         return;
       }
@@ -511,7 +532,7 @@ exports.indViewPATimes = (req, res) => {
 
   db.query(sqlGetTaskIds, projectName, (err, taskResults) => {
     if (err) {
-     // console.log('Error executing task ID query:', err);
+      // console.log('Error executing task ID query:', err);
       res.status(500).json({ error: 'Error executing task ID query' });
       return;
     }
@@ -550,7 +571,7 @@ exports.indViewPATimes = (req, res) => {
 
     db.query(sqlGetSums, queryParams, (err, sumResults) => {
       if (err) {
-       // console.log('Error executing ind query:', err);
+        // console.log('Error executing ind query:', err);
         res.status(500).json({ error: 'Error executing SUM query' });
         return;
       }
@@ -558,7 +579,7 @@ exports.indViewPATimes = (req, res) => {
       const empIds = sumResults.map(result => result.empid);
 
       if (empIds.length === 0) {
-       // console.log('No employee data found for the given filter');
+        // console.log('No employee data found for the given filter');
         res.json(sumResults); // No results, return empty array
         return;
       }
@@ -571,7 +592,7 @@ exports.indViewPATimes = (req, res) => {
 
       db.query(sqlGetNicknames, [empIds], (err, nicknameResults) => {
         if (err) {
-         // console.log('Error executing nickname query:', err);
+          // console.log('Error executing nickname query:', err);
           res.status(500).json({ error: 'Error executing Nickname query' });
           return;
         }
@@ -585,7 +606,7 @@ exports.indViewPATimes = (req, res) => {
           ...result,
           nickname: nicknameMap[result.empid] || null
         }));
-        
+
         res.json(finalResults);
       });
     });
@@ -663,7 +684,7 @@ exports.completeTask = (req, res) => {
 
     db.query(updateTaskEmpQuery, updateTaskEmpValues, (err, result) => {
       if (err) {
-       // console.log(err);
+        // console.log(err);
         return res.status(500).send('Error');
       }
       res.send('Success');
@@ -1018,13 +1039,13 @@ exports.task = (req, res) => {
 
 exports.assignTask = (req, res) => {
   const {
-    valuetask, 
+    valuetask,
     projectName,
     taskName,
     employeeId,
     sendEmail,
-    updateTask, 
-    oldTiming,  
+    updateTask,
+    oldTiming,
     newTiming,
     oldAssignDate,  // Store old assigned date
     newAssignDate,  // New assigned date
@@ -1170,14 +1191,14 @@ function sendEmailNotification(projectName, empEmail, inputhraray, inputminaray,
           Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved | Prakalp v 2.0
         </div>
       </div>`,
-    };
-
-    transporter.sendMail(mailOptions, (error, info) => {
-      if (error) {
-        console.error('Error sending email:', error);
-      }
-    });
   };
+
+  transporter.sendMail(mailOptions, (error, info) => {
+    if (error) {
+      console.error('Error sending email:', error);
+    }
+  });
+};
 
 exports.employeeLogs = async (req, res) => {
   const { employeeId, fromDate, toDate } = req.body;
@@ -1482,7 +1503,7 @@ exports.saveEditTask = (req, res) => {
         });
       }
     } else {
-     // console.log('Task not found for project:', projectName, 'and original task name:', originalTaskName);
+      // console.log('Task not found for project:', projectName, 'and original task name:', originalTaskName);
       return res.status(404).send('Task not found');
     }
   });
@@ -1690,27 +1711,27 @@ exports.deleteAssignTask = (req, res) => {
 // Today's Tasks
 exports.getTodaysTasks = (req, res) => {
   // console.log("Request received for getTodaysTasks");
-  
+
   // Extract token from headers
-   const token = req.headers.authorization; // Support both body and headers
+  const token = req.headers.authorization; // Support both body and headers
 
   if (!token) {
-     //     console.error("Token is missing from request");
-      return res.status(400).json({ error: "Token is required" });
+    //     console.error("Token is missing from request");
+    return res.status(400).json({ error: "Token is required" });
   }
 
   let userData;
   try {
-      userData = decryptToken(token);
-      // console.log("Decoded user data:", userData);
+    userData = decryptToken(token);
+    // console.log("Decoded user data:", userData);
   } catch (err) {
-      console.error("Token decryption failed:", err);
-      return res.status(400).json({ error: "Invalid token" });
+    console.error("Token decryption failed:", err);
+    return res.status(400).json({ error: "Invalid token" });
   }
 
   if (!userData || !userData.Name) {
-      console.error("Invalid user data from token");
-      return res.status(400).json({ error: "Invalid user data" });
+    console.error("Invalid user data from token");
+    return res.status(400).json({ error: "Invalid user data" });
   }
 
   const employeeName = userData.Name;
@@ -1735,12 +1756,12 @@ ORDER BY Employee ASC, Date ASC;
 `;
 
   db.query(query, [employeeName], (err, results) => {
-      if (err) {
-          console.error("Database error:", err);
-          return res.status(500).json({ error: "Database query failed", details: err });
-      }
-      // console.log("Query results:", results);
-      res.json(results);
+    if (err) {
+      console.error("Database error:", err);
+      return res.status(500).json({ error: "Database query failed", details: err });
+    }
+    // console.log("Query results:", results);
+    res.json(results);
   });
 };
 // Pending Tasks
@@ -1751,16 +1772,16 @@ exports.getPendingTasks = (req, res) => {
   const token = req.headers.authorization; // Support both body and headers
 
   if (!token) {
-      return res.status(400).json({ error: "Token is required" });
+    return res.status(400).json({ error: "Token is required" });
   }
 
   let userData;
   try {
-      userData = decryptToken(token);
-      // console.log("Decoded user data:", userData);
+    userData = decryptToken(token);
+    // console.log("Decoded user data:", userData);
   } catch (err) {
-      console.error("Token decryption failed:", err);
-      return res.status(400).json({ error: "Invalid token" });
+    console.error("Token decryption failed:", err);
+    return res.status(400).json({ error: "Invalid token" });
   }
 
   const employeeId = userData.id;
@@ -1784,12 +1805,12 @@ ORDER BY te.tasktimeemp DESC;
   `;
 
   db.query(query, [employeeId], (err, results) => {
-      if (err) {
-          console.error("Database error:", err);
-          return res.status(500).json({ error: "Database query failed", details: err });
-      }
-      // console.log("Query results:", results);
-      res.json(results);
+    if (err) {
+      console.error("Database error:", err);
+      return res.status(500).json({ error: "Database query failed", details: err });
+    }
+    // console.log("Query results:", results);
+    res.json(results);
   });
 };
 //Logs Download
@@ -1837,14 +1858,14 @@ exports.logsDownload = (req, res) => {
     if (format === 'excel') {
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Logs');
-    
+
       // Define columns and apply header styling
       worksheet.columns = Object.keys(results[0]).map((key) => ({
         header: key,
         key,
         width: 20, // Adjust column width as needed
       }));
-    
+
       // Apply background color and text formatting to the header row
       worksheet.getRow(1).eachCell((cell) => {
         cell.fill = {
@@ -1861,19 +1882,19 @@ exports.logsDownload = (req, res) => {
           right: { style: 'thin' },
         };
       });
-    
+
       // Add rows
       results.forEach((row) => worksheet.addRow(row));
-    
+
       res.setHeader(
         'Content-Type',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       );
       res.setHeader('Content-Disposition', 'attachment; filename=logs.xlsx');
-    
+
       return workbook.xlsx.write(res).then(() => res.end());
     }
-    
+
     return res.status(200).json(results);
   });
 };
