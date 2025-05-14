@@ -164,7 +164,6 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
             onSaveFetchProjects();
             onTaskSaved();
             toast.success('Task added successfully!');
-            setTimeout(onClose, 2500);
         } else if (response.data === 'Last Task exist') {
             toast.warning('Already Last Task exists');
         }
