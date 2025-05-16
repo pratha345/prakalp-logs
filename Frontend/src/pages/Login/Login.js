@@ -297,7 +297,7 @@ function Login() {
                         <hr />
                         <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}
                         >
-                        
+                        <div className="google-login-wrapper">
                         <GoogleLogin
                           onSuccess={handleGoogleLoginSuccess}
                           onFailure={handleGoogleLoginFailure}
@@ -312,6 +312,7 @@ function Login() {
                           <i className="fab fa-google fa-fw"></i>{" "}
                           <strong>Login with Protovec Account.</strong> */}
                         </GoogleLogin>
+                        </div>
                         </GoogleOAuthProvider>
                       </form>
                       {message && <p style={{color:'red'}}>{message}</p>}

@@ -65,3 +65,9 @@ input[type="number"] {
   border-radius: 30px;
   padding: 1.5rem;
 }
+.google-login-wrapper {
+display: flex;
+justify-content: center;
+margin-top: 1rem;
+margin-bottom: 1rem;
+}
