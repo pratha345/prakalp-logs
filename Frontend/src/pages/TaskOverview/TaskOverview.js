@@ -98,6 +98,8 @@ function TaskOverview() {
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false); // Manage dialog open/close
   const [filterOptions, setFilterOptions] = useState({ amc: false, internal: false, lessThanTenTasks: false, hrProjects: false, inactiveprojects: true,  });
   const [showPendingTask, setShowPendingTask] = useState(false);
+  
+  var userData = getUserDataFromToken();
 
   useEffect(() => {
     // Check if user just logged in
@@ -233,22 +235,34 @@ function TaskOverview() {
   };
 
   const fetchProjects = async (
-    filters = {
-      amc: false,
-      internal: false,
-      lessThanTenTasks: false,
-      aToZ: false,
-      hrProjects: false,
-      inactiveprojects: true,
-    }
-  ) => {
-    setIsFunnelFilled(
-      filters.amc ||
-      filters.internal ||
-      filters.lessThanTenTasks ||
-      filters.hrProjects ||
-      filters.inactiveprojects
-    );
+  filters = {
+    amc: false,
+    internal: false,
+    lessThanTenTasks: false,
+    aToZ: false,
+    hrProjects: false,
+    inactiveprojects: true,
+  }
+) => {
+  const superUserRoles = new Set([
+    'Admin',
+    'Team Leader'
+  ]);
+
+  const normalizedEmail = userData?.Type;
+  const isAdminUser = superUserRoles.has(normalizedEmail);
+  
+  if (isAdminUser) {
+    filters.inactiveprojects = false;
+  }
+
+  setIsFunnelFilled(
+    filters.amc ||
+    filters.internal ||
+    filters.lessThanTenTasks ||
+    filters.hrProjects ||
+    filters.inactiveprojects
+  );
 
     try {
       const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
@@ -427,7 +441,6 @@ function TaskOverview() {
     };
   }, []);
 
-  const userData = getUserDataFromToken();
 
   const handleOpenSettingsDialog = () => {
     setSettingsDialogOpen(true);

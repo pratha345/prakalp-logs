@@ -292,6 +292,7 @@ exports.taskOverview = (req, res) => {
 
       let selectProjectQuery;
       let projectFilter = [];
+      let projectFilterParams = [];
 
       // Apply filters based on AMC and Internal
       if (amc) {
