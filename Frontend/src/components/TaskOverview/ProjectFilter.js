@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import {
   Dialog,
@@ -11,31 +11,47 @@ import {
 } from '@mui/material';
 
 const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions }) => {
-  const [amcChecked, setAmcChecked] = useState(filterOptions.amc);
-  const [internalChecked, setInternalChecked] = useState(filterOptions.internal);
-  const [lessThanTenTasksChecked, setLessThanTenTasksChecked] = useState(filterOptions.lessThanTenTasks);
-  const [aToZChecked, setAToZChecked] = useState(filterOptions.aToZ);
-  const [hrProjectsChecked, setHrProjectsChecked] = useState(filterOptions.hrProjects); // ✅ New
-
   const theme = createTheme({
     typography: {
       fontFamily: 'Nunito, sans-serif',
     },
   });
 
-  useEffect(() => {
-    setAmcChecked(filterOptions.amc);
-    setInternalChecked(filterOptions.internal);
-    setLessThanTenTasksChecked(filterOptions.lessThanTenTasks);
-    setAToZChecked(filterOptions.aToZ);
-    setHrProjectsChecked(filterOptions.hrProjects); // ✅ Sync new filter
-  }, [filterOptions]);
+  const handleExclusiveChange = (event) => {
+    const { name, checked } = event.target;
 
-  const handleCheckboxChange = (event) => {
-    setFilterOptions(prevOptions => ({
-      ...prevOptions,
-      [event.target.name]: event.target.checked,
-    }));
+    if (checked) {
+      setFilterOptions({
+        amc: false,
+        internal: false,
+        lessThanTenTasks: false,
+        aToZ: false,
+        hrProjects: false,
+        inactiveprojects: false,
+        [name]: true,
+      });
+    } else {
+      // Allow clearing all filters if unchecking the currently selected one
+      setFilterOptions({
+        amc: false,
+        internal: false,
+        lessThanTenTasks: false,
+        aToZ: false,
+        hrProjects: false,
+        inactiveprojects: false,
+      });
+    }
+  };
+
+  const handleClearAll = () => {
+    setFilterOptions({
+      amc: false,
+      internal: false,
+      lessThanTenTasks: false,
+      aToZ: false,
+      hrProjects: false,
+      inactiveprojects: false,
+    });
   };
 
   const handleSave = () => {
@@ -48,58 +64,31 @@ const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions 
       <Dialog open={open} onClose={onClose}>
         <DialogTitle>Filter projects</DialogTitle>
         <DialogContent>
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={filterOptions.amc}
-                onChange={handleCheckboxChange}
-                name="amc"
-              />
-            }
-            label="AMC"
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={filterOptions.internal}
-                onChange={handleCheckboxChange}
-                name="internal"
-              />
-            }
-            label="Internal"
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={filterOptions.lessThanTenTasks}
-                onChange={handleCheckboxChange}
-                name="lessThanTenTasks"
-              />
-            }
-            label="Less than 10 tasks"
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={filterOptions.aToZ}
-                onChange={handleCheckboxChange}
-                name="aToZ"
-              />
-            }
-            label="A to Z"
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={filterOptions.hrProjects}
-                onChange={handleCheckboxChange}
-                name="hrProjects"
-              />
-            }
-            label="HR Projects"
-          />
+          {[
+            { name: 'amc', label: 'AMC' },
+            { name: 'internal', label: 'Internal' },
+            { name: 'lessThanTenTasks', label: 'Less than 10 tasks' },
+            { name: 'aToZ', label: 'A to Z' },
+            { name: 'hrProjects', label: 'HR Projects' },
+            { name: 'inactiveprojects', label: 'Hide inactive projects (7+ days)' },
+          ].map(({ name, label }) => (
+            <FormControlLabel
+              key={name}
+              control={
+                <Checkbox
+                  name={name}
+                  checked={!!filterOptions[name]}
+                  onChange={handleExclusiveChange}
+                />
+              }
+              label={label}
+            />
+          ))}
         </DialogContent>
         <DialogActions>
+          <Button onClick={handleClearAll} variant="outlined" color="error">
+            Clear All
+          </Button>
           <Button onClick={handleSave} variant="contained" color="success">
             Save
           </Button>
