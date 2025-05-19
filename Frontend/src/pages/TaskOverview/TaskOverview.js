@@ -61,7 +61,7 @@ const getBackgroundColor = (proj_status) => {
 
 function TaskOverview() {
 
- 
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -96,8 +96,8 @@ function TaskOverview() {
   const [progress, setProgress] = useState(0);
   const [noTaskMessage, setNoTaskMessage] = useState('');
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false); // Manage dialog open/close
-  const [filterOptions, setFilterOptions] = useState({ amc: false, internal: false, lessThanTenTasks: false });
- const [showPendingTask, setShowPendingTask] = useState(false);
+  const [filterOptions, setFilterOptions] = useState({ amc: false, internal: false, lessThanTenTasks: false, hrProjects: false, inactiveprojects: true,  });
+  const [showPendingTask, setShowPendingTask] = useState(false);
 
   useEffect(() => {
     // Check if user just logged in
@@ -166,13 +166,13 @@ function TaskOverview() {
     const newDates = [];
     const baseDate = new Date(today); // Use the original Date object
     baseDate.setUTCHours(0, 0, 0, 0); // Ensure UTC midnight
-  
+
     for (let i = 0; i < 7; i++) {
       const newDate = new Date(baseDate);
       newDate.setUTCDate(baseDate.getUTCDate() + startDateIndex + i); // Use UTC functions
-  
+
       const formattedDate = newDate.toISOString().split('T')[0]; // YYYY-MM-DD
-  
+
       newDates.push({
         date: newDate,
         ymdDate: formattedDate,
@@ -185,7 +185,7 @@ function TaskOverview() {
         isSunday: newDate.getUTCDay() === 0, // Check UTC Sunday
       });
     }
-  
+
     setDates(newDates);
   }, [startDateIndex]);
 
@@ -202,7 +202,7 @@ function TaskOverview() {
     setStartDate(today);
     const indexOffset = Math.floor((today - today) / (1000 * 60 * 60 * 24));
     setStartDateIndex(indexOffset);
-};
+  };
 
   const handleDateChange = (selectedDate) => {
     showLoadingMask();
@@ -238,16 +238,18 @@ function TaskOverview() {
       internal: false,
       lessThanTenTasks: false,
       aToZ: false,
-      hrProjects: false, // ✅ New filter added
+      hrProjects: false,
+      inactiveprojects: true,
     }
   ) => {
     setIsFunnelFilled(
       filters.amc ||
       filters.internal ||
       filters.lessThanTenTasks ||
-      filters.hrProjects
+      filters.hrProjects ||
+      filters.inactiveprojects
     );
-  
+
     try {
       const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
         method: 'POST',
@@ -261,49 +263,62 @@ function TaskOverview() {
           internal: filters.internal,
         }),
       });
-  
+
       const contentType = response.headers.get('Content-Type');
       const data = contentType && contentType.includes('application/json')
         ? await response.json()
         : await response.text();
-  
+
       if (data.message === 'No Task Assign') {
         setNoTaskMessage(data.message);
         setProjects([]);
       } else {
         let filteredProjects = data;
-  
+
+        // ✅ inactive Projects filter
+        if (filters.inactiveprojects) {
+          filteredProjects = filteredProjects
+            .filter(project => {
+              const maxDate = new Date(project.maxSubtaskDate);
+              const today = new Date();
+
+              const timeDiff = today.getTime() - maxDate.getTime();
+              const dayDiff = timeDiff / (1000 * 3600 * 24);
+              return dayDiff <= 7;
+            });
+        }
+
         // ✅ HR Projects filter
         if (filters.hrProjects) {
           filteredProjects = filteredProjects.filter(project =>
             project.projectName?.startsWith('HR ')
           );
         }
-  
+
         // ✅ A-Z or Sales Order sorting
         if (filters.aToZ) {
           filteredProjects.sort((a, b) => a.projectName.localeCompare(b.projectName));
         } else {
           filteredProjects.sort((a, b) => a.projectSalesOrder.localeCompare(b.projectSalesOrder));
         }
-  
+
         // ✅ Filter projects with less than 10 tasks
         if (filters.lessThanTenTasks) {
           filteredProjects = filteredProjects.filter(
             project => project.tasks.length < 10 && project.tasks.length > 0
           );
         }
-  
+
         setProjects(filteredProjects);
         setNoTaskMessage('');
       }
-  
+
       setLoading(false);
     } catch (error) {
       console.error('Error:', error);
       setLoading(false);
     }
-  };  
+  };
 
   const handleOpenEditProjectDialog = (project) => {
     setSelectedProject({
@@ -502,32 +517,32 @@ function TaskOverview() {
                   </div>
                 </th>
                 {dates.map((date, index) => {
-                      const currentDate = new Date(date.date);
-                      currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
+                  const currentDate = new Date(date.date);
+                  currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
 
-                      const isSunday = currentDate.getDay() === 0;
-                      const isToday = currentDate.getTime() === today.getTime(); // Check if it's today
+                  const isSunday = currentDate.getDay() === 0;
+                  const isToday = currentDate.getTime() === today.getTime(); // Check if it's today
 
-                      return (
-                        <th
-                          ref={tableRef}
-                          key={index}
-                          className={isSunday ? 'th1th' : `th${date.day}`}
-                          style={{
-                            backgroundColor: isToday ? 'rgba(4, 255, 0, 0.98)' // Apply orange for today's date
-                              : isSunday? 'red' // Apply red for Sundays
-                              : '', // Default background for other days
-                            color: 'white',
-                            width: `${100 / dates.length}%`,
-                            minWidth: '80px'
-                          }}
-                        >
-                          {currentDate.toLocaleString('default', { month: 'short', day: 'numeric' })}
-                          <br />
-                          [ {currentDate.toLocaleString('default', { weekday: 'short' })} ]
-                        </th>
-                      );
-                    })}
+                  return (
+                    <th
+                      ref={tableRef}
+                      key={index}
+                      className={isSunday ? 'th1th' : `th${date.day}`}
+                      style={{
+                        backgroundColor: isToday ? 'rgba(4, 255, 0, 0.98)' // Apply orange for today's date
+                          : isSunday ? 'red' // Apply red for Sundays
+                            : '', // Default background for other days
+                        color: 'white',
+                        width: `${100 / dates.length}%`,
+                        minWidth: '80px'
+                      }}
+                    >
+                      {currentDate.toLocaleString('default', { month: 'short', day: 'numeric' })}
+                      <br />
+                      [ {currentDate.toLocaleString('default', { weekday: 'short' })} ]
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody id="projectviewtbody">
@@ -571,7 +586,7 @@ function TaskOverview() {
                               <IndividualTaskView
                                 key={task.taskId}
                                 project={project}
-                                employee={{"id":userData.id}}
+                                employee={{ "id": userData.id }}
                                 task={task}
                                 dates={dates}
                                 toggleShowTimeComplete={toggleShowTimeComplete}
@@ -640,7 +655,7 @@ function TaskOverview() {
             />
           )}
           {showPendingTask && (
-            <PendingTask onClose={() => setShowPendingTask(false)} 
+            <PendingTask onClose={() => setShowPendingTask(false)}
             />)}
           <Footer />
         </>
