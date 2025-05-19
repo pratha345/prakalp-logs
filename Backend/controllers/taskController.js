@@ -336,8 +336,28 @@ exports.taskOverview = (req, res) => {
         }
       } else {
         // Base query for employee: only include projects where the user is assigned
-        selectProjectQuery = `SELECT DISTINCT p.* FROM projects p JOIN Task t ON p.ProjectName = t.projectName JOIN Taskemp te ON te.taskid = t.id WHERE te.AssignedTo_emp = ? `;
-        projectFilterParams = [u_id];
+        selectProjectQuery = `SELECT DISTINCT
+          p.*,
+          latest_te.latest_tasktimeemp as max_subtask_date
+          FROM
+          projects p
+          JOIN Task t ON p.ProjectName = t.projectName
+          JOIN Taskemp te ON te.taskid = t.id
+          JOIN (
+          SELECT
+          t.projectName,
+          MAX(te.tasktimeemp) AS latest_tasktimeemp
+          FROM
+          Task t
+          JOIN Taskemp te ON te.taskid = t.id
+          WHERE
+          te.AssignedTo_emp = ?
+          GROUP BY
+          t.projectName
+          ) AS latest_te ON latest_te.projectName = t.projectName
+          WHERE
+          te.AssignedTo_emp = ?`;
+        projectFilterParams = [u_id, u_id];
 
         let sort_Status = '';
         if (proj_sort_str !== '') {
@@ -366,13 +386,15 @@ exports.taskOverview = (req, res) => {
         let response = [];
         let count = 0;
         projectResults.forEach(project => {
+          const utcDate = new Date(project.max_subtask_date);
+          const localDateOnly = utcDate.toLocaleDateString('en-CA');
           const projectId = project.id;
           const projectName = project.ProjectName;
           const projectSalesOrder = project.sales_order;
           const proj_status = project.Status;
           const projectLastTask = project.lasttask;
           const exactLastTask = project.taskid;
-
+          const maxSubtaskDate = localDateOnly;
           let selcttask;
           let queryParams;
 
@@ -459,6 +481,8 @@ exports.taskOverview = (req, res) => {
                 proj_status,
                 projectLastTask,
                 exactLastTask,
+                exactLastTask,
+                maxSubtaskDate,
                 requiredTime,
                 takenTime,
                 tasks
