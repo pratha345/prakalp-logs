@@ -19,6 +19,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
 import { TextField } from '@mui/material';
 import LiveHelpIcon from '@mui/icons-material/LiveHelp';
 import Doc from '../../assets/Documentation/Prakalp.pdf';
+import AssignMultipleTaskDialog from './Dropdown/AssignMultipleTaskDialog';
  
 function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved }) {
  
@@ -27,6 +28,7 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [addProjectDialogOpen, setAddProjectDialogOpen] = useState(false);
   const [assignTaskDialogOpen, setAssignTaskDialogOpen] = useState(false);
+  const [multiAssignTaskDialogOpen, setMultiAssignTaskDialogOpen] = useState(false);
   const [addTaskDialogOpen, setAddTaskDialogOpen] = useState(false);
   const [addEmployeeDialogOpen, setAddEmployeeDialogOpen] = useState(false);
   const [logoutPopupOpen, setLogoutPopupOpen] = useState(false);
@@ -82,6 +84,13 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   };
   const handleCloseAssignTaskDialog = () => {
     setAssignTaskDialogOpen(false);
+  };
+  const handleOpenMultiAssignTaskDialog = () => {
+    setShowMenuDropdown(!showMenuDropdown);
+    setMultiAssignTaskDialogOpen(true);
+  };
+  const handleCloseMultiAssignTaskDialog = () => {
+    setMultiAssignTaskDialogOpen(false);
   };
  
   const userdata = getUserDataFromToken();
@@ -363,6 +372,9 @@ const handlePreviousOneDayClick = () => {
                   <div><button className='dropdown-item d-flex align-items-center' onClick={handleOpenAssignTaskDialog} title="Assign Task">
                     <div className='mr-3'><div className='icon-circle bg-warning'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div></div><div>Assign Task</div></button></div>
                   <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+                  <div><button className='dropdown-item d-flex align-items-center' onClick={handleOpenMultiAssignTaskDialog} title="Assign Many Tasks">
+                    <div className='mr-3'><div className='icon-circle bg-warning'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div></div><div>Assign Many<br></br>Subtasks at Once</div></button></div>
+                  <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
                   <div onClick={handleOpenSettingsDialog}><button className="dropdown-item d-flex align-items-center" onClick={onOpenSettingsDialog} title="Setting">
                     <div className="mr-3"><div className="icon-circle bg-secondary"><FontAwesomeIcon icon={faGear} style={{ color: "white" }} /></div></div><div>Setting</div></button></div>
                     <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
@@ -380,6 +392,7 @@ const handlePreviousOneDayClick = () => {
               <AddEmployee openDialog={addEmployeeDialogOpen} handleClose={handleCloseAddEmployeeDialog} />
               <SettingsDialog open={settingsDialogOpen} onClose={onSettingsClose} onApply={onSettingsApply} onSaveFetchProjects={onSaveFetchProjects} />
               <AssignTaskDialog open={assignTaskDialogOpen} onClose={handleCloseAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} fetchTaskDetails={fetchTaskDetails} />
+              <AssignMultipleTaskDialog open={multiAssignTaskDialogOpen} onClose={handleCloseMultiAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} />
               <AddNewProject open={addProjectDialogOpen} onClose={handleCloseAddProjectDialog} onSaveFetchProjects={onSaveFetchProjects} />
               <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
               <LogsDownloadPopup open={logsDownloadPopupOpen} handleClose={handleCloseLogsDownloadPopup} />
