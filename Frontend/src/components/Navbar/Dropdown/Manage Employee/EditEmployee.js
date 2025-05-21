@@ -318,14 +318,16 @@ const EditEmployee = ({
         <DialogTitle>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>Edit Employee</span>
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleOpenAddEmployee}  // Add your button action here
-              style={{ marginLeft: 'auto' }}  // Ensure the button is pushed to the right
-            >
-              Add Employee
-            </Button>
+            {userData.Type === 'Admin' && (
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={handleOpenAddEmployee}
+                style={{ marginLeft: 'auto' }}
+              >
+                Add Employee
+              </Button>
+            )}
           </div>
         </DialogTitle>
         <DialogContent>
