@@ -25,11 +25,11 @@ const SettingsDialog = ({ open, onClose, onApply, onSaveFetchProjects }) => {
         if (open) {
             const savedFilter = JSON.parse(localStorage.getItem('filterState')) || { pv: [0, 1, 2, 3, 4] };
             setCheckedValues(savedFilter[activeLink] || []);
-    
-            
+
+
         }
     }, [open, activeLink]);
-    
+
     const handleClose = () => {
         onClose();
     };
@@ -91,175 +91,267 @@ const SettingsDialog = ({ open, onClose, onApply, onSaveFetchProjects }) => {
         onApply(selectedValue); // Call the onApply handler with the selected value
     };
 
-    
-    return (
-        <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth >
-            <DialogTitle id="addnewtask" style={{ textAlign: 'left', fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '30px' ,padding:'0'}}>
-                <span style={{marginLeft:'15px'}}>Setting</span>
-            <DisabledByDefaultIcon
-          onClick={handleClose}
-          style={{ float: "right", cursor: "pointer", color: "red",fontSize:'40px',}}
-        /> <hr style={{marginLeft:'0',color:'#e5e8e8 ',backgroundColor:'#e5e8e8'}}/>
-            </DialogTitle>
-            <DialogContent>
-                <div className="modal-body">
-                    <main className="row d-flex flex-nowrap small">
-                        <div className="col-3 col-md-2 d-flex flex-column flex-shrink-0 bg-light bg-myweb border-right border-warning">
-                            <ul className="nav nav-pills flex-column mb-auto">
-                                <li className="nav-item">
-                                    <a href="#pv" className={`nav-link pge ${activeLink === 'pv' ? 'active' : ''}`} onClick={() => handleClick('pv')}>
-                                        Overview - Task
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#ev" className={`nav-link pge ${activeLink === 'ev' ? 'active' : ''}`} onClick={() => handleClick('ev')}>
-                                        Overview - Employee
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#pv2" className={`nav-link pge ${activeLink === 'pv2' ? 'active' : ''}`} onClick={() => handleClick('pv2')}>
-                                        Overview - Project
-                                    </a>
-                                </li>
 
-                            </ul>
-                        </div>
-                        <div className="col-9 col-md-10 d-flex flex-column flex-shrink-0 bg-light">
-                            <div className="row">
-                                <div id="pv" className={`col-lg-12 pc p-1 ${activeLink === 'pv' ? '' : 'd-none'}`} style={{ maxHeight: '30rem', overflow: 'auto' }}>                                    <div className="card border border-warning mb-1">
-                                    <div className="card-header p-2">
-                                        <h6 className="text-myback font-weight-bold m-1">Show projects by</h6>
+    return (
+        <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth>
+            <DialogTitle
+                id="addnewtask"
+                style={{
+                    textAlign: "left",
+                    fontFamily: "Nunito",
+                    color: "#4e73df",
+                    fontWeight: 700,
+                    fontSize: "30px",
+                    padding: "0",
+                }}
+            >
+                <span style={{ marginLeft: "15px" }}>Setting</span>
+                <DisabledByDefaultIcon
+                    onClick={handleClose}
+                    style={{
+                        float: "right",
+                        cursor: "pointer",
+                        color: "red",
+                        fontSize: "40px",
+                    }}
+                />
+                <hr
+                    style={{
+                        marginLeft: "0",
+                        color: "#e5e8e8",
+                        backgroundColor: "#e5e8e8",
+                    }}
+                />
+            </DialogTitle>
+
+            <DialogContent style={{ padding: 0 }}>
+                <div
+                    className="modal-body"
+                    style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        flexDirection: "row",
+                        width: "100%",
+                    }}
+                >
+                    {/* Sidebar */}
+                    <div
+                        style={{
+                            flex: "0 0 100%",
+                            maxWidth: "100%",
+                            padding: "0.5rem",
+                            background: "#f8f9fa",
+                            borderBottom: "1px solid #ffc107",
+                        }}
+                    >
+                        <ul
+                            style={{
+                                display: "flex",
+                                flexDirection: "row",
+                                flexWrap: "wrap",
+                                gap: "1rem",
+                                listStyle: "none",
+                                margin: 0,
+                                padding: 0,
+                            }}
+                        >
+                            {[
+                                { id: "pv", label: "Overview - Task" },
+                                { id: "ev", label: "Overview - Employee" },
+                                { id: "pv2", label: "Overview - Project" },
+                            ].map(({ id, label }) => (
+                                <li key={id}>
+                                    <a
+                                        href={`#${id}`}
+                                        className={`nav-link pge ${activeLink === id ? "active" : ""
+                                            }`}
+                                        onClick={() => handleClick(id)}
+                                        style={{
+                                            padding: "0.5rem 1rem",
+                                            backgroundColor: activeLink === id ? "#ffc107" : "#e9ecef",
+                                            borderRadius: "5px",
+                                            textDecoration: "none",
+                                            fontWeight: 500,
+                                            color: "#000",
+                                            fontSize: "14px",
+                                        }}
+                                    >
+                                        {label}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    {/* Content Panel */}
+                    <div
+                        style={{
+                            flex: "1 1 100%",
+                            maxHeight: "70vh",
+                            overflowY: "auto",
+                            padding: "1rem",
+                        }}
+                    >
+                        {["pv", "ev", "pv2"].map((sectionId) => (
+                            <div
+                                key={sectionId}
+                                id={sectionId}
+                                style={{
+                                    display: activeLink === sectionId ? "block" : "none",
+                                }}
+                            >
+                                {/* Card: Show Projects */}
+                                <div
+                                    className="card"
+                                    style={{
+                                        border: "1px solid #ffc107",
+                                        marginBottom: "1rem",
+                                    }}
+                                >
+                                    <div
+                                        className="card-header"
+                                        style={{ padding: "0.5rem", fontWeight: "bold" }}
+                                    >
+                                        Show projects by
                                     </div>
-                                    <div className="card-body">
-                                        <div className="input-group flex-nowrap mb-2">
-                                            <div className="form-check m-1">
-                                                <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="0" id="projectst_setting_nw" checked={checkedValues.includes(0)} onChange={() => handleCheckboxChange(0)} defaultChecked />
-                                                <label className="rounded-pill form-check-label  p-1" htmlFor="projectst_setting_nw" style={{ backgroundColor: 'white' }}>New</label>
-                                            </div>
-                                            <div className="form-check m-1">
-                                                <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="1" id="projectst_setting" checked={checkedValues.includes(1)} onChange={() => handleCheckboxChange(1)} defaultChecked />
-                                                <label className="rounded-pill form-check-label  p-1" htmlFor="projectst_setting" style={{ backgroundColor: '#ADD8E6' }}>Planning</label>
-                                            </div>
-                                            <div className="form-check m-1" style={{ textAlign: 'center' }}>
-                                                <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="2" id="projectst2_setting" checked={checkedValues.includes(2)} onChange={() => handleCheckboxChange(2)} defaultChecked />
-                                                <label className="rounded-pill form-check-label  p-1" htmlFor="projectst2_setting" style={{ backgroundColor: '#ffff00ad' }}>Execution</label>
-                                            </div>
-                                            <div className="form-check m-1" style={{ textAlign: 'end' }}>
-                                                <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="3" id="projectst3_setting" checked={checkedValues.includes(3)} onChange={() => handleCheckboxChange(3)} defaultChecked />
-                                                <label className="rounded-pill form-check-label  p-1" htmlFor="projects3_setting" style={{ backgroundColor: '#ff8d00b8' }}>Last Lap</label>
-                                            </div>
-                                            <div className="form-check m-1" style={{ textAlign: 'end' }}>
-                                                <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="4" id="projectst4_setting" checked={checkedValues.includes(4)} onChange={() => handleCheckboxChange(4)} defaultChecked />
-                                                <label className="rounded-pill form-check-label  p-1" htmlFor="projects4_setting" style={{ backgroundColor: '#04ff00b8' }}>Complete</label>
-                                            </div>
+                                    <div className="card-body" style={{ padding: "1rem" }}>
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                flexWrap: "wrap",
+                                                gap: "0.5rem",
+                                            }}
+                                        >
+                                            {[
+                                                { label: "New", color: "white", value: 0 },
+                                                { label: "Planning", color: "#ADD8E6", value: 1 },
+                                                { label: "Execution", color: "#ffff00ad", value: 2 },
+                                                { label: "Last Lap", color: "#ff8d00b8", value: 3 },
+                                                { label: "Complete", color: "#04ff00b8", value: 4 },
+                                            ].map(({ label, color, value }) => (
+                                                <div className="form-check" key={`${sectionId}_${value}`}>
+                                                    <input
+                                                        className="form-check-input"
+                                                        type="checkbox"
+                                                        value={value}
+                                                        id={`${sectionId}_checkbox_${value}`}
+                                                        checked={checkedValues.includes(value)}
+                                                        onChange={() => handleCheckboxChange(value)}
+                                                        style={{ marginTop: "0.5rem" }}
+                                                    />
+                                                    <label
+                                                        className="form-check-label"
+                                                        htmlFor={`${sectionId}_checkbox_${value}`}
+                                                        style={{
+                                                            backgroundColor: color,
+                                                            padding: "0.25rem 0.5rem",
+                                                            borderRadius: "1rem",
+                                                            marginLeft: "0.25rem",
+                                                            fontSize: "14px",
+                                                        }}
+                                                    >
+                                                        {label}
+                                                    </label>
+                                                </div>
+                                            ))}
                                         </div>
-                                        <a id="pagesort" onClick={handleSave} className="btn btn-success">Apply</a>
+                                        <button
+                                            onClick={handleSave}
+                                            style={{
+                                                marginTop: "1rem",
+                                                backgroundColor: "green",
+                                                color: "white",
+                                                border: "none",
+                                                padding: "0.5rem 1rem",
+                                                borderRadius: "5px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            Apply
+                                        </button>
                                     </div>
                                 </div>
-                                    <div className="card border border-warning mb-1">
-                                        <div className="card-header p-2">
-                                            <h6 className="text-myback font-weight-bold m-1">Process to create project</h6>
-                                        </div>
-                                        <div className="card-body"></div>
-                                    </div>
-                                </div>
-                                {/*Content for overview- employee*/}
-                                <div id="ev" className={`col-lg-12 pc p-1 ${activeLink === 'ev' ? '' : 'd-none'}`} style={{ maxHeight: '30rem', overflow: 'auto' }}>
-                                    <div className='card border border-warning mb-1'>
-                                        <div className="card-header p-2">
-                                            <h6 className="text-myback font-weight-bold m-1">Show projects by</h6>
-                                        </div>
-                                        <div className="card-body">
-                                            <div className="input-group flex-nowrap mb-2">
-                                                <div className="form-check m-1">
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="0" id="projectst_setting_nw" />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projectst_setting_nw" style={{ backgroundColor: 'white' }}>New</label>
-                                                </div>
-                                                <div className="form-check m-1">
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="1" id="projectst_setting" checked={checkedValues.includes(1)} onChange={() => handleCheckboxChange(1)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projectst_setting" style={{ backgroundColor: '#ADD8E6' }}>Planning</label>
-                                                </div>
-                                                <div className="form-check m-1" style={{ textAlign: 'center' }}>
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="2" id="projectst2_setting" checked={checkedValues.includes(2)} onChange={() => handleCheckboxChange(2)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projectst2_setting" style={{ backgroundColor: '#ffff00ad' }}>Execution</label>
-                                                </div>
-                                                <div className="form-check m-1" style={{ textAlign: 'end' }}>
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="3" id="projectst3_setting" checked={checkedValues.includes(3)} onChange={() => handleCheckboxChange(3)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projects3_setting" style={{ backgroundColor: '#ff8d00b8' }}>Last Lap</label>
-                                                </div>
-                                                <div className="form-check m-1" style={{ textAlign: 'end' }}>
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="4" id="projectst4_setting" checked={checkedValues.includes(4)} onChange={() => handleCheckboxChange(4)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projects4_setting" style={{ backgroundColor: '#04ff00b8' }}>Complete</label>
-                                                </div>
+
+                                {/* Optional Section */}
+                                {sectionId === "ev" &&
+                                    userData.Type !== "Employee" &&
+                                    currentRoute === "/employeeOverview" && (
+                                        <div
+                                            className="card"
+                                            style={{
+                                                border: "1px solid #ffc107",
+                                                marginBottom: "1rem",
+                                            }}
+                                        >
+                                            <div
+                                                className="card-header"
+                                                style={{ padding: "0.5rem", fontWeight: "bold" }}
+                                            >
+                                                Show Disabled Employee
                                             </div>
-                                            <a id="pagesort" onClick={handleSave} className="btn btn-success">Apply</a>
-                                        </div>
-                                    </div>
-                                    {userData.Type !== "Employee" && currentRoute === '/employeeOverview' && (
-                                        <div className="card border border-warning mb-1">
-                                            <div className="card-header p-2">
-                                                <h6 className="text-myback font-weight-bold m-1">Show Disabled Employee</h6>
-                                            </div>
-                                            <div className="card-body">
-                                                <div className="input-group flex-nowrap mb-2">
-                                                    <div className="form-check m-1">
-                                                        <input className="form-check-input mt-2 projschekck_setting" type="radio" name="employeeShowAll" value="yes" id="employeeShowAllYes" onChange={handleRadioChange} checked={selectedValue === 'yes'} />
-                                                        <label className="rounded-pill form-check-label p-1" htmlFor="employeeShowAllYes">YES</label>
-                                                    </div>
-                                                    <div className="form-check m-1">
-                                                        <input className="form-check-input mt-2 projschekck_setting" type="radio" name="employeeShowAll" value="no" id="employeeShowAllNo" onChange={handleRadioChange} checked={selectedValue === 'no'} defaultChecked />
-                                                        <label className="rounded-pill form-check-label p-1" htmlFor="employeeShowAllNo">NO</label>
-                                                    </div>
+                                            <div className="card-body" style={{ padding: "1rem" }}>
+                                                <div style={{ display: "flex", gap: "1rem" }}>
+                                                    {["yes", "no"].map((val) => (
+                                                        <div key={val} className="form-check">
+                                                            <input
+                                                                className="form-check-input"
+                                                                type="radio"
+                                                                name="employeeShowAll"
+                                                                value={val}
+                                                                id={`employeeShowAll_${val}`}
+                                                                onChange={handleRadioChange}
+                                                                checked={selectedValue === val}
+                                                            />
+                                                            <label
+                                                                className="form-check-label"
+                                                                htmlFor={`employeeShowAll_${val}`}
+                                                                style={{
+                                                                    backgroundColor: "#e9ecef",
+                                                                    padding: "0.25rem 0.5rem",
+                                                                    borderRadius: "1rem",
+                                                                    marginLeft: "0.25rem",
+                                                                    fontSize: "14px",
+                                                                }}
+                                                            >
+                                                                {val.toUpperCase()}
+                                                            </label>
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                                <a id="pagesort" onClick={handleApplyClick} className="btn btn-success">Apply</a>
+                                                <button
+                                                    onClick={handleApplyClick}
+                                                    style={{
+                                                        marginTop: "1rem",
+                                                        backgroundColor: "green",
+                                                        color: "white",
+                                                        border: "none",
+                                                        padding: "0.5rem 1rem",
+                                                        borderRadius: "5px",
+                                                        cursor: "pointer",
+                                                    }}
+                                                >
+                                                    Apply
+                                                </button>
                                             </div>
                                         </div>
                                     )}
 
-                                </div>
-                                {/* Content for Overview - Project */}
-                                <div id="pv2" className={`col-lg-12 pc p-1 ${activeLink === 'pv2' ? '' : 'd-none'}`} style={{ maxHeight: '30rem', overflow: 'auto' }}>
-                                    <div className='card border border-warning mb-1'>
-                                        <div className="card-header p-2">
-                                            <h6 className="text-myback font-weight-bold m-1">Show projects by</h6>
-                                        </div>
-                                        <div className="card-body">
-                                            <div className="input-group flex-nowrap mb-2">
-                                                <div className="form-check m-1">
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="0" id="projectst_setting_nw" checked={checkedValues.includes(0)} onChange={() => handleCheckboxChange(0)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projectst_setting_nw" style={{ backgroundColor: 'white' }}>New</label>
-                                                </div>
-                                                <div className="form-check m-1">
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="1" id="projectst_setting" checked={checkedValues.includes(1)} onChange={() => handleCheckboxChange(1)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projectst_setting" style={{ backgroundColor: '#ADD8E6' }}>Planning</label>
-                                                </div>
-                                                <div className="form-check m-1" style={{ textAlign: 'center' }}>
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="2" id="projectst2_setting" checked={checkedValues.includes(2)} onChange={() => handleCheckboxChange(2)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projectst2_setting" style={{ backgroundColor: '#ffff00ad' }}>Execution</label>
-                                                </div>
-                                                <div className="form-check m-1" style={{ textAlign: 'end' }}>
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="3" id="projectst3_setting" checked={checkedValues.includes(3)} onChange={() => handleCheckboxChange(3)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projects3_setting" style={{ backgroundColor: '#ff8d00b8' }}>Last Lap</label>
-                                                </div>
-                                                <div className="form-check m-1" style={{ textAlign: 'end' }}>
-                                                    <input className="form-check-input mt-2 projschekck_setting" type="checkbox" value="4" id="projectst4_setting" checked={checkedValues.includes(4)} onChange={() => handleCheckboxChange(4)} defaultChecked />
-                                                    <label className="rounded-pill form-check-label  p-1" htmlFor="projects4_setting" style={{ backgroundColor: '#04ff00b8' }}>Complete</label>
-                                                </div>
-                                            </div>
-                                            <a id="pagesort" onClick={handleSave} className="btn btn-success">Apply</a>
-                                        </div>
+                                {/* Placeholder Section */}
+                                <div
+                                    className="card"
+                                    style={{ border: "1px solid #ffc107", marginBottom: "1rem" }}
+                                >
+                                    <div
+                                        className="card-header"
+                                        style={{ padding: "0.5rem", fontWeight: "bold" }}
+                                    >
+                                        Process to create project
                                     </div>
-                                    <div className="card border border-warning mb-1">
-                                        <div className="card-header p-2">
-                                            <h6 className="text-myback font-weight-bold m-1">Process to create project</h6>
-                                        </div>
-                                        <div className="card-body"></div>
-                                    </div>
+                                    <div className="card-body" style={{ minHeight: "3rem" }} />
                                 </div>
-
                             </div>
-                        </div>
-                    </main>
+                        ))}
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>

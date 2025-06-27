@@ -66,58 +66,160 @@ function AddNewProject({ open, onClose, onSaveFetchProjects }) {
   };
   
 
-  return (
-    <>
-      {showMainDialog && (
-        <Dialog open={open} onClose={onClose} PaperProps={{
-        }}>
-          <DialogTitle style={{ textAlign: 'left', fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '30px' }}>
-            Add New Project
-            <Button onClick={handleCreateCopyProjectClick} style={{ float: 'right', backgroundColor: '#858796', color: 'white', fontFamily: 'Nunito', textTransform: 'capitalize', marginLeft: '5rem' }}>
-              Create Copy Project
-            </Button>
-          </DialogTitle>
-          <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
-          <DialogContent>
-            <InputLabel style={{ fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px' }}>Sales Order</InputLabel>
-            <TextField
-              id='outlined-salesorder'
-              placeholder='Enter Sales Order'
-              autoFocus
-              margin="dense"
-              type="text"
-              fullWidth
-              inputProps={{ style: { padding: '20px', fontFamily: 'Nunito' } }}
-              value={projectSalesOrder}
-              onChange={(e) => setProjectSalesOrder(e.target.value)}
-            />
-            <InputLabel style={{ fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', }}>Project Name</InputLabel>
-            <TextField
-              id='outlined-projname'
-              placeholder='Enter Project Name'
-              autoFocus
-              margin="dense"
-              type="text"
-              fullWidth
-              inputProps={{ style: { padding: '20px', fontFamily: 'Nunito' } }}
-              value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
-            />
+ return (
+  <>
+    {showMainDialog && (
+      <Dialog
+        open={open}
+        onClose={onClose}
+        PaperProps={{
+          style: {
+            width: '90vw',
+            maxWidth: '600px',
+            margin: 'auto',
+            borderRadius: '10px',
+            padding: '1rem',
+          },
+        }}
+      >
+        <DialogTitle
+          style={{
+            textAlign: 'left',
+            fontFamily: 'Nunito',
+            color: '#4e73df',
+            fontWeight: 700,
+            fontSize: '2rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span>Add New Project</span>
+          <Button
+            onClick={handleCreateCopyProjectClick}
+            style={{
+              backgroundColor: '#858796',
+              color: 'white',
+              fontFamily: 'Nunito',
+              textTransform: 'capitalize',
+              marginTop: '0.5rem',
+              fontSize: '0.875rem',
+              padding: '0.5rem 1rem',
+            }}
+          >
+            Create Copy Project
+          </Button>
+        </DialogTitle>
 
-          </DialogContent>
-          <DialogActions>
-            <Button style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }} onClick={onClose} color="primary">
-              Close
-            </Button>
-            <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSubmit} color="primary">
-              Save
-            </Button>
-          </DialogActions>
-        </Dialog>
-      )}
-      {openCopyDialog && <CreateCopyProject open={openCopyDialog} onClose={handleCopyCloseDialog} onBack={handleCopyBackDialog} onSaveFetchProjects={onSaveFetchProjects} />}
-    </>
-  );
+        <hr
+          style={{
+            margin: '0',
+            border: '0',
+            borderTop: '1px solid #b2babb',
+          }}
+        />
+
+        <DialogContent style={{ paddingTop: '1rem' }}>
+          <InputLabel
+            style={{
+              fontFamily: 'Nunito',
+              color: 'black',
+              fontWeight: 700,
+              fontSize: '1.125rem',
+              marginTop: '1rem',
+            }}
+          >
+            Sales Order
+          </InputLabel>
+          <TextField
+            id="outlined-salesorder"
+            placeholder="Enter Sales Order"
+            autoFocus
+            margin="dense"
+            type="text"
+            fullWidth
+            inputProps={{
+              style: {
+                padding: '1rem',
+                fontFamily: 'Nunito',
+                fontSize: '1rem',
+              },
+            }}
+            value={projectSalesOrder}
+            onChange={(e) => setProjectSalesOrder(e.target.value)}
+          />
+
+          <InputLabel
+            style={{
+              fontFamily: 'Nunito',
+              color: 'black',
+              fontWeight: 700,
+              fontSize: '1.125rem',
+              marginTop: '1rem',
+            }}
+          >
+            Project Name
+          </InputLabel>
+          <TextField
+            id="outlined-projname"
+            placeholder="Enter Project Name"
+            margin="dense"
+            type="text"
+            fullWidth
+            inputProps={{
+              style: {
+                padding: '1rem',
+                fontFamily: 'Nunito',
+                fontSize: '1rem',
+              },
+            }}
+            value={projectName}
+            onChange={(e) => setProjectName(e.target.value)}
+          />
+        </DialogContent>
+
+        <DialogActions style={{ padding: '1rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          <Button
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: 'red',
+              color: 'white',
+              fontSize: '0.875rem',
+              margin: '0.5rem',
+              padding: '0.5rem 1rem',
+            }}
+            onClick={onClose}
+          >
+            Close
+          </Button>
+          <Button
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: '#1cc88a',
+              color: 'white',
+              fontSize: '0.875rem',
+              margin: '0.5rem',
+              padding: '0.5rem 1rem',
+            }}
+            onClick={handleSubmit}
+          >
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+    )}
+
+    {openCopyDialog && (
+      <CreateCopyProject
+        open={openCopyDialog}
+        onClose={handleCopyCloseDialog}
+        onBack={handleCopyBackDialog}
+        onSaveFetchProjects={onSaveFetchProjects}
+      />
+    )}
+  </>
+);
 }
 
 export default AddNewProject;

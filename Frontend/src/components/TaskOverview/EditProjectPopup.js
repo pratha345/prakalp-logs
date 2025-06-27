@@ -20,7 +20,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
     complete: false,
   });
 
- 
+
 
 
 
@@ -61,8 +61,8 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
 
 
   const handleSave = () => {
-   
-   
+
+
 
     const payload = {
       ProjectName: projectName,
@@ -130,41 +130,76 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
 
   return (
     <ThemeProvider theme={theme}>
-      <Dialog open={open} onClose={handleClose} aria-labelledby="edit-project-title" maxWidth="sm" fullWidth 
-      PaperProps={{
-          style: { 
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        aria-labelledby="edit-project-title"
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          style: {
             maxHeight: '80vh',
-            overflow: 'auto' 
-          }
-        }} >
-        <DialogTitle id="edit-project-title" style={{ textAlign: 'left', fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '30px' }}>
-          Edit Project<hr /></DialogTitle>
+            overflow: 'auto',
+            margin: window.innerWidth < 600 ? '1rem' : '2rem',
+            padding: window.innerWidth < 600 ? '0.5rem' : '1rem',
+          },
+        }}
+      >
+        <DialogTitle
+          id="edit-project-title"
+          style={{
+            textAlign: 'left',
+            fontFamily: 'Nunito',
+            color: '#4e73df',
+            fontWeight: 700,
+            fontSize: window.innerWidth < 600 ? '22px' : '30px',
+          }}
+        >
+          Edit Project
+          <hr />
+        </DialogTitle>
         <DialogContent>
           <Grid container spacing={2}>
             <Grid item xs={12} style={{ marginTop: '0.4rem' }}>
               <TextField
                 fullWidth
-                id='editprojmodalisalesval'
+                id="editprojmodalisalesval"
                 variant="outlined"
                 label="Sales Order"
                 placeholder="Enter Sales order"
                 value={salesOrder}
                 onChange={(e) => setSalesOrder(e.target.value)}
-                InputLabelProps={{ className: 'text-dark font-weight-bold', sx: { fontFamily: 'Nunito, sans-serif', fontSize: '18px' } }}
-                InputProps={{ sx: { fontFamily: 'Nunito, sans-serif' } }}
+                InputLabelProps={{
+                  className: 'text-dark font-weight-bold',
+                  sx: {
+                    fontFamily: 'Nunito, sans-serif',
+                    fontSize: window.innerWidth < 600 ? '14px' : '18px',
+                  },
+                }}
+                InputProps={{
+                  sx: { fontFamily: 'Nunito, sans-serif' },
+                }}
               />
             </Grid>
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                id='editprojmodalinput'
+                id="editprojmodalinput"
                 variant="outlined"
                 label="Project Name"
                 placeholder="Enter Project Name"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                InputLabelProps={{ className: 'text-dark font-weight-bold', sx: { fontFamily: 'Nunito, sans-serif', fontSize: '18px' } }}
-                InputProps={{ sx: { fontFamily: 'Nunito, sans-serif' } }}
+                InputLabelProps={{
+                  className: 'text-dark font-weight-bold',
+                  sx: {
+                    fontFamily: 'Nunito, sans-serif',
+                    fontSize: window.innerWidth < 600 ? '14px' : '18px',
+                  },
+                }}
+                InputProps={{
+                  sx: { fontFamily: 'Nunito, sans-serif' },
+                }}
               />
             </Grid>
             <Grid item xs={12}>
@@ -172,108 +207,79 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                 fullWidth
                 hidden
                 value={projectId}
-                InputProps={{ readOnly: true, sx: { fontFamily: 'Nunito, sans-serif' } }}
+                InputProps={{
+                  readOnly: true,
+                  sx: { fontFamily: 'Nunito, sans-serif' },
+                }}
               />
             </Grid>
             <Grid item xs={12}>
               <Grid container spacing={1}>
-                <Grid item xs={3}>
-                  <Box display="flex" justifyContent="center">
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={projectStatus.planning}
-                          onChange={handleStatusChange}
-                          name="planning"
-                          color="primary"
-                        />
-                      }
-                      label="Planning"
-                      sx={{
-                        backgroundColor: '#ADD8E6',
-                        borderRadius: '6rem',
-                        padding: '0.1rem',
-                        pr: 2,
-                        fontFamily: 'Nunito, sans-serif'
-                      }}
-                    />
-                  </Box>
-                </Grid>
-                <Grid item xs={3}>
-                  <Box display="flex" justifyContent="center">
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={projectStatus.execution}
-                          onChange={handleStatusChange}
-                          name="execution"
-                          color="primary"
-                        />
-                      }
-                      label="Execution"
-                      sx={{
-                        backgroundColor: '#FFFF00',
-                        borderRadius: '6rem',
-                        padding: '0.1rem',
-                        pr: 2,
-                        fontFamily: 'Nunito, sans-serif'
-                      }}
-                    />
-                  </Box>
-                </Grid>
-                <Grid item xs={3}>
-                  <Box display="flex" justifyContent="center">
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={projectStatus.lastLap}
-                          onChange={handleStatusChange}
-                          name="lastLap"
-                          color="primary"
-                        />
-                      }
-                      label="Last Lap"
-                      sx={{
-                        backgroundColor: '#FF8D00',
-                        borderRadius: '6rem',
-                        padding: '0.1rem',
-                        pr: 2,
-                        fontFamily: 'Nunito, sans-serif'
-                      }}
-                    />
-                  </Box>
-                </Grid>
-                <Grid item xs={3}>
-                  <Box display="flex" justifyContent="center">
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={projectStatus.complete}
-                          onChange={handleStatusChange}
-                          name="complete"
-                          color="primary"
-                        />
-                      }
-                      label="Complete"
-                      sx={{
-                        backgroundColor: '#04FF00',
-                        borderRadius: '6rem',
-                        padding: '0.1rem',
-                        pr: 2,
-                        fontFamily: 'Nunito, sans-serif'
-                      }}
-                    />
-                  </Box>
-                </Grid>
+                {[
+                  { label: 'Planning', color: '#ADD8E6', name: 'planning' },
+                  { label: 'Execution', color: '#FFFF00', name: 'execution' },
+                  { label: 'Last Lap', color: '#FF8D00', name: 'lastLap' },
+                  { label: 'Complete', color: '#04FF00', name: 'complete' },
+                ].map(({ label, color, name }) => (
+                  <Grid item xs={6} sm={3} key={name}>
+                    <Box display="flex" justifyContent="center">
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={projectStatus[name]}
+                            onChange={handleStatusChange}
+                            name={name}
+                            color="primary"
+                            size={window.innerWidth < 600 ? 'small' : 'medium'}
+                          />
+                        }
+                        label={label}
+                        sx={{
+                          backgroundColor: color,
+                          borderRadius: '6rem',
+                          padding: '0.1rem',
+                          pr: 2,
+                          fontFamily: 'Nunito, sans-serif',
+                          fontSize: window.innerWidth < 600 ? '12px' : '14px',
+                        }}
+                      />
+                    </Box>
+                  </Grid>
+                ))}
               </Grid>
             </Grid>
           </Grid>
         </DialogContent>
-        <DialogActions>
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }} onClick={handleClose} color="primary">
+        <DialogActions
+          style={{
+            flexDirection: window.innerWidth < 500 ? 'column' : 'row',
+            alignItems: window.innerWidth < 500 ? 'stretch' : 'center',
+            gap: '0.5rem',
+          }}
+        >
+          <Button
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: 'red',
+              color: 'white',
+              width: window.innerWidth < 500 ? '100%' : 'auto',
+            }}
+            onClick={handleClose}
+            color="primary"
+          >
             Close
           </Button>
-          <Button id='editprojsave' style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSave} color="primary">
+          <Button
+            id="editprojsave"
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: '#1cc88a',
+              color: 'white',
+              width: window.innerWidth < 500 ? '100%' : 'auto',
+            }}
+            onClick={handleSave}
+            color="primary"
+          >
             Save
           </Button>
         </DialogActions>

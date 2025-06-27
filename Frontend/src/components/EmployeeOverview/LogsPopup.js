@@ -1,7 +1,9 @@
-import React, { useState, useEffect,useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import {Dialog,DialogActions,DialogContent,DialogTitle,Button,TextField,FormControl,Select, MenuItem,Box,Typography,
-  Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Paper, styled,Checkbox,FormControlLabel,FormLabel,InputLabel,} from "@mui/material";
+import {
+  Dialog, DialogActions, DialogContent, DialogTitle, Button, TextField, FormControl, Select, MenuItem, Box, Typography,
+  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, styled, Checkbox, FormControlLabel, FormLabel, InputLabel,
+} from "@mui/material";
 import DisabledByDefaultIcon from '@mui/icons-material/DisabledByDefault';
 import { format, subDays } from "date-fns";
 import { ArrowUpward, ArrowDownward } from "@mui/icons-material"; // Import arrow icons for sorting
@@ -130,7 +132,7 @@ const LogsPopup = ({ open, handleClose, employee }) => {
     );
   };
 
-  
+
   const initializeSelectedItems = (data) => {
     const projects = [...new Set(data.map((log) => log.projectName))];
     const tasks = [...new Set(data.map((log) => log.taskName))];
@@ -143,7 +145,7 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   const handleCheckboxChange = (event) => {
     const { value, checked, name } = event.target;
 
-    
+
     if (name === "project") {
       if (checked) {
         setApplyButtonShow(true);
@@ -162,89 +164,89 @@ const LogsPopup = ({ open, handleClose, employee }) => {
       }
     }
   };
-  
+
   const handleApply = () => {
     // Move temporary selections into the actual filter state
     setSelectedProjects(tempSelectedProjects);
     setSelectedTasks(tempSelectedTasks);
-  
+
     // Filter tasks based on selected projects
     const filtered = logs.filter((log) =>
       tempSelectedProjects.includes(log.projectName)
     );
     setFilteredTasks([...new Set(filtered.map((log) => log.taskName))]);
-  
+
     setApplyProject(true);  // Indicate that filtering has been applied
-  
+
     // Close the project and task dropdowns manually
     setProjectDropdownOpen(false); // Close the project dropdown
     setTaskDropdownOpen(false);    // Close the task dropdown (if opened)
   };
-  
+
   // Opening/closing the project dropdown
   const handleProjectDropdownToggle = () => {
     setProjectDropdownOpen((prev) => !prev);
   };
-  
+
   // Opening/closing the task dropdown
   const handleTaskDropdownToggle = () => {
     setTaskDropdownOpen((prev) => !prev);
   };
 
 
-// Handle 'Select All' for projects
-const handleSelectAllChange = (e, type) => {
-  if (type === "project") {
-    if (e.target.checked) {
-      const allProjects = [...new Set(logs.map((log) => log.projectName))];
-      setTempSelectedProjects(allProjects);
-      setSelectAllProjects(true);
-      filterTasks(allProjects); // Filter tasks based on all projects
-    } else {
-      setTempSelectedProjects([]);
-      setSelectAllProjects(false);
-      setFilteredTasks([]); // Clear tasks when no project is selected
+  // Handle 'Select All' for projects
+  const handleSelectAllChange = (e, type) => {
+    if (type === "project") {
+      if (e.target.checked) {
+        const allProjects = [...new Set(logs.map((log) => log.projectName))];
+        setTempSelectedProjects(allProjects);
+        setSelectAllProjects(true);
+        filterTasks(allProjects); // Filter tasks based on all projects
+      } else {
+        setTempSelectedProjects([]);
+        setSelectAllProjects(false);
+        setFilteredTasks([]); // Clear tasks when no project is selected
+      }
+    } else if (type === "task") {
+      if (e.target.checked) {
+        setTempSelectedTasks(filteredTasks); // Select all tasks in filteredTasks
+        setSelectAllTasks(true);
+      } else {
+        setTempSelectedTasks([]);
+        setSelectAllTasks(false);
+      }
     }
-  } else if (type === "task") {
-    if (e.target.checked) {
-      setTempSelectedTasks(filteredTasks); // Select all tasks in filteredTasks
+  };
+
+  // Sync 'Select All' for projects
+  useEffect(() => {
+    const allProjects = [...new Set(logs.map((log) => log.projectName))];
+    if (tempSelectedProjects.length === allProjects.length) {
+      setSelectAllProjects(true);
+    } else {
+      setSelectAllProjects(false);
+    }
+  }, [tempSelectedProjects]);
+
+  // Sync 'Select All' for tasks
+  useEffect(() => {
+    const relevantSelectedTasks = tempSelectedTasks.filter(task =>
+      filteredTasks.includes(task)
+    );
+    if (relevantSelectedTasks.length === filteredTasks.length) {
       setSelectAllTasks(true);
     } else {
-      setTempSelectedTasks([]);
       setSelectAllTasks(false);
     }
-  }
-};
+  }, [tempSelectedTasks, filteredTasks]);
 
-// Sync 'Select All' for projects
-useEffect(() => {
-  const allProjects = [...new Set(logs.map((log) => log.projectName))];
-  if (tempSelectedProjects.length === allProjects.length) {
-    setSelectAllProjects(true);
-  } else {
-    setSelectAllProjects(false);
-  }
-}, [tempSelectedProjects]);
-
-// Sync 'Select All' for tasks
-useEffect(() => {
-  const relevantSelectedTasks = tempSelectedTasks.filter(task =>
-    filteredTasks.includes(task)
-  );
-  if (relevantSelectedTasks.length === filteredTasks.length) {
-    setSelectAllTasks(true);
-  } else {
-    setSelectAllTasks(false);
-  }
-}, [tempSelectedTasks, filteredTasks]);
-
-// Filter tasks based on selected projects
-const filterTasks = (selectedProjects) => {
-  const tasksForProjects = logs
-    .filter((log) => selectedProjects.includes(log.projectName))
-    .map((log) => log.taskName);
-  setFilteredTasks([...new Set(tasksForProjects)]);
-};
+  // Filter tasks based on selected projects
+  const filterTasks = (selectedProjects) => {
+    const tasksForProjects = logs
+      .filter((log) => selectedProjects.includes(log.projectName))
+      .map((log) => log.taskName);
+    setFilteredTasks([...new Set(tasksForProjects)]);
+  };
 
   const filteredLogs = logs.filter((log) => {
     const searchLowerCase = searchQuery.toLowerCase();
@@ -267,7 +269,7 @@ const filterTasks = (selectedProjects) => {
   //   )
   //   .slice((currentPage - 1) * pageLength, currentPage * pageLength);
 
- 
+
 
 
   const renderSortIcon = (column) => {
@@ -280,7 +282,7 @@ const filterTasks = (selectedProjects) => {
     }
     return null;
   };
-  
+
   // Sorting logic
   const handleSort = (key) => {
     let direction = "asc";
@@ -289,19 +291,19 @@ const filterTasks = (selectedProjects) => {
     }
     setSortConfig({ key, direction });
   };
-  
+
   // Apply sorting to the filteredLogs array
   const sortedLogs = [...filteredLogs].sort((a, b) => {
     if (sortConfig.key) {
       let compareA = a[sortConfig.key] || ''; // In case of null/undefined values
       let compareB = b[sortConfig.key] || '';
-  
+
       // Convert date strings to Date objects for comparison
       if (sortConfig.key === "date") {
         compareA = new Date(compareA);
         compareB = new Date(compareB);
       }
-  
+
       if (sortConfig.direction === "asc") {
         return compareA > compareB ? 1 : -1;
       } else {
@@ -310,7 +312,7 @@ const filterTasks = (selectedProjects) => {
     }
     return 0;
   });
-  
+
   // Now apply pagination to the sorted data
   const currentData = sortedLogs
     .filter((log) =>
@@ -322,7 +324,7 @@ const filterTasks = (selectedProjects) => {
       selectedTasks.length === 0 ? true : selectedTasks.includes(log.taskName)
     )
     .slice((currentPage - 1) * pageLength, currentPage * pageLength);
-  
+
   const firstItem = (currentPage - 1) * pageLength + 1;
   const lastItem = Math.min(currentPage * pageLength, totalItems);
 
@@ -335,25 +337,34 @@ const filterTasks = (selectedProjects) => {
           fontFamily: "Nunito",
           color: "#4e73df",
           fontWeight: "500",
-          fontSize: "25px",
+          fontSize: "2rem", // Responsive font size
         }}
       >
         {employee && employee.Name}
         <DisabledByDefaultIcon
           onClick={handleClose}
-          style={{ float: "right", cursor: "pointer", color: "red",fontSize:'40px' }}
+          style={{
+            float: "right",
+            cursor: "pointer",
+            color: "red",
+            fontSize: "3rem",
+          }}
         />
         <hr style={{ padding: "0", margin: "0" }} />
       </DialogTitle>
+
       <DialogContent>
+        {/* Filters Bar */}
         <Box
           display="flex"
           alignItems="center"
+          flexWrap="wrap"
           sx={{ borderBottom: 1, borderColor: "divider", mb: 1 }}
         >
           <Typography variant="body2" sx={{ pr: 1 }}>
             From<sup style={{ color: "red" }}>*</sup>
           </Typography>
+
           <TextField
             type="date"
             value={fromDate}
@@ -362,11 +373,13 @@ const filterTasks = (selectedProjects) => {
               inputProps: { max: format(new Date(), "yyyy-MM-dd") },
             }}
             size="small"
-            sx={{ mr: 2 }}
+            sx={{ mr: 2, minWidth: "130px", width: "25vw", marginBottom: "0.5rem" }}
           />
+
           <Typography variant="body2" sx={{ pr: 1 }}>
             To<sup style={{ color: "red" }}>*</sup>
           </Typography>
+
           <TextField
             type="date"
             value={toDate}
@@ -375,10 +388,12 @@ const filterTasks = (selectedProjects) => {
               inputProps: { max: format(new Date(), "yyyy-MM-dd") },
             }}
             size="small"
-            sx={{ mr: 2 }}
+            sx={{ mr: 2, minWidth: "130px", width: "25vw", marginBottom: "0.5rem" }}
           />
+
+          {/* No project found */}
           {noProjectFound && (
-            <FormControl size="small" sx={{ mr: 2 }}>
+            <FormControl size="small" sx={{ mr: 2, minWidth: "11rem" }}>
               <Select
                 value=""
                 displayEmpty
@@ -387,10 +402,7 @@ const filterTasks = (selectedProjects) => {
                   backgroundColor: "red",
                   color: "white",
                   fontFamily: "Nunito",
-                  width: "11rem",
-                }}
-                MenuProps={{
-                  PaperProps: { style: { maxHeight: 200, width: "15rem", } },
+                  width: "100%",
                 }}
               >
                 <MenuItem value="" disabled>
@@ -399,147 +411,142 @@ const filterTasks = (selectedProjects) => {
               </Select>
             </FormControl>
           )}
-         {/* Project select */}
-            {projectFound && (
-            <FormControl size="small" sx={{ mr: 2 }}>
-            <Select
-              multiple
-              value={tempSelectedProjects}
-              open={projectDropdownOpen} // Control open state
-              onClose={() => setProjectDropdownOpen(false)} // Close event
-              onOpen={handleProjectDropdownToggle} // Toggle open/close
-              displayEmpty
-              renderValue={() =>  'Select project'}
-              inputProps={{ "aria-label": "Select Project" }}
-              style={{ color: "black", fontFamily: "Nunito", width: "11rem" }}
-              MenuProps={{
-                PaperProps: { style: { maxHeight: 250, width: '25rem' } },
-                anchorOrigin: {
-                  vertical: "bottom",
-                  horizontal: "left",
-                },
-                transformOrigin: {
-                  vertical: "top",
-                  horizontal: "left",
-                },
-              }}
-            >
-              <MenuItem dense>
-                <FormControlLabel 
-                  control={
-                    <Checkbox
-                      checked={selectAllProjects}
-                      onChange={(e) => handleSelectAllChange(e, "project")}
-                      size="25px"
-                    />
-                  }
-                  label="All"
-                />
-              </MenuItem>
-              <hr style={{margin:'0',width:'380px',color:'black',backgroundColor:'black',}}/>
-              {[...new Set(logs.map((log) => log.projectName))].map((project, index) => (
-                <MenuItem key={index} value={project} sx={{ textAlign: "right" }}dense>
+
+          {/* Project dropdown */}
+          {projectFound && (
+            <FormControl size="small" sx={{ mr: 2, minWidth: "11rem" }}>
+              <Select
+                multiple
+                value={tempSelectedProjects}
+                open={projectDropdownOpen}
+                onClose={() => setProjectDropdownOpen(false)}
+                onOpen={handleProjectDropdownToggle}
+                displayEmpty
+                renderValue={() => "Select project"}
+                inputProps={{ "aria-label": "Select Project" }}
+                style={{ color: "black", fontFamily: "Nunito", width: "100%" }}
+                MenuProps={{
+                  PaperProps: { style: { maxHeight: 250, width: "25rem" } },
+                }}
+              >
+                <MenuItem dense>
                   <FormControlLabel
                     control={
                       <Checkbox
-                        name="project"
-                        size="25px"
-                        checked={tempSelectedProjects.includes(project)}
-                        onChange={handleCheckboxChange}
-                        value={project}
+                        checked={selectAllProjects}
+                        onChange={(e) => handleSelectAllChange(e, "project")}
+                        size="medium"
                       />
                     }
-                    label={project}
+                    label="All"
                   />
                 </MenuItem>
-              ))}
-               {(selectAllProjects || applyButtonShow)  && (
-              <MenuItem>
-                <Button onClick={handleApply} variant="contained" color="primary" >
-                  Apply
-                </Button>
-              </MenuItem> )}
-            </Select>
-          </FormControl>          
-          )}
-         {/* Task select */}
-          {ApplyProject && (
-          <FormControl size="small" sx={{ mr: 2 }}>
-          <Select
-            multiple
-            value={tempSelectedTasks}
-            open={taskDropdownOpen} // Control open state
-            onClose={() => setTaskDropdownOpen(false)} // Close event
-            onOpen={handleTaskDropdownToggle} // Toggle open/close
-            displayEmpty
-            renderValue={() => 'Select Task'}
-            inputProps={{ "aria-label": "Select Task" }}
-            style={{ color: "black", fontFamily: "Nunito", width: "11rem" }}
-            MenuProps={{
-              PaperProps: { style: { maxHeight: 250, width: '25rem' } },
-              anchorOrigin: {
-                vertical: "bottom",
-                horizontal: "left",
-              },
-              transformOrigin: {
-                vertical: "top",
-                horizontal: "left",
-              },
-            }}
-          >
-            <MenuItem>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={selectAllTasks}
-                    size="25px"
-                    onChange={(e) => handleSelectAllChange(e, "task")}
-                  />
-                }
-                label="All"
-              />
-            </MenuItem>
-            <hr style={{margin:'0',width:'380px',color:'black',backgroundColor:'black',}}/>
-            {filteredTasks.map((task, index) => (
-              <MenuItem key={index} value={task} sx={{ textAlign: "right" }}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      name="task"
-                      size="25px"
-                      checked={tempSelectedTasks.includes(task)}
-                      onChange={handleCheckboxChange}
-                      value={task}
+
+                <hr style={{ margin: "0", width: "100%" }} />
+
+                {[...new Set(logs.map((log) => log.projectName))].map((project, i) => (
+                  <MenuItem key={i} value={project} dense>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          name="project"
+                          checked={tempSelectedProjects.includes(project)}
+                          onChange={handleCheckboxChange}
+                          value={project}
+                        />
+                      }
+                      label={project}
                     />
-                  }
-                  label={task}
-                />
-              </MenuItem>
-            ))}
-            {(selectAllTasks || applyButtonShowTask) && (
-            <MenuItem> 
-              <Button onClick={handleApply} variant="contained" color="primary" >
-                Apply
-              </Button>
-            </MenuItem>
-            )}
-          </Select>
-        </FormControl>
-        )}
-          <hr style={{ marginTop: "2rem" }} />
+                  </MenuItem>
+                ))}
+
+                {(selectAllProjects || applyButtonShow) && (
+                  <MenuItem>
+                    <Button onClick={handleApply} variant="contained" color="primary">
+                      Apply
+                    </Button>
+                  </MenuItem>
+                )}
+              </Select>
+            </FormControl>
+          )}
+
+          {/* Task dropdown */}
+          {ApplyProject && (
+            <FormControl size="small" sx={{ mr: 2, minWidth: "11rem" }}>
+              <Select
+                multiple
+                value={tempSelectedTasks}
+                open={taskDropdownOpen}
+                onClose={() => setTaskDropdownOpen(false)}
+                onOpen={handleTaskDropdownToggle}
+                displayEmpty
+                renderValue={() => "Select Task"}
+                inputProps={{ "aria-label": "Select Task" }}
+                style={{ color: "black", fontFamily: "Nunito", width: "100%" }}
+                MenuProps={{
+                  PaperProps: { style: { maxHeight: 250, width: "25rem" } },
+                }}
+              >
+                <MenuItem>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={selectAllTasks}
+                        onChange={(e) => handleSelectAllChange(e, "task")}
+                      />
+                    }
+                    label="All"
+                  />
+                </MenuItem>
+
+                <hr style={{ margin: "0", width: "100%" }} />
+
+                {filteredTasks.map((task, i) => (
+                  <MenuItem key={i} value={task}>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          name="task"
+                          checked={tempSelectedTasks.includes(task)}
+                          onChange={handleCheckboxChange}
+                          value={task}
+                        />
+                      }
+                      label={task}
+                    />
+                  </MenuItem>
+                ))}
+
+                {(selectAllTasks || applyButtonShowTask) && (
+                  <MenuItem>
+                    <Button onClick={handleApply} variant="contained" color="primary">
+                      Apply
+                    </Button>
+                  </MenuItem>
+                )}
+              </Select>
+            </FormControl>
+          )}
         </Box>
-        <Box display="flex" alignItems="center" justifyContent="space-between">
-          <Box display="flex" alignItems="center">
+
+        {/* Pagination and Search */}
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignItems="center"
+          justifyContent="space-between"
+        >
+          <Box display="flex" alignItems="center" flexWrap="wrap">
             <FormLabel sx={{ mr: 1 }}>Show</FormLabel>
-            <FormControl size="small" sx={{ mr: 1, mb: 1 }}>
-              <Select dense
+            <FormControl size="small" sx={{ mr: 1, mb: 1, minWidth: "80px" }}>
+              <Select
                 value={pageLength}
                 onChange={(e) => setPageLength(e.target.value)}
                 displayEmpty
-                inputProps={{ "aria-label": "Items per page" }}
               >
                 {[10, 25, 50, 100].map((length) => (
-                  <MenuItem dense key={length} value={length} >
+                  <MenuItem key={length} value={length}>
                     {length}
                   </MenuItem>
                 ))}
@@ -547,15 +554,14 @@ const filterTasks = (selectedProjects) => {
             </FormControl>
             <FormLabel>entries</FormLabel>
           </Box>
-          <Box display="flex" alignItems="center">
-            <TextField
-              size="small"
-              placeholder="Search..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              sx={{ mr: 2 }}
-            />
-          </Box>
+
+          <TextField
+            size="small"
+            placeholder="Search..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{ marginBottom: "0.5rem", width: "200px" }}
+          />
         </Box>
         <Box sx={{ maxHeight: "50vh", overflowY: "auto" }}>
           <StyledTableContainer
@@ -637,15 +643,18 @@ const filterTasks = (selectedProjects) => {
           </StyledTableContainer>
         </Box>
 
+        {/* Pagination Controls */}
         <Box
           mt={2}
           display="flex"
           justifyContent="space-between"
           alignItems="center"
+          flexWrap="wrap"
         >
-          <Typography variant="body2">
+          <Typography variant="body2" style={{ marginBottom: "0.5rem" }}>
             Showing {firstItem} to {lastItem} of {totalItems} entries
           </Typography>
+
           <DialogActions>
             <Button onClick={handlePrevious} disabled={currentPage === 1}>
               Previous
@@ -664,4 +673,3 @@ const filterTasks = (selectedProjects) => {
 };
 
 export default LogsPopup;
-  

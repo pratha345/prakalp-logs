@@ -39,13 +39,13 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
       };
       seconds2hrmin(completionTime);
     }
-    if (completionLog){
+    if (completionLog) {
       setLog(completionLog);
     }
-    if (completionStatus == '1'){
+    if (completionStatus == '1') {
       setTaskComplete(true);
     }
-    if (completionStatus == '2'){
+    if (completionStatus == '2') {
       setTaskInProgress(true);
     }
   }, [completionTime, completionLog, completionStatus]);
@@ -75,7 +75,7 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
   };
 
   const handleSaveClick = async () => {
-  
+
     const token = localStorage.getItem('token');
     const taskCompleteData = {
       id: timingId,
@@ -87,7 +87,7 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
       isChecked2: taskInProgress,
       isChecked3: taskNotComplete,
       token: token,
-    };    
+    };
 
     if ((hours === '' && minutes === '') || (hours == 0 && minutes == 0) || hours > 8 || minutes > 59) {
       toast.error("Please cpheck time format (hr less than 8 and min less than 59)");
@@ -125,7 +125,7 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
         sx={{
           top: '0%',
           '& .MuiDialog-paper': {
-            width: '80%',
+            width: '90vw',
             maxWidth: '500px',
           },
         }}
@@ -136,28 +136,36 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
             textAlign: 'left',
             fontFamily: 'Nunito',
             color: '#4e73df',
-            fontWeight: '700',
-            fontSize: '24px',
-            padding: "0",
-            marginTop: "1rem",
-            marginLeft: "1rem",
+            fontWeight: 700,
+            fontSize: '2rem',
+            padding: 0,
+            marginTop: '1rem',
+            marginLeft: '1rem',
           }}
         >
           Time taken To Complete Task
-          <hr padding="0" />
+          <hr style={{ margin: '0.3rem 0' }} />
         </DialogTitle>
         <DialogContent>
           <Grid container>
             <Grid item xs={12}>
-              <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '16px' }}>Time Taken</InputLabel>
+              <InputLabel style={{ fontFamily: 'Nunito', color: 'black', fontWeight: 700, fontSize: '1rem' }}>
+                Time Taken
+              </InputLabel>
             </Grid>
-            <Box display="flex" alignItems="center" className="col-md-12">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignItems="center"
+              justifyContent="flex-start"
+              style={{ width: '100%', gap: '0.5rem', marginTop: '0.5rem' }}
+            >
               <input type="hidden" id="inputidhide" />
               <TextField
-                style={{ marginRight: '1rem', width: '9rem' }}
+                style={{ flex: '1 1 40%', minWidth: '100px', maxWidth: '150px' }}
                 margin="dense"
                 id="addprojhr"
-                size='small'
+                size="small"
                 type="number"
                 value={hours}
                 onChange={(e) => setHours(Number(e.target.value))}
@@ -165,11 +173,21 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
                   endAdornment: (
                     <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>
                   ),
-                  style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-                  inputProps: { min: 0, max: 12, style: { padding: '1.3rem' } }
+                  style: {
+                    fontFamily: 'Nunito',
+                    color: 'black',
+                    fontWeight: 700,
+                    fontSize: '1rem',
+                  },
+                  inputProps: {
+                    min: 0,
+                    max: 12,
+                    style: { padding: '1rem' },
+                  },
                 }}
               />
               <TextField
+                style={{ flex: '1 1 40%', minWidth: '100px', maxWidth: '150px' }}
                 margin="dense"
                 id="addprojmin"
                 type="number"
@@ -179,13 +197,29 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
                   endAdornment: (
                     <InputAdornment position="end" style={{ outline: 'none' }}>Min</InputAdornment>
                   ),
-                  style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-                  inputProps: { min: 0, max: 59, style: { padding: '1.3rem' } }
+                  style: {
+                    fontFamily: 'Nunito',
+                    color: 'black',
+                    fontWeight: 700,
+                    fontSize: '1rem',
+                  },
+                  inputProps: {
+                    min: 0,
+                    max: 59,
+                    style: { padding: '1rem' },
+                  },
                 }}
               />
             </Box>
-            <Grid item xs={10} marginTop={1} marginLeft={2}>
-              <Box display="flex" justifyContent="left" alignItems="left">
+
+            <Grid item xs={12} style={{ marginTop: '1rem' }}>
+              <Box
+                display="flex"
+                flexWrap="wrap"
+                justifyContent="flex-start"
+                alignItems="center"
+                style={{ gap: '0.5rem' }}
+              >
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -196,15 +230,14 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
                     />
                   }
                   label="Task Complete"
-                  sx={{
+                  style={{
                     backgroundColor: '#04FF00',
-                    borderRadius: '6rem',
-                    padding: '0.1rem',
-                    pr: 2,
-                    fontFamily: 'Nunito, sans-serif'
+                    borderRadius: '2rem',
+                    padding: '0.2rem 0.8rem',
+                    fontFamily: 'Nunito, sans-serif',
                   }}
                 />
-                <FormControlLabel marginLeft="1"
+                <FormControlLabel
                   control={
                     <Checkbox
                       checked={taskInProgress}
@@ -214,12 +247,11 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
                     />
                   }
                   label="Task in Progress"
-                  sx={{
+                  style={{
                     backgroundColor: '#FFFF00',
-                    borderRadius: '6rem',
-                    padding: '0.1rem',
-                    pr: 2,
-                    fontFamily: 'Nunito, sans-serif'
+                    borderRadius: '2rem',
+                    padding: '0.2rem 0.8rem',
+                    fontFamily: 'Nunito, sans-serif',
                   }}
                 />
                 <FormControlLabel
@@ -232,18 +264,18 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
                     />
                   }
                   label="Task not Complete"
-                  sx={{
+                  style={{
                     backgroundColor: '#FF0000',
-                    borderRadius: '6rem',
-                    padding: '0.1rem',
-                    pr: 2,
-                    fontFamily: 'Nunito, sans-serif'
+                    borderRadius: '2rem',
+                    padding: '0.2rem 0.8rem',
+                    fontFamily: 'Nunito, sans-serif',
+                    display: 'none',
                   }}
-                  style={{ display: 'none' }}
                 />
               </Box>
             </Grid>
-            <Grid item xs={12} marginLeft={1}>
+
+            <Grid item xs={12} style={{ marginTop: '1rem' }}>
               <TextField
                 margin="dense"
                 variant="outlined"
@@ -253,16 +285,39 @@ const TaskCompletePopup = ({ open, task, handleClose, completionTime, timingId, 
                 onChange={(e) => setLog(e.target.value)}
                 multiline
                 fullWidth
-                sx={{ fontFamily: 'Nunito, sans-serif' }}
+                InputProps={{
+                  style: {
+                    fontFamily: 'Nunito, sans-serif',
+                    fontSize: '1rem',
+                  },
+                }}
               />
             </Grid>
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }} onClick={handleClose} color="primary">
+          <Button
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: 'red',
+              color: 'white',
+              minWidth: '80px',
+              fontSize: '0.9rem',
+            }}
+            onClick={handleClose}
+          >
             Cancel
           </Button>
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSaveClick} color="primary">
+          <Button
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: '#1cc88a',
+              color: 'white',
+              minWidth: '80px',
+              fontSize: '0.9rem',
+            }}
+            onClick={handleSaveClick}
+          >
             Save
           </Button>
         </DialogActions>

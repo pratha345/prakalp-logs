@@ -307,6 +307,28 @@ const EditEmployee = ({
     }
   };
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
+  const responsiveFlex = {
+    display: 'flex',
+    flexDirection: isMobile ? 'column' : 'row',
+    gap: '2rem',
+    marginTop: '1rem'
+  };
+
+  const columnStyle = {
+    flex: 1,
+    width: '100%'
+  };
+
+  const inputStyle = {
+    marginBottom: '1rem'
+  };
+
+  const paddingInput = {
+    inputProps: { style: { padding: '0.6rem' } }
+  };
+
   return (
     <>
       <Dialog
@@ -316,87 +338,102 @@ const EditEmployee = ({
         fullWidth
       >
         <DialogTitle>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}>
             <span>Edit Employee</span>
             {userData.Type === 'Admin' && (
               <Button
                 variant="contained"
                 color="primary"
                 onClick={handleOpenAddEmployee}
-                style={{ marginLeft: 'auto' }}
+                style={{ marginLeft: isMobile ? '0' : 'auto', marginTop: isMobile ? '1rem' : '0' }}
               >
                 Add Employee
               </Button>
             )}
           </div>
         </DialogTitle>
+
         <DialogContent>
           <form onSubmit={handleSubmit}>
-            <div style={{ display: 'flex', gap: '2rem', marginTop: '1rem' }}> {/* Parent flex container with gap */}
-
+            <div style={responsiveFlex}>
               {/* Left Column */}
-              <div style={{ flex: '1' }}> {/* Left column takes more space */}
-                <FormControl fullWidth style={{ marginBottom: '1rem' }}>
+              <div style={columnStyle}>
+                <FormControl fullWidth style={inputStyle}>
                   <InputLabel>Select Employee</InputLabel>
                   <Select
-                    label='Select Employee'
+                    label="Select Employee"
                     value={selectedEmployee}
                     onChange={(e) => setSelectedEmployee(e.target.value)}
                     sx={{ '& .MuiSelect-select': { padding: 1 } }}
                   >
-                    {employees.map((employee) => (
-                      <MenuItem key={employee.id} value={employee.Name}>
-                        {employee.Name}
+                    {employees.map((emp) => (
+                      <MenuItem key={emp.id} value={emp.Name}>
+                        {emp.Name}
                       </MenuItem>
                     ))}
                   </Select>
                 </FormControl>
 
                 <TextField
-                  placeholder="Enter Name"
-                  variant="outlined"
                   name="Name"
                   label="Name"
+                  placeholder="Enter Name"
                   value={formData.Name}
                   onChange={handleChange}
                   fullWidth
                   required
-                  style={{ marginBottom: '1rem' }}
-                  InputProps={{
-                    inputProps: { style: { padding: '0.6rem' } }
-                  }}
+                  variant="outlined"
+                  style={inputStyle}
+                  InputProps={paddingInput}
                 />
 
                 <TextField
-                  placeholder="Enter Email"
-                  variant="outlined"
                   name="Email"
                   label="Email"
+                  placeholder="Enter Email"
                   value={formData.Email}
                   onChange={handleChange}
                   fullWidth
                   required
-                  style={{ marginBottom: '1rem' }}
-                  InputProps={{
-                    inputProps: { style: { padding: '0.6rem' } }
-                  }}
+                  variant="outlined"
+                  style={inputStyle}
+                  InputProps={paddingInput}
                 />
 
-                <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
-                  <FormControl style={{ flex: 1 }}>
+                <div style={{
+                  display: 'flex',
+                  gap: '1rem',
+                  marginBottom: '1rem',
+                  flexDirection: isMobile ? 'column' : 'row'
+                }}>
+                  <FormControl fullWidth>
                     <InputLabel>Select Type</InputLabel>
-                    <Select label='Select Type' name="Type" value={formData.Type} onChange={handleChange}
-                      sx={{ '& .MuiSelect-select': { padding: 1 } }}>
+                    <Select
+                      name="Type"
+                      label="Select Type"
+                      value={formData.Type}
+                      onChange={handleChange}
+                      sx={{ '& .MuiSelect-select': { padding: 1 } }}
+                    >
                       <MenuItem value="Admin">Admin</MenuItem>
                       <MenuItem value="Team Leader">Team Leader</MenuItem>
                       <MenuItem value="Employee">Employee</MenuItem>
                     </Select>
                   </FormControl>
 
-                  <FormControl style={{ flex: 1 }}>
+                  <FormControl fullWidth>
                     <InputLabel>Select Location</InputLabel>
-                    <Select label='Select Location' name="Location" value={formData.Location} onChange={handleChange}
-                      sx={{ '& .MuiSelect-select': { padding: 1 } }}>
+                    <Select
+                      name="Location"
+                      label="Select Location"
+                      value={formData.Location}
+                      onChange={handleChange}
+                      sx={{ '& .MuiSelect-select': { padding: 1 } }}
+                    >
                       <MenuItem value="Ratnagiri">Ratnagiri</MenuItem>
                       <MenuItem value="Mumbai">Mumbai</MenuItem>
                     </Select>
@@ -412,68 +449,64 @@ const EditEmployee = ({
                     />
                   }
                   label="Login using Gmail"
-                  style={{ marginBottom: '1rem' }}
+                  style={inputStyle}
                 />
 
                 {showPasswordFields && (
                   <>
                     <TextField
-                      placeholder="Enter Password"
-                      variant="outlined"
                       name="Password"
                       label="Password"
+                      placeholder="Enter Password"
+                      type={showPassword ? 'text' : 'password'}
                       value={formData.Password}
                       onChange={handleChange}
                       fullWidth
-                      type={showPassword ? 'text' : 'password'}
                       required
-                      style={{ marginBottom: '1rem' }}
+                      variant="outlined"
+                      style={inputStyle}
                       InputProps={{
-                        inputProps: { style: { padding: '0.6rem' } },
+                        ...paddingInput,
                         endAdornment: (
                           <InputAdornment position="end">
                             <IconButton onClick={togglePasswordVisibility}>
                               <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
                             </IconButton>
                           </InputAdornment>
-                        ),
+                        )
                       }}
                     />
 
                     <TextField
-                      placeholder="Confirm Password"
-                      variant="outlined"
                       name="confirmPassword"
                       label="Confirm Password"
+                      placeholder="Confirm Password"
+                      type="password"
                       value={formData.confirmPassword}
                       onChange={handleChange}
                       fullWidth
-                      type="password"
                       required
-                      style={{ marginBottom: '1rem' }}
-                      InputProps={{
-                        inputProps: { style: { padding: '0.6rem' } }
-                      }}
+                      variant="outlined"
+                      style={inputStyle}
+                      InputProps={paddingInput}
                     />
                   </>
                 )}
               </div>
 
               {/* Right Column */}
-              <div style={{ flex: '1' }}> {/* Right column for Nickname and Access Table */}
+              <div style={columnStyle}>
                 <TextField
-                  placeholder="Enter Nickname"
-                  variant="outlined"
                   name="Nickname"
                   label="Nickname"
+                  placeholder="Enter Nickname"
                   value={formData.Nickname}
                   onChange={handleChange}
                   fullWidth
                   required
-                  style={{ marginBottom: '1rem' }}
-                  InputProps={{
-                    inputProps: { style: { padding: '0.6rem' } }
-                  }}
+                  variant="outlined"
+                  style={inputStyle}
+                  InputProps={paddingInput}
                 />
 
                 {loadingAccessData ? (
@@ -481,85 +514,80 @@ const EditEmployee = ({
                 ) : (
                   <>
                     <h6>Access To</h6>
-                    <table className="table table-bordered text-dark" id="tableeditsave">
-                      <thead className="bg-primary text-white">
-                        <tr>
-                          <th></th>
-                          <th>Add</th>
-                          <th>Edit</th>
-                          <th>View</th>
-                          <th style={{ display: 'none' }}>No Access</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {pages.map((page) => (
-                          <tr key={page.PageName}>
-                            <th className="text-left pagenametable" id={page.PageName}>
-                              {page.PageName}
-                            </th>
-                            <td className="text-center">
-                              <input
-                                name={page.PageName}
-                                className={page.PageName}
-                                type="checkbox"
-                                value="0"
-                                checked={formData.access[page.PageName]?.add || false}
-                                onChange={() => handleAccessChange(page.PageName, 'add')}
-                                title="add"
-                              />
-                            </td>
-                            <td className="text-center">
-                              <input
-                                name={page.PageName}
-                                className={page.PageName}
-                                type="checkbox"
-                                value="3"
-                                checked={formData.access[page.PageName]?.edit || false}
-                                onChange={() => handleAccessChange(page.PageName, 'edit')}
-                                title="edit"
-                              />
-                            </td>
-                            <td className="text-center">
-                              <input
-                                name={page.PageName}
-                                className={page.PageName}
-                                type="checkbox"
-                                value="1"
-                                checked={formData.access[page.PageName]?.view || false}
-                                onChange={() => handleAccessChange(page.PageName, 'view')}
-                                title="view"
-                              />
-                            </td>
-                            <td className="text-center" style={{ display: 'none' }}>
-                              <input
-                                name={page.PageName}
-                                className={page.PageName}
-                                type="checkbox"
-                                value="2"
-                                title="none"
-                                checked={!formData.access[page.PageName]?.view &&
-                                  !formData.access[page.PageName]?.edit &&
-                                  !formData.access[page.PageName]?.add}
-                              />
-                            </td>
+                    <div style={{ overflowX: 'auto' }}>
+                      <table
+                        style={{
+                          width: '100%',
+                          borderCollapse: 'collapse',
+                          border: '1px solid #ccc'
+                        }}
+                      >
+                        <thead style={{ backgroundColor: '#007bff', color: '#fff' }}>
+                          <tr>
+                            <th></th>
+                            <th>Add</th>
+                            <th>Edit</th>
+                            <th>View</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {pages.map((page) => (
+                            <tr key={page.PageName}>
+                              <td style={{ padding: '0.5rem', fontWeight: 'bold' }}>{page.PageName}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                <input
+                                  type="checkbox"
+                                  name={page.PageName}
+                                  checked={formData.access[page.PageName]?.add || false}
+                                  onChange={() => handleAccessChange(page.PageName, 'add')}
+                                />
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <input
+                                  type="checkbox"
+                                  name={page.PageName}
+                                  checked={formData.access[page.PageName]?.edit || false}
+                                  onChange={() => handleAccessChange(page.PageName, 'edit')}
+                                />
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <input
+                                  type="checkbox"
+                                  name={page.PageName}
+                                  checked={formData.access[page.PageName]?.view || false}
+                                  onChange={() => handleAccessChange(page.PageName, 'view')}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </>
                 )}
               </div>
             </div>
           </form>
         </DialogContent>
-        <DialogActions>
-          <Button style={{ backgroundColor: 'red', color: 'white' }} onClick={handleCloseModalForTemplate} color="primary">
+
+        <DialogActions style={{ padding: '1rem' }}>
+          <Button
+            style={{ backgroundColor: 'red', color: 'white' }}
+            onClick={handleCloseModalForTemplate}
+          >
             Close
           </Button>
-          <Button style={{ backgroundColor: 'red', color: 'white' }} onClick={handleDeletePopup} color="primary">
+          <Button
+            style={{ backgroundColor: 'red', color: 'white' }}
+            onClick={handleDeletePopup}
+          >
             Disable
           </Button>
-          <Button style={{ backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSubmit} color="primary">
+          <Button
+            style={{ backgroundColor: '#1cc88a', color: 'white' }}
+            onClick={handleSubmit}
+            type="submit"
+          >
             Save
           </Button>
         </DialogActions>
