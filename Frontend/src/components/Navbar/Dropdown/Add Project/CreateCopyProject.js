@@ -189,12 +189,12 @@ function CreateCopyProject({ open, onClose, onBack, onSaveFetchProjects }) {
                   size='small'
                   value={selectedProject}
                   onChange={(e) => setSelectedProject(e.target.value)}
-                  style={{ fontFamily: 'Nunito', width: '15rem' }}
+                  style={{ fontFamily: 'Nunito', width: '10rem' }}
                   MenuProps={{
                     PaperProps: {
                       style: {
                         maxHeight: 400,
-                        width: '25rem',
+                        width: '2rem',
                       },
                     },
                   }}

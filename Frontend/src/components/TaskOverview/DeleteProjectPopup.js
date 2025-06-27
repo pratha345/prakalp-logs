@@ -26,7 +26,7 @@ const DeleteProjectPopup = ({ open, handleClose, selectedProjectId, projectName,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ projid: selectedProjectId, deletedBy:userData.Name }),
+        body: JSON.stringify({ projid: selectedProjectId, deletedBy: userData.Name }),
       });
 
       if (response.ok) {
@@ -52,23 +52,89 @@ const DeleteProjectPopup = ({ open, handleClose, selectedProjectId, projectName,
 
   return (
     <ThemeProvider theme={theme}>
-      <Dialog open={open} onClose={handleClose} aria-labelledby="delete-project-title" maxWidth="sm" fullWidth>
-        <DialogTitle id="delete-project-title" style={{ textAlign: 'left', color: 'red', fontWeight: '800', fontSize: '28px' }}>
-          Delete Project<FontAwesomeIcon onClick={handleClose} icon={faTimes} style={{ color: 'gray', marginLeft: '20.8rem', cursor: 'pointer' }} />
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        aria-labelledby="delete-project-title"
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle
+          id="delete-project-title"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            color: 'red',
+            fontWeight: 800,
+            fontSize: 'clamp(20px, 4vw, 28px)',
+            paddingRight: '16px',
+          }}
+        >
+          <span>Delete Project</span>
+          <FontAwesomeIcon
+            onClick={handleClose}
+            icon={faTimes}
+            style={{
+              color: 'gray',
+              cursor: 'pointer',
+              fontSize: 'clamp(16px, 3vw, 22px)',
+            }}
+          />
         </DialogTitle>
-        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
-        <DialogContent>
-          <div style={{ textAlign: 'center' }}>Are you sure you want to permanently remove the project</div>
-          <div style={{ fontWeight: '700', textAlign: 'center' }}>"{projectName}" ?</div>
+
+        <hr style={{ margin: 0, color: '#b2babb', backgroundColor: '#b2babb', height: '1px', border: 'none' }} />
+
+        <DialogContent style={{ padding: '16px' }}>
+          <div style={{
+            textAlign: 'center',
+            fontSize: 'clamp(14px, 2.5vw, 18px)',
+            marginBottom: '8px'
+          }}>
+            Are you sure you want to permanently remove the project
+          </div>
+          <div style={{
+            fontWeight: 700,
+            textAlign: 'center',
+            fontSize: 'clamp(14px, 2.5vw, 18px)'
+          }}>
+            "{projectName}" ?
+          </div>
         </DialogContent>
-        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
-        <DialogActions>
-          {!isDeleting && ( // Conditionally render buttons only if not deleting
+
+        <hr style={{ margin: 0, color: '#b2babb', backgroundColor: '#b2babb', height: '1px', border: 'none' }} />
+
+        <DialogActions
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            gap: '12px',
+            padding: '16px',
+            flexWrap: 'wrap',
+          }}
+        >
+          {!isDeleting && (
             <>
-              <Button style={{ backgroundColor: 'gray', color: 'white' }} onClick={handleClose}>
+              <Button
+                style={{
+                  backgroundColor: 'gray',
+                  color: 'white',
+                  minWidth: '100px',
+                  fontSize: 'clamp(12px, 2.5vw, 16px)',
+                }}
+                onClick={handleClose}
+              >
                 Cancel
               </Button>
-              <Button style={{ backgroundColor: '#6495ED', color: 'white' }} onClick={handleDelete}>
+              <Button
+                style={{
+                  backgroundColor: '#6495ED',
+                  color: 'white',
+                  minWidth: '100px',
+                  fontSize: 'clamp(12px, 2.5vw, 16px)',
+                }}
+                onClick={handleDelete}
+              >
                 Yes
               </Button>
             </>

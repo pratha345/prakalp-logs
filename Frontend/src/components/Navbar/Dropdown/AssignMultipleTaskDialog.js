@@ -141,35 +141,78 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
 
   return (
     <ThemeProvider theme={theme}>
-      <Dialog open={open} onClose={handleClose} maxWidth="lg">
-        <DialogTitle style={{ fontFamily: 'Nunito', fontWeight: 700, fontSize: 30, color: '#4e73df' }}>
+      <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+        <DialogTitle
+          style={{
+            fontFamily: 'Nunito',
+            fontWeight: 700,
+            fontSize: 30,
+            color: '#4e73df',
+            textAlign: 'center',
+          }}
+        >
           Assign Many Subtasks at Once
         </DialogTitle>
 
         <DialogContent>
-          <div style={{ display: 'flex', gap: '2rem', marginBottom: '1rem', marginTop: '1rem' }}>
-            <FormControl style={{ minWidth: 200 }}>
-              <InputLabel sx={{ backgroundColor: "white" }}>Project</InputLabel>
-              <Select value={selectedProject} onChange={(e) => setSelectedProject(e.target.value)} disabled={!!projectData}>
-                {projects.map((p, i) => <MenuItem key={i} value={p}>{p}</MenuItem>)}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '1rem',
+              margin: '1rem 0',
+              justifyContent: 'center',
+            }}
+          >
+            <FormControl style={{ minWidth: 200, flex: '1 1 250px' }}>
+              <InputLabel sx={{ backgroundColor: 'white' }}>Project</InputLabel>
+              <Select
+                value={selectedProject}
+                onChange={(e) => setSelectedProject(e.target.value)}
+                disabled={!!projectData}
+                fullWidth
+              >
+                {projects.map((p, i) => (
+                  <MenuItem key={i} value={p}>
+                    {p}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
 
-            <FormControl style={{ minWidth: 200 }}>
-              <InputLabel sx={{ backgroundColor: "white" }}>Task</InputLabel>
-              <Select value={selectedTask} onChange={(e) => setSelectedTask(e.target.value)} disabled={!!taskData}>
-                {tasks.map(t => <MenuItem key={t.id} value={t.id}>{t.TaskName}</MenuItem>)}
+            <FormControl style={{ minWidth: 200, flex: '1 1 250px' }}>
+              <InputLabel sx={{ backgroundColor: 'white' }}>Task</InputLabel>
+              <Select
+                value={selectedTask}
+                onChange={(e) => setSelectedTask(e.target.value)}
+                disabled={!!taskData}
+                fullWidth
+              >
+                {tasks.map((t) => (
+                  <MenuItem key={t.id} value={t.id}>
+                    {t.TaskName}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
 
-            <FormControl style={{ minWidth: 200 }}>
-              <InputLabel sx={{ backgroundColor: "white" }}>Employee</InputLabel>
-              <Select value={selectedEmployeeId} onChange={(e) => {
-                const emp = employees.find(emp => emp.id === e.target.value);
-                setSelectedEmployeeId(emp?.id || '');
-                setSelectedEmployeeName(emp?.Name || '');
-              }} disabled={!!empid}>
-                {employees.map(emp => <MenuItem key={emp.id} value={emp.id}>{emp.Name}</MenuItem>)}
+            <FormControl style={{ minWidth: 200, flex: '1 1 250px' }}>
+              <InputLabel sx={{ backgroundColor: 'white' }}>Employee</InputLabel>
+              <Select
+                value={selectedEmployeeId}
+                onChange={(e) => {
+                  const emp = employees.find((emp) => emp.id === e.target.value);
+                  setSelectedEmployeeId(emp?.id || '');
+                  setSelectedEmployeeName(emp?.Name || '');
+                }}
+                disabled={!!empid}
+                fullWidth
+              >
+                {employees.map((emp) => (
+                  <MenuItem key={emp.id} value={emp.id}>
+                    {emp.Name}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
           </div>
@@ -184,49 +227,61 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
-                gap: '1rem'
+                gap: '1rem',
+                justifyContent: 'center',
               }}
             >
               <TextField
                 type="date"
                 value={group.date}
                 onChange={(e) => handleGroupChange(idx, 'date', e.target.value)}
+                style={{ flex: '1 1 150px' }}
               />
+
               <TextField
                 label="Activity"
                 value={group.activity}
                 onChange={(e) => handleGroupChange(idx, 'activity', e.target.value)}
-                style={{ width: 300 }}
+                style={{ flex: '1 1 300px' }}
               />
+
               <TextField
                 type="number"
                 value={group.hours}
                 onChange={(e) => handleGroupChange(idx, 'hours', e.target.value)}
-                InputProps={{ endAdornment: <InputAdornment position="end">Hr(s)</InputAdornment> }}
+                InputProps={{
+                  endAdornment: <InputAdornment position="end">Hr(s)</InputAdornment>,
+                }}
+                style={{ flex: '1 1 150px', padding: '0', maxWidth: 160 }} // updated width
                 sx={{
-                  width: 120,
                   '& .MuiOutlinedInput-root': {
                     '& fieldset': { border: 'none' },
                   },
                 }}
               />
+
               <TextField
                 type="number"
                 value={group.minutes}
                 onChange={(e) => handleGroupChange(idx, 'minutes', e.target.value)}
-                InputProps={{ endAdornment: <InputAdornment position="end">Min(s)</InputAdornment> }}
+                InputProps={{
+                  endAdornment: <InputAdornment position="end">Min(s)</InputAdornment>,
+                }}
+                style={{ flex: '1 1 150px', padding: '0', maxWidth: 160 }} // updated width
                 sx={{
-                  width: 120,
                   '& .MuiOutlinedInput-root': {
                     '& fieldset': { border: 'none' },
                   },
                 }}
               />
+
+
               {taskGroups.length > 1 && (
                 <Button
                   onClick={() => handleRemoveGroup(idx)}
                   color="error"
                   variant="outlined"
+                  style={{ flex: '1 1 100px', minWidth: 100 }}
                 >
                   Remove
                 </Button>
@@ -234,15 +289,30 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
             </div>
           ))}
 
-
-          <Button onClick={handleAddGroup} variant="outlined" color="primary" style={{ marginBottom: '1rem' }}>
-            + Add More
-          </Button>
+          <div style={{ textAlign: 'center' }}>
+            <Button
+              onClick={handleAddGroup}
+              variant="outlined"
+              color="primary"
+              style={{ marginBottom: '1rem' }}
+            >
+              + Add More
+            </Button>
+          </div>
         </DialogContent>
 
-        <DialogActions>
-          <Button onClick={handleClose} style={{ backgroundColor: 'red', color: 'white' }}>Close</Button>
-          <Button onClick={handleSave} style={{ backgroundColor: '#1cc88a', color: 'white' }}>Save</Button>
+        <DialogActions
+          style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem' }}
+        >
+          <Button onClick={handleClose} style={{ backgroundColor: 'red', color: 'white' }}>
+            Close
+          </Button>
+          <Button
+            onClick={handleSave}
+            style={{ backgroundColor: '#1cc88a', color: 'white' }}
+          >
+            Save
+          </Button>
         </DialogActions>
       </Dialog>
     </ThemeProvider>

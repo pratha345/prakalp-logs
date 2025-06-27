@@ -16,6 +16,8 @@ import {
   FormControlLabel,
   InputAdornment,
   IconButton,
+  Box,
+  Grid,
 
 
 } from "@mui/material";
@@ -310,317 +312,202 @@ const AddEmployee = ({handleCloseModalForTemplate} ) => {
 
   return (
     <>
-      <Dialog
-        maxWidth="md"
-        open={addEmployeeModal}
-        onClose={handleCloseAddEmployee}
-      >
-        <DialogTitle>
+      <Dialog maxWidth="md" open={addEmployeeModal} onClose={handleCloseAddEmployee} fullWidth>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           Add New Employee
-          <Button
-            onClick={handleOpenEditEmployeeModal}
-            className="editEmp-btn"
-            style={{ marginLeft: "27rem" }}
-            color="primary"
-            variant="contained"
-
-          >
+          <Button onClick={handleOpenEditEmployeeModal} color="primary" variant="contained">
             Edit Employee
           </Button>
-          <hr style={{ marginTop: "0.3rem", marginBottom: "0" }} />
         </DialogTitle>
 
         <DialogContent>
-          <form onSubmit={handleSubmit} className="row">
-            <div className="col-md-6">
-              {/* Name Field */}
-              <InputLabel
-                htmlFor="Empnm"
-                className="form-control-label text-dark font-weight-bold"
-                style={{ color: "black" }}
-              >
-                Name
-              </InputLabel>
-              <TextField
-                label="Name"
-                placeholder="Enter Name"
-                variant="outlined"
-                name="Name"
-                value={formData.Name}
-                onChange={handleChange}
-                fullWidth
-                required
-                style={{ marginBottom: "1rem" }}
-              />
-              {/* Email Field */}
-              <InputLabel
-                htmlFor="EmpnameEmail"
-                className="form-control-label text-dark font-weight-bold"
-              >
-                Email
-              </InputLabel>
-              <TextField
-                label="Email"
-                placeholder="Enter Name eg.abc@protoevc.com"
-                variant="outlined"
-                name="Email"
-                value={formData.Email}
-                onChange={handleChange}
-                fullWidth
-                required
-                type="email"
-                style={{ marginBottom: "1rem" }}
-              />
-              <div className="row form-group1">
-                {/* Role Field */}
-                <div className="col-md-6">
-                  <div className="row">
-                    <div className="col-md-12">
-                      <InputLabel
-                        htmlFor="dropRole"
-                        className="form-control-label text-dark font-weight-bold"
-                      >
-                        Role
-                      </InputLabel>
+          <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
+            <Grid container spacing={2}>
+              {/* Left Side */}
+              <Grid item xs={12} md={6}>
+                <InputLabel htmlFor="Empnm">Name</InputLabel>
+                <TextField
+                  name="Name"
+                  label="Name"
+                  placeholder="Enter Name"
+                  variant="outlined"
+                  value={formData.Name}
+                  onChange={handleChange}
+                  fullWidth
+                  required
+                  sx={{ mb: 2 }}
+                />
 
-                      <FormControl fullWidth required variant="outlined">
-                        <InputLabel>Role</InputLabel>
-                        <Select
-                          value={formData.Type}
-                          onChange={handleChange}
-                          name="Type"
-                          label="Role"
-                        >
-                          <MenuItem value="unset" disabled>
-                            Select Role
-                          </MenuItem>
-                          <MenuItem value="Admin">Admin</MenuItem>
-                          <MenuItem value="Team Leader">Team Leader</MenuItem>
-                          <MenuItem value="Employee">Employee</MenuItem>
-                        </Select>
-                      </FormControl>
-                      {roleError && <p style={{ color: "red" }}>{roleError}</p>}
-                    </div>
-                  </div>
-                </div>
-                {/* Location Field */}
-                <div className="col-md-6">
-                  <div className="row">
-                    <div className="col-md-12">
-                      <InputLabel
-                        htmlFor="dropLocation"
-                        className="form-control-label text-dark font-weight-bold"
-                      >
-                        Location
-                      </InputLabel>
-                      <FormControl fullWidth required variant="outlined">
-                        <InputLabel>Location</InputLabel>
-                        <Select
-                          value={formData.Location}
-                          onChange={handleChange}
-                          name="Location"
-                          label="Location"
-                        >
-                          <MenuItem value="unset" disabled>
-                            Select Location
-                          </MenuItem>
-                          <MenuItem value="Mumbai">Mumbai</MenuItem>
-                          <MenuItem value="Ratnagiri">Ratnagiri</MenuItem>
-                        </Select>
-                      </FormControl>
-                      {locationError && (
-                        <p style={{ color: "red" }}>{locationError}</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="col-md-12">
-                {/* Use Email For Login Checkbox */}
+                <InputLabel htmlFor="EmpnameEmail">Email</InputLabel>
+                <TextField
+                  name="Email"
+                  label="Email"
+                  placeholder="eg. abc@protoevc.com"
+                  variant="outlined"
+                  type="email"
+                  value={formData.Email}
+                  onChange={handleChange}
+                  fullWidth
+                  required
+                  sx={{ mb: 2 }}
+                />
+
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <FormControl fullWidth required variant="outlined">
+                      <InputLabel>Role</InputLabel>
+                      <Select name="Type" label="Role" value={formData.Type} onChange={handleChange}>
+                        <MenuItem value="unset" disabled>Select Role</MenuItem>
+                        <MenuItem value="Admin">Admin</MenuItem>
+                        <MenuItem value="Team Leader">Team Leader</MenuItem>
+                        <MenuItem value="Employee">Employee</MenuItem>
+                      </Select>
+                    </FormControl>
+                    {roleError && <Box sx={{ color: "red", mt: 1 }}>{roleError}</Box>}
+                  </Grid>
+
+                  <Grid item xs={12} sm={6}>
+                    <FormControl fullWidth required variant="outlined">
+                      <InputLabel>Location</InputLabel>
+                      <Select name="Location" label="Location" value={formData.Location} onChange={handleChange}>
+                        <MenuItem value="unset" disabled>Select Location</MenuItem>
+                        <MenuItem value="Mumbai">Mumbai</MenuItem>
+                        <MenuItem value="Ratnagiri">Ratnagiri</MenuItem>
+                      </Select>
+                    </FormControl>
+                    {locationError && <Box sx={{ color: "red", mt: 1 }}>{locationError}</Box>}
+                  </Grid>
+                </Grid>
+
                 <FormControlLabel
                   control={
                     <Checkbox
+                      name="loginusinggmail"
                       checked={formData.loginusinggmail}
                       onChange={handleChange}
-                      name="loginusinggmail"
-                      color="default"
+                      color="primary"
                     />
                   }
                   label="Use Email For Login"
-                ></FormControlLabel>
-              </div>
-              {showPasswordFields && (
-                <>
-                  {/* Password Field */}
-                  <InputLabel
-                    htmlFor="Emppass"
-                    className="form-control-label text-dark font-weight-bold"
-                  >
-                    {" "}
-                    Password
-                  </InputLabel>
-                  <TextField
-                    label="Password"
-                    placeholder="Enter Password eg.abc@Protovec123"
-                    variant="outlined"
-                    name="Password" // Corrected from "password"
-                    type={showPassword ? "text" : "password"}
-                    value={formData.Password}
-                    onChange={handleChange}
-                    fullWidth
-                    required
-                    style={{ marginBottom: "1rem" }}
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            aria-label="toggle password visibility"
-                            onClick={handleClickShowPassword}
-                            edge="end"
-                          >
-                            {showPassword ? (
-                              <FontAwesomeIcon icon={faEye} />
-                            ) : (
-                              <FontAwesomeIcon icon={faEyeSlash} />
-                            )}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    }}
-                  />
-                  {/* Confirm Password Field */}
-                  <InputLabel
-                    htmlFor="Emppass"
-                    className="form-control-label text-dark font-weight-bold"
-                  >
-                    Confirm Password
-                  </InputLabel>
-                  <TextField
-                    label="Confirm Password"
-                    placeholder="Enter Confirm Password"
-                    variant="outlined"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    fullWidth
-                    required
-                    type="password"
-                    onClick={handleClickShowPassword}
-                  >
-                    {" "}
-                  </TextField>
-                </>
-              )}
-            </div>
-            <div className="col-md-6">
-              {/* Nickname Field */}
-              <InputLabel
-                htmlFor="Empnicnm"
-                className="form-control-label text-dark font-weight-bold"
-              >
-                NickName
-              </InputLabel>
-              <TextField
-                label="Nickname"
-                placeholder="Enter Nickname"
-                variant="outlined"
-                name="Nickname"
-                value={formData.Nickname}
-                onChange={handleChange}
-                fullWidth
-                required
-                style={{ marginBottom: "1rem" }}
-              />
-              {/* Access To Table */}
-              <label
-                htmlFor="text-input1"
-                className="form-control-label text-dark font-weight-bold"
-              >
-                Access To
-              </label>
-              <div className="table-responsive text-dark">
-                <table
-                  className="table table-bordered text-dark"
-                  id="tableeditsave"
-                >
-                  <thead className="bg-primary text-white">
-                    <tr>
-                      <th></th>
-                      <th>Add</th>
-                      <th>Edit</th>
-                      <th>View</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pages &&
-                      pages.map((page) => (
-                        <tr key={page.PageName}>
-                          <th className="text-left pagenametable">
-                            {page.PageName}
-                          </th>
-                          <td className="text-center" name="project">
-                            <Checkbox
-                              checked={
-                                formData.access[page.PageName]?.add || false
-                              }
-                              onChange={() =>
-                                handleAccessChange(page.PageName, "add")
-                              }
-                            />
-                          </td>
-                          <td className="text-center" name="employee">
-                            <Checkbox
-                              checked={
-                                formData.access[page.PageName]?.edit || false
-                              }
-                              onChange={() =>
-                                handleAccessChange(page.PageName, "edit")
-                              }
-                            />
-                          </td>
-                          <td className="text-center" name="task">
-                            <Checkbox
-                              checked={
-                                formData.access[page.PageName]?.view || false
-                              }
-                              onChange={() =>
-                                handleAccessChange(page.PageName, "view")
-                              }
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </form>
-          <hr style={{ marginTop: "1rem", marginBottom: "0" }} />
+                  sx={{ mt: 2 }}
+                />
+
+                {showPasswordFields && (
+                  <>
+                    <InputLabel>Password</InputLabel>
+                    <TextField
+                      name="Password"
+                      label="Password"
+                      placeholder="eg. abc@Protovec123"
+                      type={showPassword ? "text" : "password"}
+                      variant="outlined"
+                      value={formData.Password}
+                      onChange={handleChange}
+                      fullWidth
+                      required
+                      sx={{ mb: 2 }}
+                      InputProps={{
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <IconButton onClick={handleClickShowPassword} edge="end">
+                              <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} />
+                            </IconButton>
+                          </InputAdornment>
+                        ),
+                      }}
+                    />
+
+                    <InputLabel>Confirm Password</InputLabel>
+                    <TextField
+                      name="confirmPassword"
+                      label="Confirm Password"
+                      placeholder="Enter Confirm Password"
+                      type="password"
+                      variant="outlined"
+                      value={formData.confirmPassword}
+                      onChange={handleChange}
+                      fullWidth
+                      required
+                    />
+                  </>
+                )}
+              </Grid>
+
+              {/* Right Side */}
+              <Grid item xs={12} md={6}>
+                <InputLabel>Nickname</InputLabel>
+                <TextField
+                  name="Nickname"
+                  label="Nickname"
+                  placeholder="Enter Nickname"
+                  variant="outlined"
+                  value={formData.Nickname}
+                  onChange={handleChange}
+                  fullWidth
+                  required
+                  sx={{ mb: 2 }}
+                />
+
+                <InputLabel>Access To</InputLabel>
+                <Box sx={{ overflowX: "auto", maxHeight: 300, border: "1px solid #ccc", borderRadius: 1 }}>
+                  <table className="table" style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead style={{ backgroundColor: "#1976d2", color: "#fff" }}>
+                      <tr>
+                        <th style={{ padding: 8 }}>Page</th>
+                        <th style={{ padding: 8 }}>Add</th>
+                        <th style={{ padding: 8 }}>Edit</th>
+                        <th style={{ padding: 8 }}>View</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pages &&
+                        pages.map((page) => (
+                          <tr key={page.PageName}>
+                            <td style={{ padding: 8 }}>{page.PageName}</td>
+                            <td style={{ textAlign: "center" }}>
+                              <Checkbox
+                                checked={formData.access[page.PageName]?.add || false}
+                                onChange={() => handleAccessChange(page.PageName, "add")}
+                              />
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <Checkbox
+                                checked={formData.access[page.PageName]?.edit || false}
+                                onChange={() => handleAccessChange(page.PageName, "edit")}
+                              />
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <Checkbox
+                                checked={formData.access[page.PageName]?.view || false}
+                                onChange={() => handleAccessChange(page.PageName, "view")}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </Box>
+              </Grid>
+            </Grid>
+          </Box>
         </DialogContent>
-        <DialogActions>
-          <Button
-            className="close-btn"
-            color="error"
-            variant="contained"
-            onClick={handleCloseAddEmployee}
-          >
+
+        <DialogActions sx={{ p: 2 }}>
+          <Button color="error" variant="contained" onClick={handleCloseAddEmployee}>
             Close
           </Button>
-          <Button
-            className="save-btn"
-            onClick={handleSubmit}
-            color="success"
-            variant="contained"
-          >
+          <Button color="success" variant="contained" onClick={handleSubmit}>
             Save
           </Button>
         </DialogActions>
       </Dialog>
 
-      {
-        editEmployeeModal &&
-        <EditEmployee openEditEmployeeModal={editEmployeeModal} handleCloseEditEmployeeModal={handleCloseEditEmployeeModal} />
-      }
+      {editEmployeeModal && (
+        <EditEmployee
+          openEditEmployeeModal={editEmployeeModal}
+          handleCloseEditEmployeeModal={handleCloseEditEmployeeModal}
+        />
+      )}
     </>
   );
 };

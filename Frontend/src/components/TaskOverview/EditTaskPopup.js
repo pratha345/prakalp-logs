@@ -108,55 +108,64 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
     toast.error('Task disapproved!');
   };
 
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={handleClose} aria-labelledby="edit-project-title" maxWidth="sm" fullWidth>
-        <DialogTitle id="edit-project-title" style={{ textAlign: 'left', fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '24px', paddingBottom: '0px' }}>
+        <DialogTitle
+          id="edit-project-title"
+          style={{
+            textAlign: 'left',
+            fontFamily: 'Nunito',
+            color: '#4e73df',
+            fontWeight: '700',
+            fontSize: 'clamp(18px, 2.5vw, 24px)',
+            paddingBottom: '0px',
+            position: 'relative'
+          }}
+        >
           Edit Task
-          <FontAwesomeIcon onClick={handleClose} icon={faTimes} style={{ color: 'gray', marginLeft: '27rem', cursor: 'pointer' }} />
+          <FontAwesomeIcon
+            onClick={handleClose}
+            icon={faTimes}
+            style={{
+              color: 'gray',
+              position: 'absolute',
+              right: '1rem',
+              top: '1.2rem',
+              cursor: 'pointer',
+              fontSize: '1.2rem'
+            }}
+          />
           <hr />
         </DialogTitle>
-        <DialogContent style={{ padding: '0px 25px' }}>
+
+        <DialogContent style={{ padding: '0px 5%' }}>
           <FormControl fullWidth margin="dense">
-            <InputLabel>Select Project</InputLabel>
+            <InputLabel style={{ fontFamily: 'Nunito' }}>Select Project</InputLabel>
             <Select
-                label="Select Project"
-                size="small"
-                margin="dense"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                style={{ fontFamily: 'Nunito', fontWeight: '700', }}
-                disabled
-                MenuProps={{
-                  PaperProps: {
-                    style: {
-                      maxHeight: 300,
-                      width: '1rem',
-                    },
-                  },
-                }}
-              >
-                {projects.map((project, index) => (
-                  <MenuItem key={index} value={project} style={{ padding: '0.2rem 1rem' }}>
-                    {project}
-                  </MenuItem>
-                ))}
-              </Select>
-
-
-            
-            {/* <Select
               label="Select Project"
               size="small"
               margin="dense"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              style={{ fontFamily: 'Nunito' }}
+              disabled
+              style={{
+                fontFamily: 'Nunito',
+                fontWeight: '700',
+              }}
               MenuProps={{
                 PaperProps: {
                   style: {
                     maxHeight: 300,
-                    width: '1rem',
+                    width: windowWidth < 600 ? '100%' : '15rem',
                   },
                 },
               }}
@@ -166,9 +175,21 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
                   {project}
                 </MenuItem>
               ))}
-            </Select> */}
+            </Select>
           </FormControl>
-          <InputLabel style={{ fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '16px', marginTop: '8px' }}>Task Details</InputLabel>
+
+          <InputLabel
+            style={{
+              fontFamily: 'Nunito',
+              color: '#4e73df',
+              fontWeight: '700',
+              fontSize: 'clamp(14px, 1.5vw, 16px)',
+              marginTop: '0.5rem'
+            }}
+          >
+            Task Details
+          </InputLabel>
+
           <TextField
             label="Task Name"
             fullWidth
@@ -178,37 +199,76 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
             onChange={(e) => setTaskName(e.target.value)}
             style={{ fontFamily: 'Nunito' }}
           />
+
           <FormControlLabel
             control={<Checkbox checked={lastTask} onChange={(e) => setLastTask(e.target.checked)} id="islasttask" />}
             label="Last Task"
           />
-          <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '16px' }}>Time Required</InputLabel>
-          <TextField
-            style={{ marginRight: '1rem', width: '9rem' }}
-            margin="dense"
-            id="addprojhr"
-            size="small"
-            type="number"
-            value={hours}
-            onChange={(e) => setHours(Number(e.target.value))}
-            InputProps={{
-              endAdornment: <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>,
-              style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-              inputProps: { min: 0, max: 12, style: { padding: '1.3rem' } }
+
+          <InputLabel
+            style={{
+              fontFamily: 'Nunito',
+              color: 'black',
+              fontWeight: '700',
+              fontSize: 'clamp(14px, 1.5vw, 16px)',
+              marginTop: '0.5rem'
             }}
-          />
-          <TextField
-            margin="dense"
-            id="addprojmin"
-            type="number"
-            value={minutes}
-            onChange={(e) => setMinutes(Number(e.target.value))}
-            InputProps={{
-              endAdornment: <InputAdornment position="end" style={{ outline: 'none' }}>Min</InputAdornment>,
-              style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-              inputProps: { min: 0, max: 59, style: { padding: '1.3rem' } }
-            }}
-          />
+          >
+            Time Required
+          </InputLabel>
+
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            alignItems: 'center'
+          }}>
+            <TextField
+              margin="dense"
+              id="addprojhr"
+              size="small"
+              type="number"
+              value={hours}
+              onChange={(e) => setHours(Number(e.target.value))}
+              InputProps={{
+                endAdornment: <InputAdornment position="end">Hr</InputAdornment>,
+                style: {
+                  fontFamily: 'Nunito',
+                  color: 'black',
+                  fontWeight: '700',
+                  fontSize: '1rem'
+                },
+                inputProps: {
+                  min: 0,
+                  max: 12,
+                  style: { padding: '0.8rem', width: '5rem' }
+                }
+              }}
+            />
+            <TextField
+              margin="dense"
+              id="addprojmin"
+              size="small"
+              type="number"
+              value={minutes}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+              InputProps={{
+                endAdornment: <InputAdornment position="end">Min</InputAdornment>,
+                style: {
+                  fontFamily: 'Nunito',
+                  color: 'black',
+                  fontWeight: '700',
+                  fontSize: '1rem'
+                },
+                inputProps: {
+                  min: 0,
+                  max: 59,
+                  style: { padding: '0.8rem', width: '5rem' }
+                }
+              }}
+            />
+          </div>
+
           <TextField
             label="Task Details"
             fullWidth
@@ -219,24 +279,39 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
             value={taskDetails}
             onChange={(e) => setTaskDetails(e.target.value)}
             sx={{
-              marginTop: '20px',
+              marginTop: '1rem',
               fontFamily: 'Nunito',
-              borderRadius: '4px',
               '& .MuiOutlinedInput-root': {
                 borderRadius: '4px',
               }
             }}
           />
+
           {(role === 'Admin' || role === 'Team Leader') && (
-            <div style={{ marginTop: '20px' }}>
+            <div style={{
+              marginTop: '1.5rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.8rem'
+            }}>
               <Button
-                style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white', marginRight: '10px' }}
+                style={{
+                  fontFamily: 'Nunito',
+                  backgroundColor: '#1cc88a',
+                  color: 'white',
+                  flex: '1'
+                }}
                 onClick={handleApprove}
               >
                 Approve
               </Button>
               <Button
-                style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }}
+                style={{
+                  fontFamily: 'Nunito',
+                  backgroundColor: 'red',
+                  color: 'white',
+                  flex: '1'
+                }}
                 onClick={handleDisapprove}
               >
                 Disapprove
@@ -244,11 +319,33 @@ const EditTaskPopup = ({ open, handleClose, projectDetails, onSaveFetchProjects,
             </div>
           )}
         </DialogContent>
-        <DialogActions style={{ padding: '8px 24px' }}>
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }} onClick={handleClose}>
+
+        <DialogActions style={{
+          padding: '0.5rem 5%',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '0.5rem'
+        }}>
+          <Button
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: 'red',
+              color: 'white',
+              flex: '1'
+            }}
+            onClick={handleClose}
+          >
             Close
           </Button>
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSave}>
+          <Button
+            style={{
+              fontFamily: 'Nunito',
+              backgroundColor: '#1cc88a',
+              color: 'white',
+              flex: '1'
+            }}
+            onClick={handleSave}
+          >
             Save
           </Button>
         </DialogActions>

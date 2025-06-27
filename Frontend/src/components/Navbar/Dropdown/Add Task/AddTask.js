@@ -219,33 +219,58 @@ const resetForm = () => {
     } catch (error) {
       console.error('Error fetching employees:', error);
     }
-  };  
+  };
+  
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   return (
     <ThemeProvider theme={theme}>
-      <Dialog open={open} onClose={handleClose} aria-labelledby="addnewTitle" maxWidth='lg'>
-        <DialogTitle id="addnewtask" style={{ textAlign: 'left', fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '30px' }}>
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        aria-labelledby="addnewTitle"
+        fullWidth
+        maxWidth={viewportWidth < 600 ? 'sm' : 'md'}
+      >
+        <DialogTitle
+          id="addnewtask"
+          style={{
+            textAlign: 'left',
+            fontFamily: 'Nunito',
+            color: '#4e73df',
+            fontWeight: '700',
+            fontSize: '30px'
+          }}
+        >
           Add New Task
-        </DialogTitle><hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb', }} />
-        <DialogContent>
-          <div>
-            <FormControl style={{ marginRight: '3rem' }}>
-              <InputLabel >Select Project</InputLabel>
+        </DialogTitle>
+        <hr style={{ margin: '0', color: '#b2babb', backgroundColor: '#b2babb' }} />
+        <DialogContent style={{ overflowY: 'auto', maxHeight: '80vh', paddingBottom: '1rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              gap: '1rem',
+              marginBottom: '1rem'
+            }}
+          >
+            <FormControl style={{ minWidth: '45%', flex: 1 }}>
+              <InputLabel>Select Project</InputLabel>
               <Select
                 label="Select Project"
                 id="addprojdrop"
-                size='small'
+                size="small"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
-                style={{ fontFamily: 'Nunito', width: '15rem' }}
-                MenuProps={{
-                  PaperProps: {
-                    style: {
-                      maxHeight: 400,
-                      width: '25rem',
-                    },
-                  },
-                }}
+                style={{ fontFamily: 'Nunito', width: '100%' }}
+                MenuProps={{ PaperProps: { style: { maxHeight: 400, width: '25rem' } } }}
               >
                 {projects.map((project, index) => (
                   <MenuItem key={index} value={project} dense>
@@ -254,27 +279,21 @@ const resetForm = () => {
                 ))}
               </Select>
             </FormControl>
-            <FormControl >
-              <InputLabel >Select Employee</InputLabel>
+
+            <FormControl style={{ minWidth: '45%', flex: 1 }}>
+              <InputLabel>Select Employee</InputLabel>
               <Select
                 id="selempdrop"
                 label="Select Employee"
                 size="small"
-                value={selectedEmployee?.id || ''} // Use selectedEmployee.id or fallback to an empty string
+                value={selectedEmployee?.id || ''}
                 onChange={(e) => {
                   const employeeId = e.target.value;
-                  const selectedEmp = employees.find(emp => emp.id === employeeId);
-                  setSelectedEmployee(selectedEmp); // Store the full employee object
+                  const selectedEmp = employees.find((emp) => emp.id === employeeId);
+                  setSelectedEmployee(selectedEmp);
                 }}
-                style={{ fontFamily: 'Nunito', width: '15rem' }}
-                MenuProps={{
-                  PaperProps: {
-                    style: {
-                      maxHeight: 400,
-                      width: '10rem',
-                    },
-                  },
-                }}
+                style={{ fontFamily: 'Nunito', width: '100%' }}
+                MenuProps={{ PaperProps: { style: { maxHeight: 400, width: '15rem' } } }}
               >
                 {employees.map((employee) => (
                   <MenuItem key={employee.id} value={employee.id} dense>
@@ -284,14 +303,30 @@ const resetForm = () => {
               </Select>
             </FormControl>
           </div>
-          <InputLabel style={{ fontFamily: 'Nunito', color: '#4e73df', fontWeight: '700', fontSize: '18px', marginTop: '1rem' }}>Task Details</InputLabel>
-          <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px' }}>Task Name</InputLabel>
+
+          <InputLabel
+            style={{
+              fontFamily: 'Nunito',
+              color: '#4e73df',
+              fontWeight: '700',
+              fontSize: '18px',
+              marginTop: '1rem'
+            }}
+          >
+            Task Details
+          </InputLabel>
+
+          <InputLabel
+            style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px' }}
+          >
+            Task Name
+          </InputLabel>
           <TextField
             autoFocus
             margin="dense"
             id="addtaskname"
             type="text"
-            placeholder='Task Name Enter'
+            placeholder="Task Name Enter"
             fullWidth
             value={taskName}
             onChange={(e) => setTaskName(e.target.value)}
@@ -299,122 +334,141 @@ const resetForm = () => {
           />
 
           <FormControlLabel
-            control={<Checkbox
-              checked={lastTask}
-              onChange={(e) => setLastTask(e.target.checked)}
-              id="islasttask"
-            />}
+            control={
+              <Checkbox
+                checked={lastTask}
+                onChange={(e) => setLastTask(e.target.checked)}
+                id="islasttask"
+              />
+            }
             label="Last Task"
           />
-          <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px' }}>Required Time</InputLabel>
-          <TextField
-            style={{ marginRight: '1rem' }}
-            margin="dense"
-            id="addprojhr"
-            type="number"
-            value={hours}
-            onChange={(e) => setHours(e.target.value)}
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>
-              ),
-              style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-              inputProps: { min: 0, max: 12, style: { padding: '1.3rem' } }
-            }}
-          />
-          <TextField
 
-            margin="dense"
-            id="addprojmin"
-            type="number"
-            value={minutes}
-            onChange={(e) => setMinutes(e.target.value)}
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end" style={{ outline: 'none', }}>Min</InputAdornment>
-              ),
-              style: { fontFamily: 'Nunito', color: 'black', fontWeight: '700', fontSize: '18px', border: 'none' },
-              inputProps: { min: 0, max: 59, style: { padding: '1.3rem' } }
-            }}
-          />
+          <InputLabel
+            style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px' }}
+          >
+            Required Time
+          </InputLabel>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+            <TextField
+              margin="dense"
+              id="addprojhr"
+              type="number"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              InputProps={{
+                endAdornment: <InputAdornment position="end">Hr</InputAdornment>,
+                style: {
+                  fontFamily: 'Nunito',
+                  color: 'black',
+                  fontWeight: '700',
+                  fontSize: '18px'
+                },
+                inputProps: { min: 0, max: 12, style: { padding: '1.3rem' } }
+              }}
+              style={{ flex: '1 1 40%' }}
+            />
+
+            <TextField
+              margin="dense"
+              id="addprojmin"
+              type="number"
+              value={minutes}
+              onChange={(e) => setMinutes(e.target.value)}
+              InputProps={{
+                endAdornment: <InputAdornment position="end">Min</InputAdornment>,
+                style: {
+                  fontFamily: 'Nunito',
+                  color: 'black',
+                  fontWeight: '700',
+                  fontSize: '18px'
+                },
+                inputProps: { min: 0, max: 59, style: { padding: '1.3rem' } }
+              }}
+              style={{ flex: '1 1 40%' }}
+            />
+          </div>
 
           {selectedEmployee && (
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', marginRight: '2.5rem' }}>
-                  <InputLabel style={{ fontFamily: 'Nunito', color: 'Black', fontWeight: '700', fontSize: '18px', marginTop: '0.5rem' }}>Assign Date</InputLabel>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ flex: '1 1 40%' }}>
+                <InputLabel
+                  style={{
+                    fontFamily: 'Nunito',
+                    color: 'Black',
+                    fontWeight: '700',
+                    fontSize: '18px',
+                    marginTop: '0.5rem'
+                  }}
+                >
+                  Assign Date
+                </InputLabel>
+                <TextField
+                  type="date"
+                  value={assignDate}
+                  onChange={(e) => setAssignDate(e.target.value)}
+                  size="small"
+                  InputLabelProps={{ shrink: true }}
+                  style={{ width: '100%' }}
+                />
+              </div>
+
+              <div style={{ flex: '1 1 50%' }}>
+                <InputLabel
+                  style={{
+                    fontFamily: 'Nunito',
+                    color: 'Black',
+                    fontWeight: '700',
+                    fontSize: '18px',
+                    marginTop: '0.25rem'
+                  }}
+                >
+                  Planned Time
+                </InputLabel>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
                   <TextField
-                    type="date"
-                    value={assignDate}
-                    onChange={(e) => setAssignDate(e.target.value)}
-                    size="small"
-                    InputLabelProps={{
-                      shrink: true,
+                    margin="dense"
+                    id="addprojhr_emp_assign"
+                    type="number"
+                    value={hrAssign}
+                    onChange={(e) => setHrAssign(e.target.value)}
+                    InputProps={{
+                      endAdornment: <InputAdornment position="end">Hr</InputAdornment>,
+                      style: {
+                        fontFamily: 'Nunito',
+                        color: 'black',
+                        fontWeight: '700',
+                        fontSize: '18px'
+                      },
+                      inputProps: { min: 0, max: 12, style: { padding: '1.3rem' } }
                     }}
-                    style={{ marginBottom: '0.5rem' }}
+                    style={{ flex: '1 1 45%' }}
                   />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <InputLabel
-                    style={{
-                      fontFamily: 'Nunito',
-                      color: 'Black',
-                      fontWeight: '700',
-                      fontSize: '18px',
-                      marginTop: '0.25rem',
-                      marginBottom: '0',
-                    }}>
-                    Planned Time
-                  </InputLabel>
-                  <div style={{ display: 'flex', marginTop: '0.25rem' }}>
-                    <TextField
-                      margin="dense"
-                      id="addprojhr_emp_assign"
-                      type="number"
-                      value={hrAssign}
-                      onChange={(e) => setHrAssign(e.target.value)}
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment position="end" style={{ outline: 'none' }}>Hr</InputAdornment>
-                        ),
-                        style: {
-                          fontFamily: 'Nunito',
-                          color: 'black',
-                          fontWeight: '700',
-                          fontSize: '18px',
-                          border: 'none',
-                          marginTop: '0'
-                        },
-                        inputProps: { min: 0, max: 12, style: { padding: '1.3rem' } }
-                      }}
-                      style={{ marginRight: '1rem' }}
-                    />
-                    <TextField
-                      margin="dense"
-                      size="small"
-                      id="addprojmin_emp_assign"
-                      type="number"
-                      value={minAssign}
-                      onChange={(e) => setMinAssign(e.target.value)}
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment position="end" style={{ outline: 'none' }}>Min</InputAdornment>
-                        ),
-                        style: {
-                          fontFamily: 'Nunito',
-                          color: 'black',
-                          fontWeight: '700',
-                          fontSize: '18px',
-                          border: 'none'
-                        },
-                        inputProps: { min: 0, max: 59, style: { padding: '1.3rem' } }
-                      }}
-                    />
-                  </div>
+                  <TextField
+                    margin="dense"
+                    size="small"
+                    id="addprojmin_emp_assign"
+                    type="number"
+                    value={minAssign}
+                    onChange={(e) => setMinAssign(e.target.value)}
+                    InputProps={{
+                      endAdornment: <InputAdornment position="end">Min</InputAdornment>,
+                      style: {
+                        fontFamily: 'Nunito',
+                        color: 'black',
+                        fontWeight: '700',
+                        fontSize: '18px'
+                      },
+                      inputProps: { min: 0, max: 59, style: { padding: '1.3rem' } }
+                    }}
+                    style={{ flex: '1 1 45%' }}
+                  />
                 </div>
               </div>
             </div>
           )}
+
           <TextField
             margin="dense"
             id="addtaskdetails"
@@ -424,21 +478,30 @@ const resetForm = () => {
             value={taskDetails}
             onChange={(e) => setTaskDetails(e.target.value)}
           />
+
           <FormControlLabel
-            control={<Checkbox
-              checked={sendEmail}
-              onChange={(e) => setSendEmail(e.target.checked)}
-              id="send-email-checkbox"
-            />}
+            control={
+              <Checkbox
+                checked={sendEmail}
+                onChange={(e) => setSendEmail(e.target.checked)}
+                id="send-email-checkbox"
+              />
+            }
             label="Send Email Notification"
           />
-
         </DialogContent>
+
         <DialogActions>
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }} onClick={handleClose} color="primary">
+          <Button
+            style={{ fontFamily: 'Nunito', backgroundColor: 'red', color: 'white' }}
+            onClick={handleClose}
+          >
             Close
           </Button>
-          <Button style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }} onClick={handleSave} color="primary">
+          <Button
+            style={{ fontFamily: 'Nunito', backgroundColor: '#1cc88a', color: 'white' }}
+            onClick={handleSave}
+          >
             Save
           </Button>
         </DialogActions>
