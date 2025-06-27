@@ -6,21 +6,22 @@
   z-index: 1000;
   position: fixed;
   top: 0%;
-  width: 100%;  
+  width: 100%;
 }
 
 .title {
   text-align: left;
-  padding-left: 35px;
+  padding-left: 5px;
   font-family: "Nunito", sans-serif;
   font-optical-sizing: auto;
   font-weight: 700;
-  font-size: 24px;
 }
 
 .blurred-background {
-  filter: blur(5px); /* Adjust the blur intensity as needed */
+  filter: blur(5px);
+  /* Adjust the blur intensity as needed */
 }
+
 .navbar-container {
   display: flex;
   justify-content: space-between;
@@ -44,7 +45,7 @@
   color: white;
 }
 
-.navbar_icon{
+.navbar_icon {
   display: flex;
   align-items: center;
 }
@@ -101,10 +102,11 @@
 }
 
 .dropdown-navbar-content {
-  display: none; /* Hidden by default */
+  display: none;
+  /* Hidden by default */
   position: absolute;
   background-color: #f9f9f9;
-  min-width:  200px;
+  min-width: 200px;
   border-radius: 5px;
   z-index: 200;
   right: 0;
@@ -118,21 +120,25 @@
 .dropdown-item {
   display: flex;
   align-items: center;
-  justify-content: flex-start; /* Align items to the left */
-  padding: 6px 10px; /* Add padding for better spacing */
+  justify-content: flex-start;
+  /* Align items to the left */
+  padding: 6px 10px;
+  /* Add padding for better spacing */
   width: 100%;
   text-align: left;
 }
 
 .dropdown-item .mr-3 {
-  margin-right: 10px; /* Adjust icon-text spacing */
+  margin-right: 10px;
+  /* Adjust icon-text spacing */
 }
 
 .dropdown-item .icon-circle {
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 40px; /* Size for the icon container */
+  width: 40px;
+  /* Size for the icon container */
   height: 40px;
   border-radius: 50%;
 }
@@ -160,8 +166,10 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: rgba(0, 0, 0, 0.5); /* semi-transparent background to dim the rest of the page */
+  background-color: rgba(0, 0, 0, 0.5);
+  /* semi-transparent background to dim the rest of the page */
 }
+
 /* Remove border and outline for the dropdown button on click */
 .home_bg:focus,
 .home_bg:active {
@@ -176,8 +184,99 @@
 }
 
 .dialog-content {
-  background-color: white; /* dialog background color */
+  background-color: white;
+  /* dialog background color */
   padding: 20px;
   border-radius: 8px;
-  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3); /* optional: add box shadow for depth */
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
+  /* optional: add box shadow for depth */
+}
+
+
+/* Default desktop styles */
+.navbar-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bento-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.home_bg {
+  margin-left: 0;
+  /* Adjust margin between icons as needed */
+}
+
+.profile-mob-dropdown {
+  display: flex;
+}
+
+/* Small screen (mobile) styles */
+@media (max-width: 768px) {
+  .navbar-container {
+    display: none;
+  }
+
+  .bento-toggle {
+    display: block;
+    position: absolute;
+    top: 0.5rem;
+    right: 1rem;
+    z-index: 1000;
+  }
+
+  .mob-dropdown-navbar-content {
+    display: block;
+  }
+
+  .dropdown-item {
+    justify-content: center;
+  }
+
+  .mob-hamburger-menu-btn {
+    color: rgb(0, 0, 0);
+  }
+
+  .mob-dropdown-profile-content {
+    display: block;
+  }
+
+  .mobile-menu {
+    position: absolute;
+    top: 2.5rem;
+    left: 0;
+    width: 100%;
+    background: #ffffff;
+    padding: 0.5rem;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: calc(100vh - 2.5rem);
+    /* Prevent overflow below the screen */
+    overflow-y: auto;
+    /* Enable scroll when needed */
+  }
+
+
+  .mobile-menu .dropdown,
+  .mobile-menu .date-navigation-buttons,
+  .mobile-menu .navbar_icon,
+  .mobile-menu .today-nav-item,
+  .mobile-menu .MuiFormControl-root {
+    width: 100%;
+    text-align: center;
+  }
+
+  .mobile-menu button,
+  .mobile-menu a {
+    width: 100%;
+    padding: 0;
+    font-size: 1rem;
+  }
 }
