@@ -1909,7 +1909,13 @@ exports.logsDownload = (req, res) => {
       });
 
       // Add rows
-      results.forEach((row) => worksheet.addRow(row));
+      results.forEach((row) => {
+        worksheet.addRow({
+          ...row,
+          Required: parseFloat(row.Required),
+          Actual: parseFloat(row.Actual),
+        });
+      });
 
       res.setHeader(
         'Content-Type',
