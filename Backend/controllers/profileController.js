@@ -228,6 +228,9 @@ exports.register = (req, res) => {
 exports.getLogin = (req, res) => {
   const { email, pass, rememberMe } = req.body;
 
+
+  console.log("Email:", email);
+
   const selectlogin = `SELECT 
         Logincrd.id, 
         Logincrd.Name, 

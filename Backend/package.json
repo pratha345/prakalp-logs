@@ -24,7 +24,8 @@
     "mysql2": "^3.10.2",
     "nodemailer": "^6.9.16",
     "passport": "^0.7.0",
-    "passport-google-oauth2": "^0.2.0"
+    "passport-google-oauth2": "^0.2.0",
+    "punycode": "^2.3.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.7"
