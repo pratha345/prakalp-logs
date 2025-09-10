@@ -1,27 +1,46 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Button, Select, MenuItem, FormControl, InputLabel,
-  InputAdornment, FormControlLabel, Checkbox
-} from '@mui/material';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
-import axios from 'axios';
-import { toast } from 'react-toastify';
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Button,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  InputAdornment,
+  FormControlLabel,
+  Checkbox,
+} from "@mui/material";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
+import axios from "axios";
+import { toast } from "react-toastify";
 
 const theme = createTheme({
-  typography: { fontFamily: 'Nunito, sans-serif' },
+  typography: { fontFamily: "Nunito, sans-serif" },
 });
 
-const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid, onSaveFetchProjects }) => {
-  const [selectedProject, setSelectedProject] = useState('');
-  const [selectedTask, setSelectedTask] = useState('');
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
-  const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
+const AssignMultipleTaskDialog = ({
+  open,
+  onClose,
+  projectData,
+  taskData,
+  empid,
+  onSaveFetchProjects,
+}) => {
+  const [selectedProject, setSelectedProject] = useState("");
+  const [selectedTask, setSelectedTask] = useState("");
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [selectedEmployeeName, setSelectedEmployeeName] = useState("");
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [sendEmail, setSendEmail] = useState(false);
-  const [taskGroups, setTaskGroups] = useState([{ date: '', activity: '', hours: 0, minutes: 0 }]);
+  const [taskGroups, setTaskGroups] = useState([
+    { date: "", activity: "", hours: 0, minutes: 0 },
+  ]);
 
   useEffect(() => {
     fetchProjects();
@@ -30,43 +49,49 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
 
   useEffect(() => {
     if (selectedProject) {
-      axios.get(`${process.env.REACT_APP_API_BASE_URL}/task`, {
-        params: { projectName: selectedProject },
-      })
-        .then(res => Array.isArray(res.data) && setTasks(res.data))
-        .catch(() => toast.error('Error fetching tasks'));
+      axios
+        .get(`${process.env.REACT_APP_API_BASE_URL}/task`, {
+          params: { projectName: selectedProject },
+        })
+        .then((res) => Array.isArray(res.data) && setTasks(res.data))
+        .catch(() => toast.error("Error fetching tasks"));
     }
   }, [selectedProject]);
 
   const fetchProjects = async () => {
     try {
-      const res = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/getProjectNames`);
+      const res = await axios.get(
+        `${process.env.REACT_APP_API_BASE_URL}/getProjectNames`
+      );
       setProjects(res.data);
     } catch {
-      toast.error('Failed to load projects');
+      toast.error("Failed to load projects");
     }
   };
 
   const fetchEmployees = async () => {
     try {
-      const res = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/empDropdown`, {
-        token: localStorage.getItem('token'),
-      });
+      const res = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/empDropdown`,
+        {
+          token: localStorage.getItem("token"),
+        }
+      );
       setEmployees(res.data);
     } catch {
-      toast.error('Failed to load employees');
+      toast.error("Failed to load employees");
     }
   };
 
   const handleSave = async () => {
     if (!selectedProject || !selectedTask || !selectedEmployeeId) {
-      toast.error('Project, Task and Employee must be selected');
+      toast.error("Project, Task and Employee must be selected");
       return;
     }
 
-    const taskObj = tasks.find(t => t.id === selectedTask);
+    const taskObj = tasks.find((t) => t.id === selectedTask);
     if (!taskObj) {
-      toast.error('Invalid task selection');
+      toast.error("Invalid task selection");
       return;
     }
 
@@ -74,12 +99,20 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
       const payload = taskGroups.map((group, index) => {
         const { date, activity, hours, minutes } = group;
 
-        if (!date || !activity || (parseInt(hours) === 0 && parseInt(minutes) === 0)) {
-          throw new Error(`Please complete all fields for task group #${index + 1}`);
+        if (
+          !date ||
+          !activity ||
+          (parseInt(hours) === 0 && parseInt(minutes) === 0)
+        ) {
+          throw new Error(
+            `Please complete all fields for task group #${index + 1}`
+          );
         }
 
         if (parseInt(hours) < 0 || parseInt(minutes) < 0) {
-          throw new Error(`Hours or minutes cannot be negative in group #${index + 1}`);
+          throw new Error(
+            `Hours or minutes cannot be negative in group #${index + 1}`
+          );
         }
 
         return {
@@ -90,34 +123,39 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
           sendEmail,
           newAssignDate: `${date} 00:00:01`,
           newActivity: activity,
-          newTiming: (parseInt(hours, 10) * 3600) + (parseInt(minutes, 10) * 60),
-          token: localStorage.getItem('token'),
+          newTiming: parseInt(hours, 10) * 3600 + parseInt(minutes, 10) * 60,
+          token: localStorage.getItem("token"),
         };
       });
 
-      await Promise.all(payload.map(data =>
-        axios.post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
-      ));
+      await Promise.all(
+        payload.map((data) =>
+          axios.post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
+        )
+      );
 
-      toast.success('Tasks assigned successfully');
-      setSelectedProject('');
-      setSelectedTask('');
-      setSelectedEmployeeId('');
-      setSelectedEmployeeName('');
+      toast.success("Tasks assigned successfully");
+      setSelectedProject("");
+      setSelectedTask("");
+      setSelectedEmployeeId("");
+      setSelectedEmployeeName("");
       setSendEmail(false);
-      setTaskGroups([{ date: '', activity: '', hours: 0, minutes: 0 }]);
+      setTaskGroups([{ date: "", activity: "", hours: 0, minutes: 0 }]);
       onSaveFetchProjects();
     } catch (err) {
-      toast.error(err.message || 'Failed to assign tasks');
+      toast.error(err.message || "Failed to assign tasks");
     }
   };
 
   const handleAddGroup = () => {
-    setTaskGroups(prev => [...prev, { date: '', activity: '', hours: 0, minutes: 0 }]);
+    setTaskGroups((prev) => [
+      ...prev,
+      { date: "", activity: "", hours: 0, minutes: 0 },
+    ]);
   };
 
   const handleGroupChange = (index, field, value) => {
-    setTaskGroups(prev => {
+    setTaskGroups((prev) => {
       const updated = [...prev];
       updated[index][field] = value;
       return updated;
@@ -125,30 +163,29 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
   };
 
   const handleClose = () => {
-    setSelectedProject('');
-    setSelectedTask('');
-    setSelectedEmployeeId('');
-    setSelectedEmployeeName('');
+    setSelectedProject("");
+    setSelectedTask("");
+    setSelectedEmployeeId("");
+    setSelectedEmployeeName("");
     setSendEmail(false);
-    setTaskGroups([{ date: '', activity: '', hours: 0, minutes: 0 }]);
+    setTaskGroups([{ date: "", activity: "", hours: 0, minutes: 0 }]);
     onClose();
   };
 
   const handleRemoveGroup = (indexToRemove) => {
-    setTaskGroups(prev => prev.filter((_, index) => index !== indexToRemove));
+    setTaskGroups((prev) => prev.filter((_, index) => index !== indexToRemove));
   };
-
 
   return (
     <ThemeProvider theme={theme}>
       <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
         <DialogTitle
           style={{
-            fontFamily: 'Nunito',
+            fontFamily: "Nunito",
             fontWeight: 700,
             fontSize: 30,
-            color: '#4e73df',
-            textAlign: 'center',
+            color: "#4e73df",
+            textAlign: "center",
           }}
         >
           Assign Many Subtasks at Once
@@ -157,15 +194,15 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
         <DialogContent>
           <div
             style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '1rem',
-              margin: '1rem 0',
-              justifyContent: 'center',
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "1rem",
+              margin: "1rem 0",
+              justifyContent: "center",
             }}
           >
-            <FormControl style={{ minWidth: 200, flex: '1 1 250px' }}>
-              <InputLabel sx={{ backgroundColor: 'white' }}>Project</InputLabel>
+            <FormControl style={{ minWidth: 200, flex: "1 1 250px" }}>
+              <InputLabel sx={{ backgroundColor: "white" }}>Project</InputLabel>
               <Select
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
@@ -180,8 +217,8 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
               </Select>
             </FormControl>
 
-            <FormControl style={{ minWidth: 200, flex: '1 1 250px' }}>
-              <InputLabel sx={{ backgroundColor: 'white' }}>Task</InputLabel>
+            <FormControl style={{ minWidth: 200, flex: "1 1 250px" }}>
+              <InputLabel sx={{ backgroundColor: "white" }}>Task</InputLabel>
               <Select
                 value={selectedTask}
                 onChange={(e) => setSelectedTask(e.target.value)}
@@ -196,14 +233,18 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
               </Select>
             </FormControl>
 
-            <FormControl style={{ minWidth: 200, flex: '1 1 250px' }}>
-              <InputLabel sx={{ backgroundColor: 'white' }}>Employee</InputLabel>
+            <FormControl style={{ minWidth: 200, flex: "1 1 250px" }}>
+              <InputLabel sx={{ backgroundColor: "white" }}>
+                Employee
+              </InputLabel>
               <Select
                 value={selectedEmployeeId}
                 onChange={(e) => {
-                  const emp = employees.find((emp) => emp.id === e.target.value);
-                  setSelectedEmployeeId(emp?.id || '');
-                  setSelectedEmployeeName(emp?.Name || '');
+                  const emp = employees.find(
+                    (emp) => emp.id === e.target.value
+                  );
+                  setSelectedEmployeeId(emp?.id || "");
+                  setSelectedEmployeeName(emp?.Name || "");
                 }}
                 disabled={!!empid}
                 fullWidth
@@ -221,41 +262,45 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
             <div
               key={idx}
               style={{
-                marginBottom: '1rem',
-                borderBottom: '1px solid #ccc',
-                paddingBottom: '1rem',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                gap: '1rem',
-                justifyContent: 'center',
+                marginBottom: "1rem",
+                borderBottom: "1px solid #ccc",
+                paddingBottom: "1rem",
+                display: "grid",
+                gridTemplateColumns:
+                  "minmax(150px, 1fr) minmax(200px, 2fr) 120px 120px auto",
+                alignItems: "center",
+                gap: "1rem",
+                flexWrap: "wrap",
               }}
             >
               <TextField
                 type="date"
                 value={group.date}
-                onChange={(e) => handleGroupChange(idx, 'date', e.target.value)}
-                style={{ flex: '1 1 150px' }}
+                onChange={(e) => handleGroupChange(idx, "date", e.target.value)}
               />
 
               <TextField
                 label="Activity"
                 value={group.activity}
-                onChange={(e) => handleGroupChange(idx, 'activity', e.target.value)}
-                style={{ flex: '1 1 300px' }}
+                onChange={(e) =>
+                  handleGroupChange(idx, "activity", e.target.value)
+                }
               />
 
               <TextField
                 type="number"
                 value={group.hours}
-                onChange={(e) => handleGroupChange(idx, 'hours', e.target.value)}
+                onChange={(e) =>
+                  handleGroupChange(idx, "hours", e.target.value)
+                }
                 InputProps={{
-                  endAdornment: <InputAdornment position="end">Hr(s)</InputAdornment>,
+                  endAdornment: (
+                    <InputAdornment position="end">Hr(s)</InputAdornment>
+                  ),
                 }}
-                style={{ flex: '1 1 150px', padding: '0', maxWidth: 160 }} // updated width
                 sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': { border: 'none' },
+                  "& .MuiOutlinedInput-root": {
+                    "& fieldset": { border: "none" },
                   },
                 }}
               />
@@ -263,25 +308,27 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
               <TextField
                 type="number"
                 value={group.minutes}
-                onChange={(e) => handleGroupChange(idx, 'minutes', e.target.value)}
+                onChange={(e) =>
+                  handleGroupChange(idx, "minutes", e.target.value)
+                }
                 InputProps={{
-                  endAdornment: <InputAdornment position="end">Min(s)</InputAdornment>,
+                  endAdornment: (
+                    <InputAdornment position="end">Min(s)</InputAdornment>
+                  ),
                 }}
-                style={{ flex: '1 1 150px', padding: '0', maxWidth: 160 }} // updated width
                 sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': { border: 'none' },
+                  "& .MuiOutlinedInput-root": {
+                    "& fieldset": { border: "none" },
                   },
                 }}
               />
-
 
               {taskGroups.length > 1 && (
                 <Button
                   onClick={() => handleRemoveGroup(idx)}
                   color="error"
                   variant="outlined"
-                  style={{ flex: '1 1 100px', minWidth: 100 }}
+                  style={{ height: "56px" }}
                 >
                   Remove
                 </Button>
@@ -289,12 +336,12 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
             </div>
           ))}
 
-          <div style={{ textAlign: 'center' }}>
+          <div style={{ textAlign: "center" }}>
             <Button
               onClick={handleAddGroup}
               variant="outlined"
               color="primary"
-              style={{ marginBottom: '1rem' }}
+              style={{ marginBottom: "1rem" }}
             >
               + Add More
             </Button>
@@ -302,14 +349,21 @@ const AssignMultipleTaskDialog = ({ open, onClose, projectData, taskData, empid,
         </DialogContent>
 
         <DialogActions
-          style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem' }}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            padding: "1rem",
+          }}
         >
-          <Button onClick={handleClose} style={{ backgroundColor: 'red', color: 'white' }}>
+          <Button
+            onClick={handleClose}
+            style={{ backgroundColor: "red", color: "white" }}
+          >
             Close
           </Button>
           <Button
             onClick={handleSave}
-            style={{ backgroundColor: '#1cc88a', color: 'white' }}
+            style={{ backgroundColor: "#1cc88a", color: "white" }}
           >
             Save
           </Button>
