@@ -459,8 +459,6 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
                 style={{
                   display: 'flex',
                   flexWrap: 'wrap',
-                  gap: '2rem',
-                  marginBottom: '1rem',
                 }}
               >
                 <FormControlLabel
@@ -492,7 +490,9 @@ const AssignTaskDialog = ({ open, onClose, projectData, taskData, empid, tasktim
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: '1rem',
-            padding: '1rem'
+            paddingBottom: '1rem',
+            paddingRight:'1rem',
+            paddingLeft:'1rem'
           }}
         >
           <Button
