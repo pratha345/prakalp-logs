@@ -15,6 +15,8 @@ router.put('/updateemployee',profileController.updateemployee);
 router.post('/deleteEmployee',profileController.deleteEmployee);
 router.post('/allEmployeeOverview', profileController.allEmployeeOverview);
 router.post('/enableEmployee', profileController.enableEmployee);
+router.get('/getAllEmployees', profileController.getAllEmployees);
+router.get("/getLogsData", profileController.getLogsData);
 
 
 module.exports = router;
