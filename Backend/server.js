@@ -5,6 +5,5 @@ const ipAddr = process.env.IP_ADDR;
 
 app.listen(port, ipAddr, () => {
   console.log(`Server is running on http://${ipAddr}:${port}`);
-
 });
 
