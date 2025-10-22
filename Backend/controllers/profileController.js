@@ -1,9 +1,9 @@
-const { Buffer } = require('buffer');
-const db = require('../config/db');
-const decryptToken = require('../middleware/decryptToken');
-const crypto = require('crypto');
-const { OAuth2Client } = require('google-auth-library');
-require('dotenv').config();
+const { Buffer } = require("buffer");
+const db = require("../config/db");
+const decryptToken = require("../middleware/decryptToken");
+const crypto = require("crypto");
+const { OAuth2Client } = require("google-auth-library");
+require("dotenv").config();
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID); // Use your actual Google Client ID
 
@@ -11,7 +11,7 @@ exports.googlelogin = async (req, res) => {
   const { token } = req.query;
 
   if (!token) {
-    return res.status(400).json({ error: 'Token is required' });
+    return res.status(400).json({ error: "Token is required" });
   }
 
   try {
@@ -26,94 +26,97 @@ exports.googlelogin = async (req, res) => {
     const email = payload.email;
 
     if (!email) {
-      return res.status(401).json({ error: 'Invalid Google token' });
+      return res.status(401).json({ error: "Invalid Google token" });
     }
 
     // Use callback-based MySQL query
-    db.query('SELECT * FROM Logincrd WHERE Email = ?', [email], (err, rows) => {
+    db.query("SELECT * FROM Logincrd WHERE Email = ?", [email], (err, rows) => {
       if (err) {
-        console.error('Database query error:', err);
-        return res.status(500).json({ error: 'Database error' });
+        console.error("Database query error:", err);
+        return res.status(500).json({ error: "Database error" });
       }
 
       if (!rows) {
-        return res.status(401).json({ error: 'User not found' });
+        return res.status(401).json({ error: "User not found" });
       }
 
       // Set secure httpOnly cookie
-      res.cookie('username', email, { 
-        maxAge: 30 * 24 * 3600 * 1000, 
-        httpOnly: true, 
-        secure: true, 
-        sameSite: 'Strict' 
+      res.cookie("username", email, {
+        maxAge: 30 * 24 * 3600 * 1000,
+        httpOnly: true,
+        secure: true,
+        sameSite: "Strict",
       });
 
-      return res.json({ message: 'Success', user: rows });
+      return res.json({ message: "Success", user: rows });
     });
-
   } catch (error) {
-    console.error('Google login error:', error);
-    return res.status(401).json({ error: 'Invalid or expired token' });
+    console.error("Google login error:", error);
+    return res.status(401).json({ error: "Invalid or expired token" });
   }
 };
 
-
-
 exports.register = (req, res) => {
   const { email, fname, lname, slectedval, passwd } = req.body;
-  console.log("req.body : ", req);
-  const password = Buffer.from(passwd).toString('base64'); // Encrypting password
+  const password = Buffer.from(passwd).toString("base64"); // Encrypting password
 
-  const selectQuery = 'SELECT * FROM Logincrd WHERE Email=? OR Password=?';
+  const selectQuery = "SELECT * FROM Logincrd WHERE Email=? OR Password=?";
   db.query(selectQuery, [email, password], (error, results) => {
     if (error) {
-      res.status(500).json({ message: 'Error occurred while executing query' });
+      res.status(500).json({ message: "Error occurred while executing query" });
       return;
     }
 
     if (results.length > 0) {
-      res.status(400).json({ message: 'User already exists' });
+      res.status(400).json({ message: "User already exists" });
       return;
     }
 
-    const insertQuery = 'INSERT INTO Logincrd (Name, Nickname, Email, Password, Type, Location) VALUES (?, ?, ?, ?, ?, ?)';
-    db.query(insertQuery, [fname, lname, email, password, 'Employee', slectedval], (error, results) => {
-      if (error) {
-        res.status(500).json({ message: 'Error occurred while inserting data' });
-        return;
-      }
+    const insertQuery =
+      "INSERT INTO Logincrd (Name, Nickname, Email, Password, Type, Location) VALUES (?, ?, ?, ?, ?, ?)";
+    db.query(
+      insertQuery,
+      [fname, lname, email, password, "Employee", slectedval],
+      (error, results) => {
+        if (error) {
+          res
+            .status(500)
+            .json({ message: "Error occurred while inserting data" });
+          return;
+        }
 
-      res.status(200).json({ message: 'Success' });
-    });
+        res.status(200).json({ message: "Success" });
+      }
+    );
   });
 };
 
-
-
 exports.AES256CBClogin = async (req, res) => {
   const { token } = req.query;
-  
-  const secretKey = '741dec342a0cb6cd3a02a28f6bca3eef';
+
+  const secretKey = "741dec342a0cb6cd3a02a28f6bca3eef";
 
   const decryptAESToken = (encryptedToken, secretKey) => {
-    const tokenParts = Buffer.from(encryptedToken, 'base64').toString('utf-8').split('::');
+    const tokenParts = Buffer.from(encryptedToken, "base64")
+      .toString("utf-8")
+      .split("::");
 
     const encryptedData = tokenParts[0];
-    const iv = Buffer.from(tokenParts[1], 'base64'); 
+    const iv = Buffer.from(tokenParts[1], "base64");
 
-    const keyBuffer = Buffer.from(secretKey, 'utf-8');
-    
-    const decipher = crypto.createDecipheriv('aes-256-cbc', keyBuffer, iv);
-    let decrypted = decipher.update(Buffer.from(encryptedData, 'base64'));
+    const keyBuffer = Buffer.from(secretKey, "utf-8");
+
+    const decipher = crypto.createDecipheriv("aes-256-cbc", keyBuffer, iv);
+    let decrypted = decipher.update(Buffer.from(encryptedData, "base64"));
     decrypted += decipher.final();
-    
-    return decrypted.toString('utf-8');
-};
+
+    return decrypted.toString("utf-8");
+  };
 
   try {
     const decryptedToken = decryptAESToken(token, secretKey);
 
-    const email = decryptedToken.split('|')[0];
+    const email = decryptedToken.split("|")[0];
 
     const selectlogin = `SELECT 
         Logincrd.id, 
@@ -153,48 +156,54 @@ exports.AES256CBClogin = async (req, res) => {
     db.query(selectlogin, [email, email], (err, result) => {
       if (err) {
         console.error(err);
-        res.status(500).send('Error');
+        res.status(500).send("Error");
         return;
       }
 
       if (result.length === 0) {
-        return res.status(401).send('Error: User not found');
+        return res.status(401).send("Error: User not found");
       }
 
-      res.send({ message: 'Success', result: result });
+      res.send({ message: "Success", result: result });
     });
   } catch (error) {
     console.error(error);
-    res.status(401).send('Error: Invalid token or decryption failed');
+    res.status(401).send("Error: Invalid token or decryption failed");
   }
 };
 
-
 exports.register = (req, res) => {
   const { email, fname, lname, slectedval, passwd } = req.body;
-  const password = Buffer.from(passwd).toString('base64'); // Encrypting password
+  const password = Buffer.from(passwd).toString("base64"); // Encrypting password
 
-  const selectQuery = 'SELECT * FROM Logincrd WHERE Email=? OR Password=?';
+  const selectQuery = "SELECT * FROM Logincrd WHERE Email=? OR Password=?";
   db.query(selectQuery, [email, password], (error, results) => {
     if (error) {
-      res.status(500).json({ message: 'Error occurred while executing query' });
+      res.status(500).json({ message: "Error occurred while executing query" });
       return;
     }
 
     if (results.length > 0) {
-      res.status(400).json({ message: 'User already exists' });
+      res.status(400).json({ message: "User already exists" });
       return;
     }
 
-    const insertQuery = 'INSERT INTO Logincrd (Name, Nickname, Email, Password, Type, Location) VALUES (?, ?, ?, ?, ?, ?)';
-    db.query(insertQuery, [fname, lname, email, password, 'Employee', slectedval], (error, results) => {
-      if (error) {
-        res.status(500).json({ message: 'Error occurred while inserting data' });
-        return;
-      }
+    const insertQuery =
+      "INSERT INTO Logincrd (Name, Nickname, Email, Password, Type, Location) VALUES (?, ?, ?, ?, ?, ?)";
+    db.query(
+      insertQuery,
+      [fname, lname, email, password, "Employee", slectedval],
+      (error, results) => {
+        if (error) {
+          res
+            .status(500)
+            .json({ message: "Error occurred while inserting data" });
+          return;
+        }
 
-      res.status(200).json({ message: 'Success' });
-    });
+        res.status(200).json({ message: "Success" });
+      }
+    );
   });
 };
 
@@ -267,42 +276,47 @@ exports.getLogin = (req, res) => {
   db.query(selectlogin, [email, pass, email, pass], (err, result) => {
     if (err) {
       console.error(err);
-      return res.status(500).send('Error');
+      return res.status(500).send("Error");
     }
 
     if (result.length === 0) {
-      return res.status(401).send('Error: Invalid credentials');
+      return res.status(401).send("Error: Invalid credentials");
     }
 
     // Check if the employee is disabled
     if (result[0].disableemp === 1) {
-      return  res.send({message:'This account is disabled'});
+      return res.send({ message: "This account is disabled" });
     }
 
     // Handle "remember me" functionality
-    if (rememberMe === 'true') {
-      res.cookie('username', email, { maxAge: 30 * 24 * 3600 * 1000, httpOnly: true });
-      res.cookie('password', pass, { maxAge: 30 * 24 * 3600 * 1000, httpOnly: true });
+    if (rememberMe === "true") {
+      res.cookie("username", email, {
+        maxAge: 30 * 24 * 3600 * 1000,
+        httpOnly: true,
+      });
+      res.cookie("password", pass, {
+        maxAge: 30 * 24 * 3600 * 1000,
+        httpOnly: true,
+      });
     } else {
-      res.clearCookie('username');
-      res.clearCookie('password');
+      res.clearCookie("username");
+      res.clearCookie("password");
     }
 
     // Send success response with the result
-    res.send({ message: 'Success', result: result });
+    res.send({ message: "Success", result: result });
   });
 };
 
-
 exports.updateUser = (req, res) => {
   const { id, name, Email, Password, location } = req.body;
-  const passwordBase64 = Buffer.from(Password).toString('base64');
+  const passwordBase64 = Buffer.from(Password).toString("base64");
 
   const checkQuery = `SELECT * FROM Logincrd WHERE id=?`;
   db.query(checkQuery, [id], (err, results) => {
     if (err) {
-      console.error('Error executing query:', err);
-      res.status(500).send('Error');
+      console.error("Error executing query:", err);
+      res.status(500).send("Error");
       return;
     }
 
@@ -314,21 +328,25 @@ exports.updateUser = (req, res) => {
         user.Password === passwordBase64 &&
         user.Location === location
       ) {
-        res.status(400).send('User already exists');
+        res.status(400).send("User already exists");
         return;
       }
 
       const updateQuery = `UPDATE Logincrd SET Name=?, Email=?, Password=?, Location=? WHERE id=?`;
-      db.query(updateQuery, [name, Email, passwordBase64, location, id], (err, result) => {
-        if (err) {
-          console.error('Error updating user:', err);
-          res.status(500).send('Error');
-          return;
+      db.query(
+        updateQuery,
+        [name, Email, passwordBase64, location, id],
+        (err, result) => {
+          if (err) {
+            console.error("Error updating user:", err);
+            res.status(500).send("Error");
+            return;
+          }
+          res.status(200).send("Success");
         }
-        res.status(200).send('Success');
-      });
+      );
     } else {
-      res.status(404).send('User not found');
+      res.status(404).send("User not found");
     }
   });
 };
@@ -340,24 +358,24 @@ exports.getProfile = (req, res) => {
     if (err) return res.status(500).send(err);
     if (result.length > 0) {
       const user = result[0];
-      user.password = Buffer.from(user.Password, 'base64').toString('utf8');
-      if (!user.Location) user.Location = 'Ratnagiri';
+      user.password = Buffer.from(user.Password, "base64").toString("utf8");
+      if (!user.Location) user.Location = "Ratnagiri";
       res.json(user);
     } else {
-      res.status(404).send('User not found');
+      res.status(404).send("User not found");
     }
   });
 };
 
-exports.empDropdown = (req, res ) => {
+exports.empDropdown = (req, res) => {
   const { token } = req.body;
   const userData = decryptToken(token);
-  if (userData.Type !== 'Admin' && userData.Type !== 'Team Leader') {
+  if (userData.Type !== "Admin" && userData.Type !== "Team Leader") {
     const query = `SELECT * FROM Logincrd WHERE id='${userData.id}' AND disableemp!='1' ORDER BY Name ASC`;
     db.query(query, (err, result) => {
       if (err) {
-        console.error('Error executing query:', err);
-        res.status(500).send('Internal Server Error');
+        console.error("Error executing query:", err);
+        res.status(500).send("Internal Server Error");
       } else {
         res.json(result);
       }
@@ -366,8 +384,8 @@ exports.empDropdown = (req, res ) => {
     const query = `SELECT * FROM Logincrd WHERE disableemp!='1' ORDER BY Name ASC`;
     db.query(query, (err, result) => {
       if (err) {
-        console.error('Error executing query:', err);
-        res.status(500).send('Internal Server Error');
+        console.error("Error executing query:", err);
+        res.status(500).send("Internal Server Error");
       } else {
         res.json(result);
       }
@@ -375,16 +393,16 @@ exports.empDropdown = (req, res ) => {
   }
 };
 
-//Employee Overview Employee Fetching 
-exports.allEmployeeOverview = (req, res ) => {
+//Employee Overview Employee Fetching
+exports.allEmployeeOverview = (req, res) => {
   const { token } = req.body;
   const userData = decryptToken(token);
-  if (userData.Type !== 'Admin' && userData.Type !== 'Team Leader') {
+  if (userData.Type !== "Admin" && userData.Type !== "Team Leader") {
     const query = `SELECT * FROM Logincrd WHERE id='${userData.id}'`;
     db.query(query, (err, result) => {
       if (err) {
-        console.error('Error executing query:', err);
-        res.status(500).send('Internal Server Error');
+        console.error("Error executing query:", err);
+        res.status(500).send("Internal Server Error");
       } else {
         res.json(result);
       }
@@ -393,8 +411,8 @@ exports.allEmployeeOverview = (req, res ) => {
     const query = `SELECT * FROM Logincrd ORDER BY Name ASC`;
     db.query(query, (err, result) => {
       if (err) {
-        console.error('Error executing query:', err);
-        res.status(500).send('Internal Server Error');
+        console.error("Error executing query:", err);
+        res.status(500).send("Internal Server Error");
       } else {
         res.json(result);
       }
@@ -402,8 +420,20 @@ exports.allEmployeeOverview = (req, res ) => {
   }
 };
 
-exports.addemployee = async (req, res ) => {
-  const { Name, fname, lname, Nickname, Email, Password, Type, Location, loginusinggmail, pagename, pagevalue } = req.body;
+exports.addemployee = async (req, res) => {
+  const {
+    Name,
+    fname,
+    lname,
+    Nickname,
+    Email,
+    Password,
+    Type,
+    Location,
+    loginusinggmail,
+    pagename,
+    pagevalue,
+  } = req.body;
 
   // Validate and sanitize input if needed (e.g., using a library like validator)
 
@@ -417,24 +447,23 @@ exports.addemployee = async (req, res ) => {
     Password, // The password should be Base64 encoded
     Type,
     Location,
-    loginusinggmail
+    loginusinggmail,
   };
-  
 
   // SQL query to insert employee data
-  const sql = 'INSERT INTO Logincrd SET ?';
+  const sql = "INSERT INTO Logincrd SET ?";
   db.query(sql, emp, (err, result) => {
     if (err) {
-      console.error('Error inserting employee:', err);
-      return res.status(500).json({ message: 'Internal server error' });
+      console.error("Error inserting employee:", err);
+      return res.status(500).json({ message: "Internal server error" });
     }
 
     // Fetch the ID of the latest created employee
-    const fetchLatestId = 'SELECT id FROM Logincrd ORDER BY id DESC LIMIT 1';
+    const fetchLatestId = "SELECT id FROM Logincrd ORDER BY id DESC LIMIT 1";
     db.query(fetchLatestId, (err, result) => {
       if (err) {
-        console.error('Error fetching latest employee ID:', err);
-        return res.status(500).json({ message: 'Internal server error' });
+        console.error("Error fetching latest employee ID:", err);
+        return res.status(500).json({ message: "Internal server error" });
       }
 
       const latestId = result[0].id;
@@ -445,10 +474,10 @@ exports.addemployee = async (req, res ) => {
         const empAccess = {
           Empid: latestId,
           AcessTo: val,
-          acesstype: acessval
+          acesstype: acessval,
         };
 
-        const insertEmpAccess = 'INSERT INTO EmpAcess SET ?';
+        const insertEmpAccess = "INSERT INTO EmpAcess SET ?";
         return new Promise((resolve, reject) => {
           db.query(insertEmpAccess, empAccess, (err, result) => {
             if (err) {
@@ -462,38 +491,52 @@ exports.addemployee = async (req, res ) => {
 
       Promise.all(insertPromises)
         .then(() => {
-          res.status(200).json({ message: 'Employee and access inserted successfully' });
+          res
+            .status(200)
+            .json({ message: "Employee and access inserted successfully" });
         })
 
-        .catch(err => {
-          console.error('Error inserting access data:', err);
-          res.status(500).json({ message: 'Internal server error' });
+        .catch((err) => {
+          console.error("Error inserting access data:", err);
+          res.status(500).json({ message: "Internal server error" });
         });
     });
   });
 };
 
-exports.editEmpAccessData = (req, res ) => {
+exports.editEmpAccessData = (req, res) => {
   const empId = req.query.Empid;
 
   if (!empId) {
-    return res.status(400).json({ error: 'Empid query parameter is required' });
+    return res.status(400).json({ error: "Empid query parameter is required" });
   }
 
-  const query = 'SELECT * FROM EmpAcess WHERE Empid = ? ORDER BY `id` DESC LIMIT 3';
+  const query =
+    "SELECT * FROM EmpAcess WHERE Empid = ? ORDER BY `id` DESC LIMIT 3";
   db.query(query, [empId], (err, results) => {
     if (err) {
-      console.error('Error executing query:', err);
-      return res.status(500).json({ error: 'Database query failed' });
+      console.error("Error executing query:", err);
+      return res.status(500).json({ error: "Database query failed" });
     }
 
     res.json(results);
   });
 };
 
-exports.updateemployee = (req, res ) => {
-  const { Email, Password, Type, selctloc, loginusinggmail, empid, Name, Nickname, pagename, pagevalue } = req.body;
-  const password = Buffer.from(Password).toString('base64');
+exports.updateemployee = (req, res) => {
+  const {
+    Email,
+    Password,
+    Type,
+    selctloc,
+    loginusinggmail,
+    empid,
+    Name,
+    Nickname,
+    pagename,
+    pagevalue,
+  } = req.body;
+  const password = Buffer.from(Password).toString("base64");
 
   const updateQuery = `
     UPDATE Logincrd
@@ -501,16 +544,25 @@ exports.updateemployee = (req, res ) => {
     WHERE id = ?
   `;
 
-  const updateValues = [Name, Email, password, Type, selctloc, loginusinggmail, Nickname, empid];
+  const updateValues = [
+    Name,
+    Email,
+    password,
+    Type,
+    selctloc,
+    loginusinggmail,
+    Nickname,
+    empid,
+  ];
 
   db.query(updateQuery, updateValues, (err, result) => {
     if (err) {
-      console.error('Error updating employee:', err);
-      return res.status(500).json({ message: 'Internal server error' });
+      console.error("Error updating employee:", err);
+      return res.status(500).json({ message: "Internal server error" });
     }
 
     if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Employee not found' });
+      return res.status(404).json({ message: "Employee not found" });
     }
 
     const selectQuery = `
@@ -523,12 +575,14 @@ exports.updateemployee = (req, res ) => {
 
     db.query(selectQuery, selectValues, (err, rows) => {
       if (err) {
-        console.error('Error retrieving employee ID:', err);
-        return res.status(500).json({ message: 'Internal server error' });
+        console.error("Error retrieving employee ID:", err);
+        return res.status(500).json({ message: "Internal server error" });
       }
 
       if (rows.length === 0) {
-        return res.status(404).json({ message: 'Employee not found after update' });
+        return res
+          .status(404)
+          .json({ message: "Employee not found after update" });
       }
 
       const tempid = rows[0].id;
@@ -552,11 +606,11 @@ exports.updateemployee = (req, res ) => {
 
       Promise.all(insertPromises)
         .then(() => {
-          res.status(200).json({ message: 'Success' });
+          res.status(200).json({ message: "Success" });
         })
-        .catch(err => {
-          console.error('Error inserting access data:', err);
-          res.status(500).json({ message: 'Internal server error' });
+        .catch((err) => {
+          console.error("Error inserting access data:", err);
+          res.status(500).json({ message: "Internal server error" });
         });
     });
   });
@@ -641,75 +695,183 @@ exports.updateemployee = (req, res ) => {
 //   });
 // };
 
-
 exports.deleteEmployee = (req, res) => {
   const empid = req.body.empid;
 
-  const query1 = 'SELECT DISTINCT taskid FROM `Taskemp` WHERE AssignedTo_emp = ?';
+  const query1 =
+    "SELECT DISTINCT taskid FROM `Taskemp` WHERE AssignedTo_emp = ?";
 
   db.query(query1, [empid], (err, result) => {
     if (err) {
-      console.error('Error fetching tasks:', err);
+      console.error("Error fetching tasks:", err);
       return res.status(500).send(err);
     }
 
-    const taskIds = result.map(row => row.taskid);
+    const taskIds = result.map((row) => row.taskid);
 
-    db.query('SELECT * FROM `Logincrd` WHERE `id` = ?', [empid], (error, results) => {
-      if (error) {
-        console.error('Error fetching employee: ' + error);
-        return res.status(500).json({ message: 'Error fetching employee' });
-      }
-
-      if (results.length === 0) {
-        return res.status(404).json({ message: 'Employee not found' });
-      }
-
-      // Update employee's disableemp status to 1 (disable the employee)
-      db.query('UPDATE `Logincrd` SET `disableemp` = 1 WHERE `id` = ?', [empid], error => {
+    db.query(
+      "SELECT * FROM `Logincrd` WHERE `id` = ?",
+      [empid],
+      (error, results) => {
         if (error) {
-          console.error('Error disabling employee:', error);
-          return res.status(500).json({ message: 'Error disabling employee' });
+          console.error("Error fetching employee: " + error);
+          return res.status(500).json({ message: "Error fetching employee" });
         }
 
-        // At this point, the employee has been successfully disabled
-        res.status(200).json({ message: 'Success, employee disabled' });
-      });
-    });
+        if (results.length === 0) {
+          return res.status(404).json({ message: "Employee not found" });
+        }
+
+        // Update employee's disableemp status to 1 (disable the employee)
+        db.query(
+          "UPDATE `Logincrd` SET `disableemp` = 1 WHERE `id` = ?",
+          [empid],
+          (error) => {
+            if (error) {
+              console.error("Error disabling employee:", error);
+              return res
+                .status(500)
+                .json({ message: "Error disabling employee" });
+            }
+
+            // At this point, the employee has been successfully disabled
+            res.status(200).json({ message: "Success, employee disabled" });
+          }
+        );
+      }
+    );
   });
 };
-
 
 // EnableEmployee
 exports.enableEmployee = (req, res) => {
   const empid = req.body.empid;
 
   // First, fetch the employee record
-  db.query('SELECT * FROM `Logincrd` WHERE `id` = ?', [empid], (error, results) => {
-    if (error) {
-      console.error('Error fetching employee: ' + error);
-      return res.status(500).json({ message: 'Error fetching employee' });
-    }
-
-    if (results.length === 0) {
-      return res.status(404).json({ message: 'Employee not found' });
-    }
-
-    if (results[0].disableemp === 0) {
-      return res.status(400).json({ message: 'Employee is already enabled' });
-    }
-
-    // If employee exists and is disabled, update the `disableemp` field to 0
-    db.query('UPDATE `Logincrd` SET `disableemp` = 0 WHERE `id` = ?', [empid], (error, updateResults) => {
+  db.query(
+    "SELECT * FROM `Logincrd` WHERE `id` = ?",
+    [empid],
+    (error, results) => {
       if (error) {
-        console.error('Error enabling employee: ' + error);
-        return res.status(500).json({ message: 'Error enabling employee' });
+        console.error("Error fetching employee: " + error);
+        return res.status(500).json({ message: "Error fetching employee" });
       }
 
-      // If the update was successful, send a success response
-      res.status(200).json({ message: 'Success, employee enabled' });
-    });
-  });
+      if (results.length === 0) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      if (results[0].disableemp === 0) {
+        return res.status(400).json({ message: "Employee is already enabled" });
+      }
+
+      // If employee exists and is disabled, update the `disableemp` field to 0
+      db.query(
+        "UPDATE `Logincrd` SET `disableemp` = 0 WHERE `id` = ?",
+        [empid],
+        (error, updateResults) => {
+          if (error) {
+            console.error("Error enabling employee: " + error);
+            return res.status(500).json({ message: "Error enabling employee" });
+          }
+
+          // If the update was successful, send a success response
+          res.status(200).json({ message: "Success, employee enabled" });
+        }
+      );
+    }
+  );
 };
 
+exports.getAllEmployees = (req, res) => {
+  try {
+    const query = `
+      SELECT id, TRIM(Name) AS Name
+      FROM Logincrd 
+      WHERE disableemp != 1 
+        AND TRIM(Name) NOT IN ('Bhushan Shitut', 'Makarand Mhaiskar')
+      ORDER BY TRIM(Name) ASC
+    `;
 
+    db.query(query, (error, results) => {
+      if (error) {
+        console.error("Error executing query:", error);
+        return res.status(404).json({ message: "Employees not found" });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Employees fetched successfully (excluded some names)",
+        results,
+      });
+    });
+  } catch (error) {
+    console.error("Internal error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+exports.getLogsData = async (req, res) => {
+  try {
+    const { from_date, to_date, employeeName, projectName } = req.query;
+
+    if (!from_date || !to_date || !employeeName || !projectName) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid parameters",
+      });
+    }
+
+    const query = `
+  SELECT DATE_FORMAT(te.tasktimeemp, '%Y-%m-%d') AS Date, 
+         TRIM(lc.Name) AS Employee, 
+         t.projectName AS Project, 
+         t.TaskName AS Task, 
+         te.Activity, 
+         te.tasklog AS Logs, 
+         ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) 
+         + MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 
+         + SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required, 
+         ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) 
+         + MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 
+         + SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
+  FROM Taskemp te
+  JOIN Task t ON te.taskid = t.id
+  JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
+  WHERE DATE(te.tasktimeemp) BETWEEN ? AND ?
+    AND (? IS NULL OR TRIM(lc.Name) = ?)
+    AND (? IS NULL OR t.projectName = ?)
+  ORDER BY Employee ASC, Date ASC
+`;
+
+    const params = [
+      from_date,
+      to_date,
+      employeeName.trim() || null,
+      employeeName.trim() || null,
+      projectName.trim() || null,
+      projectName.trim() || null,
+    ];
+
+    db.query(query, params, (err, results) => {
+      if (err) {
+        console.error("Database error:", err);
+        return res
+          .status(500)
+          .json({ success: false, message: "Internal Server Error" });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Logs fetched successfully",
+        count: results.length,
+        data: results,
+      });
+    });
+  } catch (error) {
+    console.error("Server error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error" });
+  }
+};
