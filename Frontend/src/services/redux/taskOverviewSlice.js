@@ -4,7 +4,6 @@ import axios from "axios";
 
 const API = process.env.REACT_APP_API_BASE_URL;
 
-// Initial state
 const initialState = {
   allEmployees: [],
   allProjects: [],
@@ -16,9 +15,14 @@ const initialState = {
   logsDataLoading: false,
   logsDataError: false,
   logsData: [],
+  error: null,
 };
 
-// Async thunks
+
+
+
+
+
 export const fetchEmployees = createAsyncThunk(
   "task_overview/fetchEmployees",
   async (_, { rejectWithValue }) => {
@@ -37,7 +41,6 @@ export const fetchProjectsNames = createAsyncThunk(
     try {
       const response = await axios.get(`${API}/getProjectNames`);
 
-      console.log("response data", response.data);
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
@@ -68,13 +71,12 @@ export const fetchLogsDataToDownload = createAsyncThunk(
   }
 );
 
-// Slice
+
 const taskOverviewSlice = createSlice({
   name: "task_overview",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
-    // Employees
     builder
       .addCase(fetchEmployees.pending, (state) => {
         state.employeesLoading = true;
@@ -89,7 +91,6 @@ const taskOverviewSlice = createSlice({
         state.employeesError = action.payload;
       });
 
-    // Projects
     builder
       .addCase(fetchProjectsNames.pending, (state) => {
         state.projectsLoading = true;
@@ -104,7 +105,6 @@ const taskOverviewSlice = createSlice({
         state.projectsError = action.payload;
       });
 
-    //logs
     builder
       .addCase(fetchLogsDataToDownload.pending, (state) => {
         state.logsDataLoading = true;
@@ -118,6 +118,8 @@ const taskOverviewSlice = createSlice({
         state.logsDataLoading = false;
         state.logsDataError = action.payload;
       });
+   
+
   },
 });
 

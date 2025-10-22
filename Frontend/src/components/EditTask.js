@@ -52,11 +52,9 @@ const EditTask = ({ onClose, taskData, updateTaskList }) => {
   const handleEditTask = async () => {
     // Combine hours and minutes into a single string
     const timeRequiredString = `${hoursRequired}:${minutesRequired}`;
-    //// console.log(timeRequiredString)
   
     axios.put(`http://localhost:3001/editTask/${taskData.id_t}`, { project, taskName, timeRequired: timeRequiredString, description, isLastTask })
       .then((response) => {
-       // console.log(response.data);
         updateTaskList(); // Update task list after editing
         onClose(); // Close the EditTask component
       })

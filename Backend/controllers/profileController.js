@@ -58,7 +58,6 @@ exports.googlelogin = async (req, res) => {
 
 exports.register = (req, res) => {
   const { email, fname, lname, slectedval, passwd } = req.body;
-  console.log("req.body : ", req);
   const password = Buffer.from(passwd).toString("base64"); // Encrypting password
 
   const selectQuery = "SELECT * FROM Logincrd WHERE Email=? OR Password=?";
@@ -815,7 +814,6 @@ exports.getAllEmployees = (req, res) => {
 exports.getLogsData = async (req, res) => {
   try {
     const { from_date, to_date, employeeName, projectName } = req.query;
-    console.table({ from_date, to_date, employeeName, projectName });
 
     if (!from_date || !to_date || !employeeName || !projectName) {
       return res.status(400).json({

@@ -111,15 +111,7 @@ const AggregateTaskView = ({
     setLocalShowTimeDetails((prev) => !prev);
     toggleShowTimeComplete(project.projectId);
   };
-  // const handleOpenAddTaskDialog = (plannedTime, actualTime) => {
-  //   // console.log("Planned Time:", plannedTime, "Actual Time:", actualTime);
 
-  //   if (plannedTime !== undefined && plannedTime !== null && actualTime !== undefined && actualTime !== null) {
-  //     setShowAssignTask(true);
-  //   } else {
-  //     setAddTaskDialogOpen(true);
-  //   }
-  // };
 
   const handleOpenAddTaskDialog = (plannedTime, actualTime, taskDate) => {
     setSelectedTaskDate(taskDate); // Store selected date
@@ -133,14 +125,7 @@ const AggregateTaskView = ({
     } else {
       setAddTaskDialogOpen(true);
     }
-    console.log(
-      "Planned Time:",
-      plannedTime,
-      "Actual Time:",
-      actualTime,
-      "taskDate:",
-      taskDate
-    );
+  
   };
 
   const handleCloseAssignTask = () => {

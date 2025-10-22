@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { exportToExcel } from "../../utils/excelUtil";
 import { fetchLogsDataToDownload } from "../../services/redux/taskOverviewSlice";
 import { Buffer } from "buffer";
+import { setAllProjectsLogs } from "../../services/redux/downloadLogsSlice";
 
 import {
   Dialog,
@@ -18,13 +19,21 @@ import {
   Grid,
   Typography,
   TextField,
+  OutlinedInput,
+  Box,
+  CircularProgress,
 } from "@mui/material";
 
-const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
+const DownloadLogsAllEmployeePerProjectModal = ({ 
+  isOpen, 
+  onClose, 
+  projectName 
+}) => {
   const dispatch = useDispatch();
   const isDownloadingRef = useRef(false);
   const previousLogsDataRef = useRef();
 
+  // Memoized date functions
   const getFirstDateOfCurrentMonth = useCallback(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1)
@@ -42,15 +51,17 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
   const [toDate, setToDate] = useState(getCurrentDate());
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const {
-    allEmployees = [],
-    allProjects = [],
-    employeeLogsDataToDownload,
-  } = useSelector((state) => state.task_overview);
+  const { allEmployees = [], employeeLogsDataToDownload } = useSelector(
+    (state) => state.task_overview
+  );
 
   const isDateRangeValid = new Date(fromDate) <= new Date(toDate);
-  const isFormValid =
-    employee && project && fromDate && toDate && isDateRangeValid;
+  const isFormValid = 
+    employee && 
+    project && 
+    fromDate && 
+    toDate && 
+    isDateRangeValid;
 
   // Reset form when dialog opens
   useEffect(() => {
@@ -58,9 +69,7 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
       try {
         const encodedToken = localStorage.getItem("token");
         if (encodedToken) {
-          const tokenDecoded = Buffer.from(encodedToken, "base64").toString(
-            "utf-8"
-          );
+          const tokenDecoded = Buffer.from(encodedToken, "base64").toString("utf-8");
           const tokenObject = JSON.parse(tokenDecoded);
           const emp = tokenObject[0]?.Name;
           setEmployee(emp || "");
@@ -70,22 +79,14 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
         setEmployee("");
       }
 
-      // Set project name from prop if provided and exists in available projects
-      if (projectName && allProjects.includes(projectName)) {
-        setProject(projectName);
-      } else {
-        setProject("");
-      }
-
+      setProject(projectName || "");
       setFromDate(getFirstDateOfCurrentMonth());
       setToDate(getCurrentDate());
       setIsDownloading(false);
       isDownloadingRef.current = false;
-
-      // Reset the previous logs data reference
       previousLogsDataRef.current = undefined;
     }
-  }, [isOpen, projectName, allProjects]);
+  }, [isOpen, projectName, getFirstDateOfCurrentMonth, getCurrentDate]);
 
   const handleFetchLogs = async () => {
     if (isDownloadingRef.current) return;
@@ -95,68 +96,82 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
       return;
     }
 
-    if (isFormValid) {
-      isDownloadingRef.current = true;
-      setIsDownloading(true);
-      try {
-        // Clear previous data before fetching new one
-        previousLogsDataRef.current = employeeLogsDataToDownload;
-
-        await dispatch(
-          fetchLogsDataToDownload({
-            from_date: fromDate,
-            to_date: toDate,
-            employeeName: employee,
-            projectName: project,
-          })
-        );
-      } catch (error) {
-        console.error("Error fetching logs:", error);
-        toast.error("Failed to download logs");
-        setIsDownloading(false);
-        isDownloadingRef.current = false;
-      }
-    } else {
+    if (!isFormValid) {
       toast.warn("Please fill all fields correctly");
+      return;
+    }
+
+    isDownloadingRef.current = true;
+    setIsDownloading(true);
+    
+    try {
+      // Clear previous data
+      previousLogsDataRef.current = employeeLogsDataToDownload;
+
+      await dispatch(
+        fetchLogsDataToDownload({
+          from_date: fromDate,
+          to_date: toDate,
+          employeeName: employee,
+          projectName: project,
+        })
+      );
+
+      dispatch(setAllProjectsLogs([]));
+    } catch (error) {
+      console.error("Error fetching logs:", error);
+      toast.error("Failed to download logs");
+      handleDownloadComplete();
     }
   };
 
-  // Handle download when data is ready - FIXED VERSION
+  const handleDownloadComplete = useCallback(() => {
+    setIsDownloading(false);
+    isDownloadingRef.current = false;
+  }, []);
+
+  // Handle download when data is ready
   useEffect(() => {
-    // Only proceed if we're currently downloading and we have new data
-    if (
-      isDownloading &&
-      employeeLogsDataToDownload !== undefined &&
-      employeeLogsDataToDownload !== previousLogsDataRef.current
-    ) {
-      console.log("Processing download:", employeeLogsDataToDownload);
+    const processDownload = async () => {
+      if (
+        !isDownloading ||
+        employeeLogsDataToDownload === undefined ||
+        employeeLogsDataToDownload === previousLogsDataRef.current
+      ) {
+        return;
+      }
 
       // Update the ref to track this data as processed
       previousLogsDataRef.current = employeeLogsDataToDownload;
 
-      if (employeeLogsDataToDownload?.length > 0) {
-        try {
-          const fileName = `$Prakalp_{employee}Logs_${fromDate}_to_${toDate}`;
-          exportToExcel(employeeLogsDataToDownload, fileName);
+      try {
+        if (employeeLogsDataToDownload?.length > 0) {
+          const fileName = `${project}_${employee}Logs_${fromDate}_to_${toDate}`;
+          await exportToExcel(employeeLogsDataToDownload, fileName);
           toast.success("Logs downloaded successfully");
-        } catch (error) {
-          console.error("Error exporting to Excel:", error);
-          toast.error("Failed to export logs to Excel");
+        } else {
+          toast.info("No logs found for the selected criteria");
         }
-      } else {
-        toast.info("No logs found for the selected criteria");
+      } catch (error) {
+        console.error("Error exporting to Excel:", error);
+        toast.error("Failed to export logs to Excel");
+      } finally {
+        handleDownloadComplete();
       }
+    };
 
-      // Reset downloading state after a short delay to ensure UI updates
-      setTimeout(() => {
-        setIsDownloading(false);
-        isDownloadingRef.current = false;
-      }, 100);
-    }
-  }, [employeeLogsDataToDownload, isDownloading, employee, fromDate, toDate]);
+    processDownload();
+  }, [
+    employeeLogsDataToDownload,
+    isDownloading,
+    employee,
+    fromDate,
+    toDate,
+    project,
+    handleDownloadComplete
+  ]);
 
   const handleClose = useCallback(() => {
-    // Don't reset if we're in the middle of downloading
     if (!isDownloading) {
       setEmployee("");
       setProject("");
@@ -164,13 +179,25 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
       setToDate(getCurrentDate());
       setIsDownloading(false);
       isDownloadingRef.current = false;
+      dispatch(setAllProjectsLogs([]));
       onClose();
     }
-  }, [onClose, isDownloading]);
+  }, [onClose, isDownloading, dispatch, getFirstDateOfCurrentMonth, getCurrentDate]);
 
   return (
-    <Dialog open={isOpen} onClose={handleClose} fullWidth maxWidth="sm">
-      <DialogTitle>Download Logs</DialogTitle>
+    <Dialog 
+      open={isOpen} 
+      onClose={handleClose} 
+      fullWidth 
+      maxWidth="sm"
+      disableEscapeKeyDown={isDownloading}
+    >
+      <DialogTitle>
+        Download Logs
+        {isDownloading && (
+          <CircularProgress size={20} sx={{ ml: 2 }} />
+        )}
+      </DialogTitle>
 
       <DialogContent dividers>
         <Grid container spacing={2}>
@@ -183,6 +210,7 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
                 value={employee}
                 onChange={(e) => setEmployee(e.target.value)}
                 label="Select Employee"
+                disabled={isDownloading}
               >
                 <MenuItem value="">
                   <em>-- Select Employee --</em>
@@ -196,25 +224,16 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
             </FormControl>
           </Grid>
 
-          {/* Project Dropdown */}
+          {/* Project Name Display (Read-only) */}
           <Grid item xs={12} sm={6}>
-            <FormControl fullWidth variant="outlined" margin="normal">
-              <InputLabel id="projectSelect">Select Project</InputLabel>
-              <Select
-                labelId="projectSelect"
-                value={project}
-                onChange={(e) => setProject(e.target.value)}
-                label="Select Project"
-              >
-                <MenuItem value="">
-                  <em>-- Select Project --</em>
-                </MenuItem>
-                {allProjects.map((proj) => (
-                  <MenuItem key={proj} value={proj}>
-                    {proj}
-                  </MenuItem>
-                ))}
-              </Select>
+            <FormControl fullWidth margin="normal">
+              <InputLabel shrink>Project</InputLabel>
+              <OutlinedInput
+                value={project || "No project selected"}
+                label="Project"
+                readOnly
+                disabled={isDownloading}
+              />
             </FormControl>
           </Grid>
 
@@ -229,9 +248,11 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
               fullWidth
               margin="normal"
               error={!isDateRangeValid}
+              disabled={isDownloading}
             />
           </Grid>
 
+          {/* To Date */}
           <Grid item xs={12} sm={6}>
             <TextField
               label="To Date"
@@ -245,12 +266,20 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
               helperText={
                 !isDateRangeValid && "To date must be after from date"
               }
+              disabled={isDownloading}
             />
           </Grid>
 
           <Grid item xs={12}>
-            <Typography sx={{ color: "red", marginLeft: 1 }}>
-              This logs file will be downloaded in Excel format.
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                color: "text.secondary",
+                fontStyle: "italic",
+                mt: 1
+              }}
+            >
+              Logs will be downloaded in Excel format
             </Typography>
           </Grid>
         </Grid>
@@ -262,13 +291,14 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
           color="secondary"
           disabled={isDownloading}
         >
-          Close
+          Cancel
         </Button>
         <Button
           onClick={handleFetchLogs}
           variant="contained"
           color="primary"
           disabled={!isFormValid || isDownloading}
+          startIcon={isDownloading ? <CircularProgress size={16} /> : null}
         >
           {isDownloading ? "Downloading..." : "Download"}
         </Button>
@@ -277,4 +307,4 @@ const DownloadLogsAllEmployee = ({ isOpen, onClose, projectName }) => {
   );
 };
 
-export default DownloadLogsAllEmployee;
+export default DownloadLogsAllEmployeePerProjectModal;

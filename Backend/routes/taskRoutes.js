@@ -18,12 +18,15 @@ router.get(
   "/empOverviewTaskDtlsIndAggView",
   taskController.empOverviewTaskDtlsIndAggView
 );
+
+
 router.get(
   "/empOverviewIndAggPATimes",
   taskController.empOverviewIndAggPATimes
 );
 router.get("/task", taskController.task);
 router.post("/assignTask", taskController.assignTask);
+
 router.post("/employeeLogs", taskController.employeeLogs);
 router.get(
   "/empOverviewTaskDtlsIndIndView",
@@ -44,5 +47,7 @@ router.get("/getTodaysTasks", taskController.getTodaysTasks);
 router.get("/getPendingTasks", taskController.getPendingTasks);
 router.get("/logsDownload", taskController.logsDownload);
 router.get("/showAssignTask", taskController.showAssignTask);
+
+router.post("/employee_overview/fetchAllProjectLogsPerEmployee", taskController.fetchAllProjectLogsPerEmployee);
 
 module.exports = router;

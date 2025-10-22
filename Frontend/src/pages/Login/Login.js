@@ -79,7 +79,6 @@ function Login() {
       // Encode password to base64
       const encodedPassword = Buffer.from(password).toString("base64");
 
-      console.log(`api login - ${process.env.REACT_APP_API_BASE_URL}/getLogin`);
 
       const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/getLogin`,
@@ -95,13 +94,9 @@ function Login() {
         const userData = response.data.result;
 
         // Extract projsorting values from userData
-        const projsorting = userData[0].projsorting.split(" ").map(Number); // Assuming it is space-separated numbers
-        const projsorting2 = userData[0].projsorting2.split(" ").map(Number);
-        const projsorting_pv = userData[0].projsorting_pv
-          .split(" ")
-          .map(Number);
-
-        // Create the filterState object
+        const projsorting = userData[0].projsorting?.split(" ").map(Number) || [];
+        const projsorting2 = userData[0].projsorting2?.split(" ").map(Number) || [];
+        const projsorting_pv = userData[0].projsorting_pv?.split(" ").map(Number) || [];       // Create the filterState object
         const filterState = {
           pv: projsorting,
           ev: projsorting_pv, // Assuming "ev" uses the same as "projsorting"

@@ -1,42 +1,60 @@
-const db = require('../config/db');
-const decryptToken = require('../middleware/decryptToken');
-const nodemailer = require('nodemailer');
-
+const db = require("../config/db");
+const decryptToken = require("../middleware/decryptToken");
+const nodemailer = require("nodemailer");
 
 exports.createTask = (req, res) => {
-  const { ProjectName, TaskName, Empemail, AssignTo, islasttask, taskdetails, hr, min, assignDate, hrAssign, minAssign, token, sendEmail } = req.body;
+  const {
+    ProjectName,
+    TaskName,
+    Empemail,
+    AssignTo,
+    islasttask,
+    taskdetails,
+    hr,
+    min,
+    assignDate,
+    hrAssign,
+    minAssign,
+    token,
+    sendEmail,
+  } = req.body;
   const userData = decryptToken(token);
   const AssignBy = userData.id;
-  const taskcompletedat = (parseInt(hr) * 3600) + (parseInt(min) * 60);
-  const taskcompleteat_assign = (parseInt(hrAssign) * 3600) + (parseInt(minAssign) * 60);
+  const taskcompletedat = parseInt(hr) * 3600 + parseInt(min) * 60;
+  const taskcompleteat_assign =
+    parseInt(hrAssign) * 3600 + parseInt(minAssign) * 60;
 
   let sql = `SELECT ProjectName FROM projects WHERE ProjectName = ? AND lasttask = '1'`;
   db.query(sql, [ProjectName], (err, result) => {
     if (err) {
-      console.error('Error executing SQL:', err);
-      res.status(500).send('Error');
+      console.error("Error executing SQL:", err);
+      res.status(500).send("Error");
     } else {
       if (result.length > 0) {
         const lasttaskchange = req.body.lasttaskchange || 0;
         if (lasttaskchange == 1) {
           let updateProjectSql = `UPDATE projects SET lasttask = ? WHERE ProjectName = ?`;
-          db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
-            if (err) {
-              console.error('Error updating project:', err);
-              res.status(500).send('Error');
-            } else {
-              insertTask();
+          db.query(
+            updateProjectSql,
+            [islasttask, ProjectName],
+            (err, result) => {
+              if (err) {
+                console.error("Error updating project:", err);
+                res.status(500).send("Error");
+              } else {
+                insertTask();
+              }
             }
-          });
+          );
         } else {
-          res.send('Last Task exist');
+          res.send("Last Task exist");
         }
       } else {
         let updateProjectSql = `UPDATE projects SET lasttask = ? WHERE ProjectName = ?`;
         db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
           if (err) {
-            console.error('Error updating project:', err);
-            res.status(500).send('Error');
+            console.error("Error updating project:", err);
+            res.status(500).send("Error");
           } else {
             insertTask();
           }
@@ -84,73 +102,94 @@ exports.createTask = (req, res) => {
     let checkTaskSql = `SELECT TaskName FROM Task WHERE TaskName = ? AND projectName = ?`;
     db.query(checkTaskSql, [TaskName, ProjectName], (err, result) => {
       if (err) {
-        console.error('Error checking task existence:', err);
-        return res.status(500).send('Error');
+        console.error("Error checking task existence:", err);
+        return res.status(500).send("Error");
       }
-  
+
       if (result.length > 0) {
         // Task already exists, send response to show Toastify notification
-        return res.status(400).json({ message: 'Task with the same name already exists!' });
+        return res
+          .status(400)
+          .json({ message: "Task with the same name already exists!" });
       }
-  
+
       // If task does not exist, proceed with inserting
       let insertTaskSql = `INSERT INTO Task (projectName, TaskName, TaskTime, taskDetails, AssignBy, statusby, timetocomplete) VALUES (?, ?, NOW(), ?, ?, ?, ?)`;
-      db.query(insertTaskSql, [ProjectName, TaskName, taskdetails, AssignBy, AssignTo, taskcompletedat], (err, result) => {
-        if (err) {
-          console.error('Error inserting task:', err);
-          return res.status(500).send('Error');
+      db.query(
+        insertTaskSql,
+        [
+          ProjectName,
+          TaskName,
+          taskdetails,
+          AssignBy,
+          AssignTo,
+          taskcompletedat,
+        ],
+        (err, result) => {
+          if (err) {
+            console.error("Error inserting task:", err);
+            return res.status(500).send("Error");
+          }
+
+          const taskId = result.insertId;
+
+          if (islasttask == 1) {
+            let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
+            db.query(
+              updateProjectSql,
+              [islasttask, taskId, ProjectName],
+              (err) => {
+                if (err) {
+                  console.error("Error updating project with taskid:", err);
+                  return res.status(500).send("Error");
+                }
+                handleTaskAssignment(taskId);
+              }
+            );
+          } else {
+            let updateProjectSql = `UPDATE projects SET lasttask = 0, taskid = ' ' WHERE ProjectName = ?`;
+            db.query(updateProjectSql, [ProjectName], (err) => {
+              if (err) {
+                console.error("Error updating project without taskid:", err);
+                return res.status(500).send("Error");
+              }
+              handleTaskAssignment(taskId);
+            });
+          }
         }
-  
-        const taskId = result.insertId;
-  
-        if (islasttask == 1) {
-          let updateProjectSql = `UPDATE projects SET lasttask = ?, taskid = ? WHERE ProjectName = ?`;
-          db.query(updateProjectSql, [islasttask, taskId, ProjectName], (err) => {
-            if (err) {
-              console.error('Error updating project with taskid:', err);
-              return res.status(500).send('Error');
-            }
-            handleTaskAssignment(taskId);
-          });
-        } else {
-          let updateProjectSql = `UPDATE projects SET lasttask = 0, taskid = ' ' WHERE ProjectName = ?`;
-          db.query(updateProjectSql, [ProjectName], (err) => {
-            if (err) {
-              console.error('Error updating project without taskid:', err);
-              return res.status(500).send('Error');
-            }
-            handleTaskAssignment(taskId);
-          });
-        }
-      });
+      );
     });
   }
-  
+
   function handleTaskAssignment(taskId) {
-    if (Empemail !== 'Selectedemp') {
+    if (Empemail !== "Selectedemp") {
       let insertTaskEmpSql = `INSERT INTO Taskemp (taskid, tasktimeemp, AssignedTo_emp, timetocomplete_emp) VALUES (?, ?, ?, ?)`;
-      db.query(insertTaskEmpSql, [taskId, assignDate, AssignTo, taskcompleteat_assign], (err, result) => {
-        if (err) {
-          console.error('Error inserting task employee:', err);
-          res.status(500).send('Error');
-        } else {
-          if (sendEmail) {
-            sendEmailNotification(Empemail, TaskName, taskdetails);
+      db.query(
+        insertTaskEmpSql,
+        [taskId, assignDate, AssignTo, taskcompleteat_assign],
+        (err, result) => {
+          if (err) {
+            console.error("Error inserting task employee:", err);
+            res.status(500).send("Error");
+          } else {
+            if (sendEmail) {
+              sendEmailNotification(Empemail, TaskName, taskdetails);
+            }
+            res.send("Success");
           }
-          res.send('Success');
         }
-      });
+      );
     } else {
       if (sendEmail) {
         sendEmailNotification(Empemail, TaskName, taskdetails);
       }
-      res.send('Success');
+      res.send("Success");
     }
   }
 
   function sendEmailNotification(Empemail, taskName, taskDetails) {
     let transporter = nodemailer.createTransport({
-      service: 'gmail',
+      service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASSWORD,
@@ -158,7 +197,7 @@ exports.createTask = (req, res) => {
     });
 
     let mailOptions = {
-      from: 'Prakalp <${process.env.EMAIL_USER}>',
+      from: "Prakalp <${process.env.EMAIL_USER}>",
       to: `${Empemail}`,
       subject: `New Task Assigned : "${taskName}"`,
       html: `
@@ -197,18 +236,16 @@ exports.createTask = (req, res) => {
         <div style="text-align: center; font-size: 12px; color: #999; margin-top: 10px;">
           Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rights reserved | Prakalp v 2.0
         </div>
-      </div>`
+      </div>`,
     };
 
     transporter.sendMail(mailOptions, (error, info) => {
       if (error) {
-        return console.error('Error sending email:', error);
+        return console.error("Error sending email:", error);
       }
     });
   }
 };
-
-
 
 exports.taskOverview = (req, res) => {
   const token = req.body.token;
@@ -217,7 +254,7 @@ exports.taskOverview = (req, res) => {
   const internal = req.body.internal; // Get the 'internal' filter from the request body
 
   if (!token) {
-    return res.status(400).send('Token is required');
+    return res.status(400).send("Token is required");
   }
 
   const userData = decryptToken(token);
@@ -225,7 +262,7 @@ exports.taskOverview = (req, res) => {
   const u_id = userData.id;
   let arrselectemptask = [];
 
-  if (U_type === 'Admin') {
+  if (U_type === "Admin") {
     taskCount = 1;
     proceedWithTasks();
   } else {
@@ -237,14 +274,14 @@ exports.taskOverview = (req, res) => {
 
     db.query(taskCountQuery, [u_id, u_id, u_id], (err, countResults) => {
       if (err) {
-        console.error('Error executing task count query:', err.stack);
-        return res.status(500).send('Database query error');
+        console.error("Error executing task count query:", err.stack);
+        return res.status(500).send("Database query error");
       }
 
       const taskCount = countResults[0].taskCount;
 
       if (taskCount === 0) {
-        return res.status(200).send({ message: 'No Task Assign' }); // If no task assigned
+        return res.status(200).send({ message: "No Task Assign" }); // If no task assigned
       }
 
       if (taskCount > 0) {
@@ -258,21 +295,21 @@ exports.taskOverview = (req, res) => {
     let selectTaskEmpQuery;
     const queryParams = [];
 
-    if (U_type === 'Employee') {
+    if (U_type === "Employee") {
       selectTaskEmpQuery = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp = ?`;
-      queryParams.push(u_id);  // Add the user ID only for employees
+      queryParams.push(u_id); // Add the user ID only for employees
     } else {
       selectTaskEmpQuery = `SELECT DISTINCT taskid FROM Taskemp`;
     }
 
     db.query(selectTaskEmpQuery, queryParams, (err, taskResults) => {
       if (err) {
-        console.error('Error executing task query:', err.stack);
-        return res.status(500).send('Database query error');
+        console.error("Error executing task query:", err.stack);
+        return res.status(500).send("Database query error");
       }
 
       // Map over taskResults to get the taskid array
-      arrselectemptask = taskResults.map(row => row.taskid);
+      arrselectemptask = taskResults.map((row) => row.taskid);
 
       // Call the next function to get project sorting and projects
       getProjSortingAndProjects();
@@ -283,12 +320,13 @@ exports.taskOverview = (req, res) => {
     const loginQuerySort = `SELECT projsorting FROM Logincrd WHERE id = ?`;
     db.query(loginQuerySort, [u_id], (err, loginResults) => {
       if (err) {
-        console.error('Error executing login query:', err.stack);
-        return res.status(500).send('Database query error');
+        console.error("Error executing login query:", err.stack);
+        return res.status(500).send("Database query error");
       }
 
-      const proj_sort_str = loginResults.length > 0 ? loginResults[0].projsorting : '';
-      const proj_sort = proj_sort_str ? proj_sort_str.split(' ') : [];
+      const proj_sort_str =
+        loginResults.length > 0 ? loginResults[0].projsorting : "";
+      const proj_sort = proj_sort_str ? proj_sort_str.split(" ") : [];
 
       let selectProjectQuery;
       let projectFilter = [];
@@ -303,16 +341,17 @@ exports.taskOverview = (req, res) => {
       }
 
       // Construct the project query with filters
-      let filterClause = '';
+      let filterClause = "";
       if (projectFilter.length > 0) {
         // Combine filters with OR if filters are provided
-        filterClause = projectFilter.length > 0 ? `(${projectFilter.join(' OR ')})` : '';
+        filterClause =
+          projectFilter.length > 0 ? `(${projectFilter.join(" OR ")})` : "";
       }
 
-      if (U_type === 'Admin' || U_type === 'Team Leader') {
-        selectProjectQuery = 'SELECT * FROM projects';
+      if (U_type === "Admin" || U_type === "Team Leader") {
+        selectProjectQuery = "SELECT * FROM projects";
         // Check if there are any sorting conditions
-        if (proj_sort_str === '') {
+        if (proj_sort_str === "") {
           // If no sorting, just add the filter clause if it exists
           if (filterClause) {
             selectProjectQuery += ` WHERE ${filterClause} ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
@@ -322,7 +361,9 @@ exports.taskOverview = (req, res) => {
           }
         } else {
           // Prepare the status condition
-          const sort_Status = proj_sort.map(status => `'${status}'`).join(',');
+          const sort_Status = proj_sort
+            .map((status) => `'${status}'`)
+            .join(",");
 
           // Always include the status filter
           selectProjectQuery += ` WHERE Status IN (${sort_Status})`;
@@ -360,9 +401,9 @@ exports.taskOverview = (req, res) => {
           te.AssignedTo_emp = ?`;
         projectFilterParams = [u_id, u_id];
 
-        let sort_Status = '';
-        if (proj_sort_str !== '') {
-          const placeholders = proj_sort.map(() => '?').join(', ');
+        let sort_Status = "";
+        if (proj_sort_str !== "") {
+          const placeholders = proj_sort.map(() => "?").join(", ");
           sort_Status = ` AND p.Status IN (${placeholders})`;
           projectFilterParams.push(...proj_sort);
         }
@@ -373,130 +414,131 @@ exports.taskOverview = (req, res) => {
 
         selectProjectQuery += sort_Status; // Append status filter at the correct point
         selectProjectQuery += ` ORDER BY p.ProjectName ASC, p.id ASC, p.sales_order ASC`;
-
       }
 
+      db.query(
+        selectProjectQuery,
+        projectFilterParams,
+        (err, projectResults) => {
+          if (err) {
+            console.error("Error executing project query:", err.stack);
+            return res.status(500).send("Database query error");
+          }
 
+          let response = [];
+          let count = 0;
+          projectResults.forEach((project) => {
+            const utcDate = new Date(project.max_subtask_date);
+            const localDateOnly = utcDate.toLocaleDateString("en-CA");
+            const projectId = project.id;
+            const projectName = project.ProjectName;
+            const projectSalesOrder = project.sales_order;
+            const proj_status = project.Status;
+            const projectLastTask = project.lasttask;
+            const exactLastTask = project.taskid;
+            const maxSubtaskDate = localDateOnly;
+            let selcttask;
+            let queryParams;
 
-      db.query(selectProjectQuery, projectFilterParams, (err, projectResults) => {
-        if (err) {
-          console.error('Error executing project query:', err.stack);
-          return res.status(500).send('Database query error');
-        }
-
-        let response = [];
-        let count = 0;
-        projectResults.forEach(project => {
-          const utcDate = new Date(project.max_subtask_date);
-          const localDateOnly = utcDate.toLocaleDateString('en-CA');
-          const projectId = project.id;
-          const projectName = project.ProjectName;
-          const projectSalesOrder = project.sales_order;
-          const proj_status = project.Status;
-          const projectLastTask = project.lasttask;
-          const exactLastTask = project.taskid;
-          const maxSubtaskDate = localDateOnly;
-          let selcttask;
-          let queryParams;
-
-          // Determine the logic based on role (Admin/Team Leader vs. Employee)
-          if (U_type === 'Admin' || U_type === 'Team Leader') {
-            // Admin/Team Leader logic
-            selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete, 
+            // Determine the logic based on role (Admin/Team Leader vs. Employee)
+            if (U_type === "Admin" || U_type === "Team Leader") {
+              // Admin/Team Leader logic
+              selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete, 
                                    SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved 
                                    FROM Taskemp te 
                                    JOIN Task p ON te.taskid = p.id 
                                    WHERE p.ProjectName = ? 
                                    GROUP BY te.taskid, p.TaskName 
                                    ORDER BY te.taskid;`;
-            queryParams = [projectName]; // Only project name is needed for Admin/Team Leader
-          } else {
-            // Employee logic
-            selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete, 
+              queryParams = [projectName]; // Only project name is needed for Admin/Team Leader
+            } else {
+              // Employee logic
+              selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete, 
                                    SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved 
                                    FROM Taskemp te 
                                    JOIN Task p ON te.taskid = p.id 
                                    WHERE te.AssignedTo_emp = ? AND p.ProjectName = ? 
                                    GROUP BY te.taskid, p.TaskName 
                                    ORDER BY te.taskid;`;
-            queryParams = [u_id, projectName]; // Both user ID and project name are needed for Employees
-          }
-
-          db.query(selcttask, queryParams, (err, taskResults) => {
-            if (err) {
-              console.error('Error executing task query:', err.stack);
-              return res.status(500).send('Database query error');
+              queryParams = [u_id, projectName]; // Both user ID and project name are needed for Employees
             }
 
-            let assigntaskpresent = taskResults.length > 0;
-            let noofassigntasks = taskResults.length;
+            db.query(selcttask, queryParams, (err, taskResults) => {
+              if (err) {
+                console.error("Error executing task query:", err.stack);
+                return res.status(500).send("Database query error");
+              }
 
-            // Prepare task details for each task
-            const tasks = taskResults.map(task => ({
-              taskId: task.taskid,
-              taskempId: task.id,
-              taskName: task.TaskName,
-              taskGivenTime: task.timetocomplete_emp,
-              taskRequiredTime: task.timetocomplete,
-              taskActualTime: task.total_actual_time,
-              taskDetails: task.taskDetails,
-              taskStatus: task.Status,
-              taskAproved: task.aproved
-            }));
+              let assigntaskpresent = taskResults.length > 0;
+              let noofassigntasks = taskResults.length;
 
-            // Adjust timeQuery based on role
-            let timeQuery;
-            let timeQueryParams;
+              // Prepare task details for each task
+              const tasks = taskResults.map((task) => ({
+                taskId: task.taskid,
+                taskempId: task.id,
+                taskName: task.TaskName,
+                taskGivenTime: task.timetocomplete_emp,
+                taskRequiredTime: task.timetocomplete,
+                taskActualTime: task.total_actual_time,
+                taskDetails: task.taskDetails,
+                taskStatus: task.Status,
+                taskAproved: task.aproved,
+              }));
 
-            if (U_type === 'Admin' || U_type === 'Team Leader') {
-              // Admin/Team Leader logic
-              timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken 
+              // Adjust timeQuery based on role
+              let timeQuery;
+              let timeQueryParams;
+
+              if (U_type === "Admin" || U_type === "Team Leader") {
+                // Admin/Team Leader logic
+                timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken 
                                         FROM Taskemp te 
                                         JOIN Task p ON te.taskid = p.id 
                                         WHERE p.ProjectName = ?`;
-              timeQueryParams = [projectName]; // Only project name is needed for Admin/Team Leader
-            } else {
-              // Employee logic
-              timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken 
+                timeQueryParams = [projectName]; // Only project name is needed for Admin/Team Leader
+              } else {
+                // Employee logic
+                timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken 
                                         FROM Taskemp te 
                                         JOIN Task p ON te.taskid = p.id 
                                         WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
-              timeQueryParams = [u_id, projectName]; // Both user ID and project name are needed for Employees
-            }
-
-            db.query(timeQuery, timeQueryParams, (err, timeResults) => {
-              if (err) {
-                console.error('Error executing time query:', err.stack);
-                return res.status(500).send('Database query error');
+                timeQueryParams = [u_id, projectName]; // Both user ID and project name are needed for Employees
               }
 
-              const requiredTime = timeResults[0].required || 0;
-              const takenTime = timeResults[0].taken || 0;
+              db.query(timeQuery, timeQueryParams, (err, timeResults) => {
+                if (err) {
+                  console.error("Error executing time query:", err.stack);
+                  return res.status(500).send("Database query error");
+                }
 
-              response.push({
-                projectId,
-                projectName,
-                projectSalesOrder,
-                assigntaskpresent,
-                noofassigntasks,
-                proj_status,
-                projectLastTask,
-                exactLastTask,
-                exactLastTask,
-                maxSubtaskDate,
-                requiredTime,
-                takenTime,
-                tasks
+                const requiredTime = timeResults[0].required || 0;
+                const takenTime = timeResults[0].taken || 0;
+
+                response.push({
+                  projectId,
+                  projectName,
+                  projectSalesOrder,
+                  assigntaskpresent,
+                  noofassigntasks,
+                  proj_status,
+                  projectLastTask,
+                  exactLastTask,
+                  exactLastTask,
+                  maxSubtaskDate,
+                  requiredTime,
+                  takenTime,
+                  tasks,
+                });
+
+                count++;
+                if (count === projectResults.length) {
+                  res.json(response);
+                }
               });
-
-              count++;
-              if (count === projectResults.length) {
-                res.json(response);
-              }
             });
           });
-        });
-      });
+        }
+      );
     });
   }
 };
@@ -513,13 +555,12 @@ exports.aggViewPATimes = (req, res) => {
 
   db.query(sqlGetTaskIds, projectName, (err, taskResults) => {
     if (err) {
-      // console.log('Error executing task ID query:', err);
-      res.status(500).json({ error: 'Error executing task ID query' });
+      res.status(500).json({ error: "Error executing task ID query" });
       return;
     }
 
     // Extract task IDs from the results
-    const taskIds = taskResults.map(result => result.id);
+    const taskIds = taskResults.map((result) => result.id);
 
     // Query to get SUMs from Taskemp table based on dates and task IDs
     const sqlGetSums = `
@@ -532,8 +573,7 @@ exports.aggViewPATimes = (req, res) => {
 
     db.query(sqlGetSums, [dates, taskIds], (err, sumResults) => {
       if (err) {
-        // console.log('Error executing SUM query:', err);
-        res.status(500).json({ error: 'Error executing SUM query' });
+        res.status(500).json({ error: "Error executing SUM query" });
         return;
       }
 
@@ -546,7 +586,7 @@ exports.aggViewPATimes = (req, res) => {
 exports.indViewPATimes = (req, res) => {
   const projectName = req.body.projectName;
   const dates = req.body.dates;
-  const role = req.body.role || 'Employee'; // Default to 'Employee' if not provided
+  const role = req.body.role || "Employee"; // Default to 'Employee' if not provided
   const id = req.body.id; // Employee's ID for filtering
 
   const sqlGetTaskIds = `
@@ -557,15 +597,14 @@ exports.indViewPATimes = (req, res) => {
 
   db.query(sqlGetTaskIds, projectName, (err, taskResults) => {
     if (err) {
-      // console.log('Error executing task ID query:', err);
-      res.status(500).json({ error: 'Error executing task ID query' });
+      res.status(500).json({ error: "Error executing task ID query" });
       return;
     }
 
-    const taskIds = taskResults.map(result => result.id);
+    const taskIds = taskResults.map((result) => result.id);
 
     if (taskIds.length === 0) {
-      res.status(404).json({ error: 'No tasks found for the given project' });
+      res.status(404).json({ error: "No tasks found for the given project" });
       return;
     }
 
@@ -589,22 +628,20 @@ exports.indViewPATimes = (req, res) => {
     `;
 
     const queryParams = [dates, taskIds];
-    if (role === 'Employee') {
+    if (role === "Employee") {
       sqlGetSums += ` AND AssignedTo_emp = ?`;
       queryParams.push(id);
     }
 
     db.query(sqlGetSums, queryParams, (err, sumResults) => {
       if (err) {
-        // console.log('Error executing ind query:', err);
-        res.status(500).json({ error: 'Error executing SUM query' });
+        res.status(500).json({ error: "Error executing SUM query" });
         return;
       }
 
-      const empIds = sumResults.map(result => result.empid);
+      const empIds = sumResults.map((result) => result.empid);
 
       if (empIds.length === 0) {
-        // console.log('No employee data found for the given filter');
         res.json(sumResults); // No results, return empty array
         return;
       }
@@ -617,19 +654,18 @@ exports.indViewPATimes = (req, res) => {
 
       db.query(sqlGetNicknames, [empIds], (err, nicknameResults) => {
         if (err) {
-          // console.log('Error executing nickname query:', err);
-          res.status(500).json({ error: 'Error executing Nickname query' });
+          res.status(500).json({ error: "Error executing Nickname query" });
           return;
         }
 
         const nicknameMap = {};
-        nicknameResults.forEach(row => {
+        nicknameResults.forEach((row) => {
           nicknameMap[row.id] = row.Nickname;
         });
 
-        const finalResults = sumResults.map(result => ({
+        const finalResults = sumResults.map((result) => ({
           ...result,
-          nickname: nicknameMap[result.empid] || null
+          nickname: nicknameMap[result.empid] || null,
         }));
 
         res.json(finalResults);
@@ -641,7 +677,7 @@ exports.taskInfoDialog = (req, res) => {
   const { token, taskId } = req.body;
 
   if (!token || !taskId) {
-    return res.status(400).json({ error: 'Token and taskId are required' });
+    return res.status(400).json({ error: "Token and taskId are required" });
   }
 
   try {
@@ -649,9 +685,9 @@ exports.taskInfoDialog = (req, res) => {
     const userId = userData.id;
     const userType = userData.Type;
 
-    let query = '';
+    let query = "";
 
-    if (userType == 'Employee') {
+    if (userType == "Employee") {
       query = `SELECT Taskemp.*, Logincrd.Name AS Name FROM Taskemp JOIN Logincrd ON Taskemp.AssignedTo_emp = Logincrd.id WHERE Taskemp.taskid =${taskId} AND AssignedTo_emp=${userId};`;
     } else {
       query = `SELECT Taskemp.*, Logincrd.Name AS Name FROM Taskemp JOIN Logincrd ON Taskemp.AssignedTo_emp = Logincrd.id WHERE Taskemp.taskid =${taskId}`;
@@ -659,36 +695,37 @@ exports.taskInfoDialog = (req, res) => {
 
     db.query(query, (error, results) => {
       if (error) {
-        return res.status(500).json({ error: 'Database query failed' });
+        return res.status(500).json({ error: "Database query failed" });
       }
       return res.status(200).json({ results });
     });
   } catch (err) {
-    return res.status(400).json({ error: 'Invalid token' });
+    return res.status(400).json({ error: "Invalid token" });
   }
 };
 
 exports.completeTask = (req, res) => {
-  const { id, min, hr, msg, tid, isChecked, isChecked2, isChecked3, token } = req.body;
+  const { id, min, hr, msg, tid, isChecked, isChecked2, isChecked3, token } =
+    req.body;
 
   let userData;
   try {
     userData = decryptToken(token);
   } catch (err) {
-    return res.status(400).send('Invalid token');
+    return res.status(400).send("Invalid token");
   }
 
   const AssignBy = userData.id;
 
-  let checkval = '';
-  const taskcomleteat = (parseInt(hr) * 3600) + (parseInt(min) * 60);
+  let checkval = "";
+  const taskcomleteat = parseInt(hr) * 3600 + parseInt(min) * 60;
 
   if (isChecked) {
-    checkval = '1';
+    checkval = "1";
   } else if (isChecked2) {
-    checkval = '2';
+    checkval = "2";
   } else if (isChecked3) {
-    checkval = '0';
+    checkval = "0";
   }
 
   const updateTaskQuery = `UPDATE Task SET Status=?, statusby=? WHERE id=?`;
@@ -696,49 +733,56 @@ exports.completeTask = (req, res) => {
 
   db.query(updateTaskQuery, updateTaskValues, (err, result) => {
     if (err) {
-      return res.status(500).send('Error updating task');
+      return res.status(500).send("Error updating task");
     }
 
-    let updateTaskEmpQuery = '';
-    if (msg === '') {
+    let updateTaskEmpQuery = "";
+
+    const updateTaskEmpValues =
+      msg === "" ? [taskcomleteat, id] : [taskcomleteat, msg, id];
+    if (msg === "") {
       updateTaskEmpQuery = `UPDATE Taskemp SET actualtimetocomplete_emp=? WHERE id=?`;
     } else {
       updateTaskEmpQuery = `UPDATE Taskemp SET actualtimetocomplete_emp=?, tasklog=? WHERE id=?`;
     }
-    const updateTaskEmpValues = msg === '' ? [taskcomleteat, id] : [taskcomleteat, msg, id];
 
     db.query(updateTaskEmpQuery, updateTaskEmpValues, (err, result) => {
       if (err) {
-        // console.log(err);
-        return res.status(500).send('Error');
+        return res.status(500).send("Error");
       }
-      res.send('Success');
+      res.send("Success");
     });
   });
 };
-//original api 
+//original api
 
 exports.EmpOverviewtaskDtlsAggView = async (req, res) => {
   const { empid, iscomplete, status } = req.body; // 'status' provided by the user
 
   try {
     // Get the distinct task IDs
-    const taskIdsResult = await query(`SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp = ?`, [empid]);
+    const taskIdsResult = await query(
+      `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp = ?`,
+      [empid]
+    );
 
     if (!Array.isArray(taskIdsResult) || taskIdsResult.length === 0) {
       return res.status(200).send([]);
     }
 
-    const taskIds = taskIdsResult.map(row => row.taskid);
+    const taskIds = taskIdsResult.map((row) => row.taskid);
 
     // Get the distinct project names from Task table based on task IDs
-    const projectNamesResult = await query(`SELECT DISTINCT projectName FROM Task WHERE id IN (?)`, [taskIds]);
+    const projectNamesResult = await query(
+      `SELECT DISTINCT projectName FROM Task WHERE id IN (?)`,
+      [taskIds]
+    );
 
     if (!Array.isArray(projectNamesResult) || projectNamesResult.length === 0) {
       return res.status(200).send([]);
     }
 
-    const projectNames = projectNamesResult.map(row => row.projectName);
+    const projectNames = projectNamesResult.map((row) => row.projectName);
 
     // Filter project names based on the 'status' and selected project names
     const filteredProjectNamesResult = await query(
@@ -746,11 +790,16 @@ exports.EmpOverviewtaskDtlsAggView = async (req, res) => {
       [status, projectNames]
     );
 
-    if (!Array.isArray(filteredProjectNamesResult) || filteredProjectNamesResult.length === 0) {
+    if (
+      !Array.isArray(filteredProjectNamesResult) ||
+      filteredProjectNamesResult.length === 0
+    ) {
       return res.status(200).send([]);
     }
 
-    const filteredProjectNames = filteredProjectNamesResult.map(row => row.ProjectName);
+    const filteredProjectNames = filteredProjectNamesResult.map(
+      (row) => row.ProjectName
+    );
 
     // Create the base query using the filtered project names
     let sql = `SELECT COUNT(*) AS taskCount FROM Task WHERE projectName IN (?) AND id IN (?)`;
@@ -766,11 +815,10 @@ exports.EmpOverviewtaskDtlsAggView = async (req, res) => {
     // Only send the task count in the response
     res.status(200).send({ taskCount: tasksResult[0].taskCount });
   } catch (error) {
-    console.error('Error fetching tasks:', error);
-    res.status(500).send('Internal server error');
+    console.error("Error fetching tasks:", error);
+    res.status(500).send("Internal server error");
   }
 };
-
 
 function query(sql, params) {
   return new Promise((resolve, reject) => {
@@ -788,7 +836,7 @@ exports.emptaskDtlsAggTimes = async (req, res) => {
 
   try {
     if (!Array.isArray(status) || status.length === 0) {
-      return res.status(400).send('Invalid status provided');
+      return res.status(400).send("Invalid status provided");
     }
 
     // Step 1: Get assigned task IDs for the projects that have a status in the provided status array
@@ -802,52 +850,58 @@ exports.emptaskDtlsAggTimes = async (req, res) => {
     );
 
     if (!Array.isArray(taskRows)) {
-      throw new TypeError('Expected taskRows to be an array');
+      throw new TypeError("Expected taskRows to be an array");
     }
 
-    const assignedTaskIds = taskRows.map(row => row.taskid);
+    const assignedTaskIds = taskRows.map((row) => row.taskid);
 
     if (assignedTaskIds.length === 0) {
-      return res.status(200).send('No tasks found for the given employee and statuses');
+      return res
+        .status(200)
+        .send("No tasks found for the given employee and statuses");
     }
 
     // Step 2: Get filtered task IDs based on completion status
-    let filteredTaskQuery = 'SELECT id FROM Task WHERE id IN (?)';
+    let filteredTaskQuery = "SELECT id FROM Task WHERE id IN (?)";
     if (!iscomplete) {
-      filteredTaskQuery += ' AND aproved = 0';
+      filteredTaskQuery += " AND aproved = 0";
     }
-    const [filteredTaskRows] = await db.promise().query(filteredTaskQuery, [assignedTaskIds]);
+    const [filteredTaskRows] = await db
+      .promise()
+      .query(filteredTaskQuery, [assignedTaskIds]);
 
     if (!Array.isArray(filteredTaskRows)) {
-      throw new TypeError('Expected filteredTaskRows to be an array');
+      throw new TypeError("Expected filteredTaskRows to be an array");
     }
 
-    const filteredTaskIds = filteredTaskRows.map(row => row.id);
+    const filteredTaskIds = filteredTaskRows.map((row) => row.id);
 
     if (filteredTaskIds.length === 0) {
-      return res.status(404).send('No matching tasks found');
+      return res.status(404).send("No matching tasks found");
     }
 
     // Step 3: Get the required time to complete
-    const [requiredTimeRows] = await db.promise().query(
-      'SELECT SUM(timetocomplete) AS required FROM Task WHERE id IN (?)',
-      [filteredTaskIds]
-    );
+    const [requiredTimeRows] = await db
+      .promise()
+      .query(
+        "SELECT SUM(timetocomplete) AS required FROM Task WHERE id IN (?)",
+        [filteredTaskIds]
+      );
 
     if (!Array.isArray(requiredTimeRows)) {
-      throw new TypeError('Expected requiredTimeRows to be an array');
+      throw new TypeError("Expected requiredTimeRows to be an array");
     }
 
     const requiredTime = requiredTimeRows[0]?.required || 0;
 
     // Step 4: Get the actual time taken to complete
     const [actualTimeRows] = await db.promise().query(
-      'SELECT SUM(actualtimetocomplete_emp) AS taken FROM Taskemp WHERE taskid IN (?)',
+      "SELECT SUM(actualtimetocomplete_emp) AS taken FROM Taskemp WHERE taskid IN (?)",
       [filteredTaskIds] // Ensure we're using taskid here instead of id
     );
 
     if (!Array.isArray(actualTimeRows)) {
-      throw new TypeError('Expected actualTimeRows to be an array');
+      throw new TypeError("Expected actualTimeRows to be an array");
     }
 
     const actualTime = actualTimeRows[0]?.taken || 0;
@@ -855,8 +909,8 @@ exports.emptaskDtlsAggTimes = async (req, res) => {
     // Respond with the calculated times
     res.json({ required: requiredTime, taken: actualTime });
   } catch (error) {
-    console.error('Database query error:', error);
-    res.status(500).send('Internal server error');
+    console.error("Database query error:", error);
+    res.status(500).send("Internal server error");
   }
 };
 
@@ -883,14 +937,18 @@ exports.empAggtasktimes = (req, res) => {
     GROUP BY dr.taskDate;
   `;
 
-  db.query(query, [startDate, endDate, assignedToEmp, status], (err, results) => {
-    if (err) {
-      console.error(err);
-      res.status(500).json({ error: 'Internal Server Error' });
-    } else {
-      res.json(results);
+  db.query(
+    query,
+    [startDate, endDate, assignedToEmp, status],
+    (err, results) => {
+      if (err) {
+        console.error(err);
+        res.status(500).json({ error: "Internal Server Error" });
+      } else {
+        res.json(results);
+      }
     }
-  });
+  );
 };
 exports.empOverviewTaskDtlsIndAggView = (req, res) => {
   const assignBy = req.query.assignBy;
@@ -919,7 +977,7 @@ exports.empOverviewTaskDtlsIndAggView = (req, res) => {
     }
 
     // Extract task IDs and format them as a comma-separated string
-    const taskIds = resultsInitial.map(task => task.tasks).join(',');
+    const taskIds = resultsInitial.map((task) => task.tasks).join(",");
 
     const query1 = `
       SELECT COUNT(DISTINCT taskid) as tasks
@@ -943,7 +1001,7 @@ exports.empOverviewTaskDtlsIndAggView = (req, res) => {
         res.json({
           tasks: results1[0].tasks,
           required: results2[0].Required,
-          taken: results2[0].Taken
+          taken: results2[0].Taken,
         });
       });
     });
@@ -962,32 +1020,36 @@ exports.empOverviewIndAggPATimes = (req, res) => {
 
   db.query(taskIdQuery, [projectName], (err, taskIds) => {
     if (err) {
-      console.error('Error executing task ID query:', err);
-      return res.status(500).json({ message: 'Internal server error', error: err.message });
+      console.error("Error executing task ID query:", err);
+      return res
+        .status(500)
+        .json({ message: "Internal server error", error: err.message });
     }
 
-    const taskIdList = taskIds.map(task => task.id);
+    const taskIdList = taskIds.map((task) => task.id);
 
     if (taskIdList.length === 0) {
-      return res.status(200).json({ message: 'No tasks found for the given criteria', data: [] });
+      return res
+        .status(200)
+        .json({ message: "No tasks found for the given criteria", data: [] });
     }
 
     const startDateObj = new Date(startDate);
     if (isNaN(startDateObj)) {
-      return res.status(400).json({ message: 'Invalid start date' });
+      return res.status(400).json({ message: "Invalid start date" });
     }
 
     const dateArray = [];
     for (let i = 0; i < 7; i++) {
       const date = new Date(startDateObj);
       date.setDate(date.getDate() + i);
-      dateArray.push(date.toISOString().split('T')[0]);
+      dateArray.push(date.toISOString().split("T")[0]);
     }
 
     let taskDataQuery;
     let queryParams = [];
 
-    if (sourcePage === 'Employee' || assignRole === 'Employee') {
+    if (sourcePage === "Employee" || assignRole === "Employee") {
       // Use "Employee" role condition if accessed via Employee page or role is Employee
       taskDataQuery = `
         SELECT 
@@ -1022,24 +1084,28 @@ exports.empOverviewIndAggPATimes = (req, res) => {
 
     db.query(taskDataQuery, queryParams, (err, taskData) => {
       if (err) {
-        console.error('Error executing task data query:', err);
-        return res.status(500).json({ message: 'Internal server error', error: err.message });
+        console.error("Error executing task data query:", err);
+        return res
+          .status(500)
+          .json({ message: "Internal server error", error: err.message });
       }
 
-      const formattedData = taskData.map(row => {
+      const formattedData = taskData.map((row) => {
         const taskDate = new Date(row.date);
-        const adjustedDate = new Date(taskDate.getTime() - taskDate.getTimezoneOffset() * 60000);
-        const formattedDate = adjustedDate.toISOString().split('T')[0];
+        const adjustedDate = new Date(
+          taskDate.getTime() - taskDate.getTimezoneOffset() * 60000
+        );
+        const formattedDate = adjustedDate.toISOString().split("T")[0];
 
         return {
           taskDate: formattedDate,
           projectName: row.projectName,
           planned: row.planned,
-          actual: row.actual
+          actual: row.actual,
         };
       });
 
-      res.status(200).json({ message: 'Success', data: formattedData });
+      res.status(200).json({ message: "Success", data: formattedData });
     });
   });
 };
@@ -1048,14 +1114,15 @@ exports.task = (req, res) => {
   const projectName = req.query.projectName;
 
   if (!projectName) {
-    return res.status(400).send('Project name is required');
+    return res.status(400).send("Project name is required");
   }
 
-  const query = 'SELECT * FROM `Task` WHERE `projectName` = ? ORDER BY TaskName ASC';
+  const query =
+    "SELECT * FROM `Task` WHERE `projectName` = ? ORDER BY TaskName ASC";
   db.query(query, [projectName], (err, results) => {
     if (err) {
-      console.error('Error fetching tasks:', err);
-      return res.status(500).send('Error fetching tasks');
+      console.error("Error fetching tasks:", err);
+      return res.status(500).send("Error fetching tasks");
     }
 
     res.json(results);
@@ -1072,10 +1139,10 @@ exports.assignTask = (req, res) => {
     updateTask,
     oldTiming,
     newTiming,
-    oldAssignDate,  // Store old assigned date
-    newAssignDate,  // New assigned date
-    oldActivity,    // Store old activity
-    newActivity     // New activity
+    oldAssignDate, // Store old assigned date
+    newAssignDate, // New assigned date
+    oldActivity, // Store old activity
+    newActivity, // New activity
   } = req.body;
 
   const empid = employeeId;
@@ -1088,19 +1155,22 @@ exports.assignTask = (req, res) => {
       WHERE projectName = ? AND TaskName = ?
     `;
 
-    db.query(fetchTaskCountQuery, [projectName, taskName], (err, countResult) => {
-      if (err) {
-        console.error('Error fetching task count:', err);
-        return res.status(500).send('Failed to fetch task count.');
-      }
+    db.query(
+      fetchTaskCountQuery,
+      [projectName, taskName],
+      (err, countResult) => {
+        if (err) {
+          console.error("Error fetching task count:", err);
+          return res.status(500).send("Failed to fetch task count.");
+        }
 
-      const taskCount = countResult[0]?.taskCount;
-      if (!taskCount) {
-        return res.status(404).send('No matching task found in task table.');
-      }
+        const taskCount = countResult[0]?.taskCount;
+        if (!taskCount) {
+          return res.status(404).send("No matching task found in task table.");
+        }
 
-      // **Step 2: Fetch Task ID using old values**
-      const fetchTaskIdQuery = `
+        // **Step 2: Fetch Task ID using old values**
+        const fetchTaskIdQuery = `
         SELECT id, tasktimeemp, Activity FROM Taskemp 
         WHERE AssignedTo_emp = ? 
           AND DATE(tasktimeemp) = ? 
@@ -1109,74 +1179,130 @@ exports.assignTask = (req, res) => {
           AND Activity = ?
       `;
 
-      db.query(fetchTaskIdQuery, [empid, oldAssignDate, taskCount, oldTiming, oldActivity], (err, results) => {
-        if (err) {
-          console.error('Error fetching task ID:', err);
-          return res.status(500).send('Failed to fetch task ID.');
-        }
+        db.query(
+          fetchTaskIdQuery,
+          [empid, oldAssignDate, taskCount, oldTiming, oldActivity],
+          (err, results) => {
+            if (err) {
+              console.error("Error fetching task ID:", err);
+              return res.status(500).send("Failed to fetch task ID.");
+            }
 
-        if (results.length === 0) {
-          return res.status(404).send('Task not found in Taskemp.');
-        }
+            if (results.length === 0) {
+              return res.status(404).send("Task not found in Taskemp.");
+            }
 
-        const taskIdToUpdate = results[0].id;
-        const oldAssignedDate = results[0].tasktimeemp;
-        const oldActivityStored = results[0].Activity;
+            const taskIdToUpdate = results[0].id;
+            const oldAssignedDate = results[0].tasktimeemp;
+            const oldActivityStored = results[0].Activity;
 
-        // **Step 3: Update Task with new values**
-        const updateQuery = `
+            // **Step 3: Update Task with new values**
+            const updateQuery = `
           UPDATE Taskemp
           SET tasktimeemp = ?, timetocomplete_emp = ?, Activity = ?
           WHERE id = ? AND AssignedTo_emp = ?
         `;
 
-        db.query(updateQuery, [newAssignedDatetime, newTiming, newActivity, taskIdToUpdate, empid], (err, result) => {
-          if (err) {
-            console.error('Error updating task:', err);
-            return res.status(500).send('Failed to update task.');
+            db.query(
+              updateQuery,
+              [
+                newAssignedDatetime,
+                newTiming,
+                newActivity,
+                taskIdToUpdate,
+                empid,
+              ],
+              (err, result) => {
+                if (err) {
+                  console.error("Error updating task:", err);
+                  return res.status(500).send("Failed to update task.");
+                }
+                res.send("Task updated successfully.");
+              }
+            );
           }
-          res.send('Task updated successfully.');
-        });
-      });
-    });
-  } else {
-    // **INSERT new task**
-    const insertQuery = `
-      INSERT INTO Taskemp (taskid, tasktimeemp, timetocomplete_emp, taskDetails_emp, AssignedTo_emp, Activity)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `;
-
-    db.query(insertQuery, [valuetask, newAssignedDatetime, newTiming, '', empid, newActivity], (err, result) => {
-      if (err) {
-        console.error('Error inserting task:', err);
-        return res.status(500).send('Failed to assign task.');
+        );
       }
+    );
+  } else {
+    //     const deleteOldDataQuery = `
+    //   DELETE FROM Taskemp
+    //   WHERE DATE(tasktimeemp) = ?
+    //     AND taskid = ?
+    //     AND AssignedTo_emp = ?
+    //     AND (tasklog IS NULL OR tasklog = '')
+    // `;
 
-      const query = `SELECT * FROM Logincrd WHERE id = ?`;
-      db.query(query, [empid], (err, queryResult) => {
-        if (err) {
-          console.error('Error fetching employee data:', err);
-          return res.status(500).send('Error fetching employee details.');
+    const deleteOldDataQuery = `SELECT * FROM Taskemp LIMIT 1`;
+
+    db.query(
+      deleteOldDataQuery,
+      [oldAssignDate, valuetask, empid],
+      (error, queryResult) => {
+        if (error) {
+          console.error("Error deleting old unfinished tasks:", error);
+          return res.status(500).send("Failed to assign task.");
         }
 
-        const rowqueryResult = queryResult[0];
-        const finalmsg = `Task assigned successfully to ${rowqueryResult.Name}.`;
+        const insertQuery = `
+    INSERT INTO Taskemp 
+      (taskid, tasktimeemp, timetocomplete_emp, taskDetails_emp, AssignedTo_emp, Activity)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
 
-        if (sendEmail) {
-          const hours = Math.floor(newTiming / 3600);
-          const minutes = Math.floor((newTiming % 3600) / 60);
-          sendEmailNotification(projectName, rowqueryResult.Email, hours, minutes, taskName, newAssignDate, newActivity);
-        }
+        db.query(
+          insertQuery,
+          [valuetask, newAssignedDatetime, newTiming, "", empid, newActivity],
+          (err, result) => {
+            if (err) {
+              console.error("Error inserting task:", err);
+              return res.status(500).send("Failed to assign task.");
+            }
 
-        res.send(finalmsg);
-      });
-    });
+            const query = `SELECT * FROM Logincrd WHERE id = ?`;
+            db.query(query, [empid], (err, queryResult) => {
+              if (err) {
+                console.error("Error fetching employee data:", err);
+                return res.status(500).send("Error fetching employee details.");
+              }
+
+              const rowqueryResult = queryResult[0];
+              const finalmsg = `Task assigned successfully to ${rowqueryResult.Name}.`;
+
+              if (sendEmail) {
+                const hours = Math.floor(newTiming / 3600);
+                const minutes = Math.floor((newTiming % 3600) / 60);
+                sendEmailNotification(
+                  projectName,
+                  rowqueryResult.Email,
+                  hours,
+                  minutes,
+                  taskName,
+                  newAssignDate,
+                  newActivity
+                );
+              }
+
+              res.send(finalmsg);
+            });
+          }
+        );
+      }
+    );
   }
 };
 
-function sendEmailNotification(projectName, empEmail, inputhraray, inputminaray, taskName, Dateassign, activity) {
+function sendEmailNotification(
+  projectName,
+  empEmail,
+  inputhraray,
+  inputminaray,
+  taskName,
+  Dateassign,
+  activity
+) {
   let transporter = nodemailer.createTransport({
-    service: 'gmail',
+    service: "gmail",
     auth: {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASSWORD,
@@ -1220,23 +1346,18 @@ function sendEmailNotification(projectName, empEmail, inputhraray, inputminaray,
 
   transporter.sendMail(mailOptions, (error, info) => {
     if (error) {
-      console.error('Error sending email:', error);
+      console.error("Error sending email:", error);
     }
   });
-};
+}
 
 exports.employeeLogs = async (req, res) => {
   const { employeeId, fromDate, toDate } = req.body;
 
   // Validate input
   if (!employeeId || !fromDate || !toDate) {
-    return res.status(400).json({ error: 'Missing required parameters' });
+    return res.status(400).json({ error: "Missing required parameters" });
   }
-
-  // Log input values
-  //// console.log('Employee ID:', employeeId);
-  //// console.log('From Date:', fromDate);
-  //// console.log('To Date:', toDate);
 
   const query = `
         SELECT te.*, t.projectName, t.TaskName
@@ -1249,31 +1370,27 @@ exports.employeeLogs = async (req, res) => {
 
   try {
     // Execute the combined query
-    const [results] = await db.promise().query(query, [employeeId, fromDate, toDate]);
-
-    // Log raw results
-    //// console.log('Raw results length:', results.length);
-    //// console.log('Raw results:', results);
+    const [results] = await db
+      .promise()
+      .query(query, [employeeId, fromDate, toDate]);
 
     // Map results to the final structure
-    const finalResults = results.map(row => ({
+    const finalResults = results.map((row) => ({
       results: results.length,
       date: row.tasktimeemp,
-      projectName: row.projectName || 'Unknown',
-      taskName: row.TaskName || 'Unknown',
+      projectName: row.projectName || "Unknown",
+      taskName: row.TaskName || "Unknown",
       timeRequired: row.timetocomplete_emp,
       timeTaken: row.actualtimetocomplete_emp,
       activity: row.Activity,
-      logs: row.tasklog
+      logs: row.tasklog,
     }));
 
     // Log final mapped results
-    //// console.log('Final results length:', finalResults.length);
-    //// console.log('Final results:', finalResults);
 
     res.json(finalResults);
   } catch (error) {
-    console.error('Error:', error);
+    console.error("Error:", error);
     res.status(500).json({ error: error.message });
   }
 };
@@ -1291,7 +1408,7 @@ exports.empOverviewTaskDtlsIndIndView = async (req, res) => {
     });
 
     // Extract task IDs and join them into a string
-    const taskIds = taskIdsResult.map(task => task.id).join(',');
+    const taskIds = taskIdsResult.map((task) => task.id).join(",");
 
     // 1b. Use the task IDs to query taskemp for distinct task IDs assigned to a specific employee
     const distinctTaskIdsQuery = `SELECT DISTINCT(taskid) FROM Taskemp WHERE taskid IN (${taskIds}) AND AssignedTo_emp = ?`;
@@ -1303,7 +1420,9 @@ exports.empOverviewTaskDtlsIndIndView = async (req, res) => {
     });
 
     // Extract distinct task IDs and join them into a string
-    const distinctTaskIds = distinctTaskIdsResult.map(task => task.taskid).join(',');
+    const distinctTaskIds = distinctTaskIdsResult
+      .map((task) => task.taskid)
+      .join(",");
 
     // 1c. Use the distinct task IDs to get the task details
     const tasksQuery = `SELECT * FROM Task WHERE id IN (${distinctTaskIds})`;
@@ -1326,7 +1445,7 @@ exports.empOverviewTaskDtlsIndIndView = async (req, res) => {
 
     res.json({
       tasks,
-      taskemps
+      taskemps,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1336,12 +1455,12 @@ exports.empOverviewIndIndPATimes = (req, res) => {
   const { projectName, assignedTo, taskDates } = req.query;
 
   // Validate taskDates format (assume it's a comma-separated list of dates)
-  if (!taskDates || !Array.isArray(taskDates.split(','))) {
-    return res.status(400).json({ error: 'Invalid taskDates format' });
+  if (!taskDates || !Array.isArray(taskDates.split(","))) {
+    return res.status(400).json({ error: "Invalid taskDates format" });
   }
 
   // Convert taskDates to array (no need to convert to UTC here)
-  const dateArray = taskDates.split(',').map(date => date.trim());
+  const dateArray = taskDates.split(",").map((date) => date.trim());
 
   // Query 1: Fetch all tasks for the given project
   const query1 = `
@@ -1352,18 +1471,18 @@ exports.empOverviewIndIndPATimes = (req, res) => {
 
   db.query(query1, [projectName], (err, tasks) => {
     if (err) {
-      return res.status(500).json({ error: 'Error executing query1' });
+      return res.status(500).json({ error: "Error executing query1" });
     }
 
     // Extract task IDs
-    const taskIds = tasks.map(task => task.id);
+    const taskIds = tasks.map((task) => task.id);
 
     if (taskIds.length === 0) {
       return res.status(200).json([]);
     }
 
     // Create a comma-separated list of IDs for the SQL query
-    const taskIdsList = taskIds.join(',');
+    const taskIdsList = taskIds.join(",");
 
     // Query 2: Fetch details from taskemp for the given tasks and assigned employee
     const query2 = `
@@ -1377,31 +1496,44 @@ exports.empOverviewIndIndPATimes = (req, res) => {
     // Use a prepared statement for query2
     db.query(query2, [assignedTo, dateArray], (err, taskEmpDetails) => {
       if (err) {
-        return res.status(500).json({ error: 'Error executing query2' });
+        return res.status(500).json({ error: "Error executing query2" });
       }
 
       // Create a map for easy lookup
       const empDetailsMap = taskEmpDetails.reduce((acc, curr) => {
-        const options = { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' };
-        const istDate = new Intl.DateTimeFormat('en-GB', options).format(curr.tasktimeemp_date);
-        const [day, month, year] = istDate.split('/');
+        const options = {
+          timeZone: "Asia/Kolkata",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        };
+        const istDate = new Intl.DateTimeFormat("en-GB", options).format(
+          curr.tasktimeemp_date
+        );
+        const [day, month, year] = istDate.split("/");
         const formattedDate = `${year}-${month}-${day}`;
         acc[curr.taskid] = {
           id: curr.id, // Store the id from taskemp
           actualtimetocomplete_emp: curr.actualtimetocomplete_emp,
           tasktimeemp_date: formattedDate, // Already formatted as YYYY-MM-DD
-          timetocomplete_emp: curr.timetocomplete_emp
+          timetocomplete_emp: curr.timetocomplete_emp,
         };
         return acc;
       }, {});
 
       // Combine the results
-      const combinedResults = tasks.map(task => ({
+      const combinedResults = tasks.map((task) => ({
         taskid: task.id,
         id: empDetailsMap[task.id] ? empDetailsMap[task.id].id : null, // Add id to combinedResults
-        planned: empDetailsMap[task.id] ? empDetailsMap[task.id].timetocomplete_emp : null,
-        actual: empDetailsMap[task.id] ? empDetailsMap[task.id].actualtimetocomplete_emp : null,
-        taskDate: empDetailsMap[task.id] ? empDetailsMap[task.id].tasktimeemp_date : null,
+        planned: empDetailsMap[task.id]
+          ? empDetailsMap[task.id].timetocomplete_emp
+          : null,
+        actual: empDetailsMap[task.id]
+          ? empDetailsMap[task.id].actualtimetocomplete_emp
+          : null,
+        taskDate: empDetailsMap[task.id]
+          ? empDetailsMap[task.id].tasktimeemp_date
+          : null,
       }));
 
       res.json(combinedResults);
@@ -1412,35 +1544,35 @@ exports.deleteTask = (req, res) => {
   const { taskId, deletedBy } = req.body;
 
   if (!taskId) {
-    return res.status(400).send('Task ID is required');
+    return res.status(400).send("Task ID is required");
   }
 
   // Fetch task details before deletion
-  const fetchTaskQuery = 'SELECT * FROM `Task` WHERE id = ?';
-  const fetchTaskEmpQuery = 'SELECT * FROM `Taskemp` WHERE taskid = ?';
+  const fetchTaskQuery = "SELECT * FROM `Task` WHERE id = ?";
+  const fetchTaskEmpQuery = "SELECT * FROM `Taskemp` WHERE taskid = ?";
 
   db.query(fetchTaskQuery, [taskId], (err, taskResults) => {
     if (err) {
-      console.error('Error fetching task:', err);
-      return res.status(500).send('Error fetching task.');
+      console.error("Error fetching task:", err);
+      return res.status(500).send("Error fetching task.");
     }
 
     db.query(fetchTaskEmpQuery, [taskId], (err, taskEmpResults) => {
       if (err) {
-        console.error('Error fetching task employees:', err);
-        return res.status(500).send('Error fetching task employees.');
+        console.error("Error fetching task employees:", err);
+        return res.status(500).send("Error fetching task employees.");
       }
 
       // Insert fetched task data INTO deletion_logs before deleting
       if (taskResults.length > 0) {
         const deletedTaskData = JSON.stringify(taskResults[0]);
         db.query(
-          'INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)',
-          ['Task', deletedBy, deletedTaskData],
+          "INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)",
+          ["Task", deletedBy, deletedTaskData],
           (logErr) => {
             if (logErr) {
-              console.error('Error logging task deletion:', logErr);
-              return res.status(500).send('Error logging task deletion.');
+              console.error("Error logging task deletion:", logErr);
+              return res.status(500).send("Error logging task deletion.");
             }
           }
         );
@@ -1450,30 +1582,32 @@ exports.deleteTask = (req, res) => {
       if (taskEmpResults.length > 0) {
         const deletedTaskEmpData = JSON.stringify(taskEmpResults);
         db.query(
-          'INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)',
-          ['Taskemp', deletedBy, deletedTaskEmpData],
+          "INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)",
+          ["Taskemp", deletedBy, deletedTaskEmpData],
           (logErr) => {
             if (logErr) {
-              console.error('Error logging task employee deletion:', logErr);
-              return res.status(500).send('Error logging task employee deletion.');
+              console.error("Error logging task employee deletion:", logErr);
+              return res
+                .status(500)
+                .send("Error logging task employee deletion.");
             }
           }
         );
       }
 
       // Delete from Taskemp table first
-      db.query('DELETE FROM `Taskemp` WHERE taskid = ?', [taskId], (err) => {
+      db.query("DELETE FROM `Taskemp` WHERE taskid = ?", [taskId], (err) => {
         if (err) {
-          return res.status(500).send('Error deleting from Taskemp table.');
+          return res.status(500).send("Error deleting from Taskemp table.");
         }
 
         // Then delete from Task table
-        db.query('DELETE FROM `Task` WHERE id = ?', [taskId], (err) => {
+        db.query("DELETE FROM `Task` WHERE id = ?", [taskId], (err) => {
           if (err) {
-            return res.status(500).send('Error deleting from Task table.');
+            return res.status(500).send("Error deleting from Task table.");
           }
 
-          res.send('Success');
+          res.send("Success");
         });
       });
     });
@@ -1487,7 +1621,7 @@ exports.saveEditTask = (req, res) => {
     lastTask,
     taskActualTime,
     taskDetails,
-    approvalStatus = 0 // Set default value for approvalStatus
+    approvalStatus = 0, // Set default value for approvalStatus
   } = req.body;
 
   const isLast = lastTask ? 1 : 0;
@@ -1496,8 +1630,8 @@ exports.saveEditTask = (req, res) => {
   const getTaskIdQuery = `SELECT id FROM Task WHERE projectName = ? AND TaskName = ?`;
   db.query(getTaskIdQuery, [projectName, originalTaskName], (err, results) => {
     if (err) {
-      console.error('Error fetching task ID:', err);
-      return res.status(500).send('Error fetching task ID');
+      console.error("Error fetching task ID:", err);
+      return res.status(500).send("Error fetching task ID");
     }
 
     if (results.length > 0) {
@@ -1507,80 +1641,136 @@ exports.saveEditTask = (req, res) => {
         const isLastTaskExistQuery = `SELECT ProjectName FROM projects WHERE ProjectName = ? AND lasttask = '1'`;
         db.query(isLastTaskExistQuery, [projectName], (err, result) => {
           if (err) {
-            console.error('Error checking last task existence:', err);
-            return res.status(500).send('Error checking last task existence');
+            console.error("Error checking last task existence:", err);
+            return res.status(500).send("Error checking last task existence");
           }
 
           if (result.length > 0) {
-            res.send('Last Task exists');
+            res.send("Last Task exists");
           } else {
-            updateProjectAndTask(projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res);
+            updateProjectAndTask(
+              projectName,
+              taskId,
+              taskName,
+              taskDetails,
+              taskActualTime,
+              approvalStatus,
+              res
+            );
           }
         });
       } else {
         const updateProjectQuery = `UPDATE projects SET lasttask = '0', taskid=' ' WHERE ProjectName = ?`;
         db.query(updateProjectQuery, [projectName], (err) => {
           if (err) {
-            console.error('Error updating project:', err);
-            return res.status(500).send('Error updating project');
+            console.error("Error updating project:", err);
+            return res.status(500).send("Error updating project");
           }
-          updateTask(projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res);
+          updateTask(
+            projectName,
+            taskId,
+            taskName,
+            taskDetails,
+            taskActualTime,
+            approvalStatus,
+            res
+          );
         });
       }
     } else {
-      // console.log('Task not found for project:', projectName, 'and original task name:', originalTaskName);
-      return res.status(404).send('Task not found');
+      return res.status(404).send("Task not found");
     }
   });
 };
-const updateProjectAndTask = (projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res) => {
+const updateProjectAndTask = (
+  projectName,
+  taskId,
+  taskName,
+  taskDetails,
+  taskActualTime,
+  approvalStatus,
+  res
+) => {
   // Update the project to set the last task flag
   const updateProjectQuery = `UPDATE projects SET lasttask = '1', taskid = ? WHERE ProjectName = ?`;
   db.query(updateProjectQuery, [taskId, projectName], (err) => {
     if (err) {
-      console.error('Error updating project:', err);
-      return res.status(500).send('Error updating project');
+      console.error("Error updating project:", err);
+      return res.status(500).send("Error updating project");
     }
 
     // Proceed to update the task
-    updateTask(projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res);
+    updateTask(
+      projectName,
+      taskId,
+      taskName,
+      taskDetails,
+      taskActualTime,
+      approvalStatus,
+      res
+    );
   });
 };
-const updateTask = (projectName, taskId, taskName, taskDetails, taskActualTime, approvalStatus, res) => {
+const updateTask = (
+  projectName,
+  taskId,
+  taskName,
+  taskDetails,
+  taskActualTime,
+  approvalStatus,
+  res
+) => {
   // Update the task with the new details
   const updateTaskQuery = `
     UPDATE Task
     SET projectName = ?, TaskName = ?, taskDetails = ?, timetocomplete = ?, aproved = ?
     WHERE id = ?`;
 
-  db.query(updateTaskQuery, [projectName, taskName, taskDetails, taskActualTime, approvalStatus, taskId], (err) => {
-    if (err) {
-      console.error('Error updating task:', err);
-      return res.status(500).send('Error updating task');
+  db.query(
+    updateTaskQuery,
+    [
+      projectName,
+      taskName,
+      taskDetails,
+      taskActualTime,
+      approvalStatus,
+      taskId,
+    ],
+    (err) => {
+      if (err) {
+        console.error("Error updating task:", err);
+        return res.status(500).send("Error updating task");
+      }
     }
-  });
-  res.send('Success');
+  );
+  res.send("Success");
 };
 const updateTaskEmp = (taskId, taskDetails, taskActualTime, res) => {
   const updateTaskEmpQuery = `UPDATE Taskemp SET taskDetails_emp = ?, timetocomplete_emp = ? WHERE taskid = ?`;
   db.query(updateTaskEmpQuery, [taskDetails, taskActualTime, taskId], (err) => {
     if (err) {
-      console.error('Error updating Taskemp:', err);
-      return res.status(500).send('Error updating Taskemp');
+      console.error("Error updating Taskemp:", err);
+      return res.status(500).send("Error updating Taskemp");
     }
-    res.send('Success');
+    res.send("Success");
   });
 };
 exports.projectOverviewIndAggPATimes = (req, res) => {
   const { projectNames, userId, assignRole, startDate, endDate } = req.query;
 
   // Check if the required parameters are provided
-  if (!projectNames || !Array.isArray(projectNames) || projectNames.length === 0) {
-    return res.status(400).json({ message: 'Project names are required and must be an array.' });
+  if (
+    !projectNames ||
+    !Array.isArray(projectNames) ||
+    projectNames.length === 0
+  ) {
+    return res
+      .status(400)
+      .json({ message: "Project names are required and must be an array." });
   }
 
   if (!userId) {
-    return res.status(400).json({ message: 'User ID is required.' });
+    return res.status(400).json({ message: "User ID is required." });
   }
 
   const taskIdQuery = `
@@ -1591,34 +1781,42 @@ exports.projectOverviewIndAggPATimes = (req, res) => {
 
   db.query(taskIdQuery, [projectNames], (err, taskIds) => {
     if (err) {
-      console.error('Error executing task ID query:', err);
-      return res.status(500).json({ message: 'Internal server error', error: err.message });
+      console.error("Error executing task ID query:", err);
+      return res
+        .status(500)
+        .json({ message: "Internal server error", error: err.message });
     }
 
-    const taskIdList = taskIds.map(task => task.id);
+    const taskIdList = taskIds.map((task) => task.id);
 
     if (taskIdList.length === 0) {
-      return res.status(200).json({ message: 'No tasks found for the given criteria', data: [] });
+      return res
+        .status(200)
+        .json({ message: "No tasks found for the given criteria", data: [] });
     }
 
     // Validate and parse the start and end dates
     const startDateObj = new Date(startDate);
     const endDateObj = new Date(endDate);
     if (isNaN(startDateObj) || isNaN(endDateObj)) {
-      return res.status(400).json({ message: 'Invalid start or end date' });
+      return res.status(400).json({ message: "Invalid start or end date" });
     }
 
     // Generate an array of dates between startDate and endDate
     const dateArray = [];
-    for (let d = new Date(startDateObj); d <= endDateObj; d.setDate(d.getDate() + 1)) {
-      dateArray.push(d.toISOString().split('T')[0]);
+    for (
+      let d = new Date(startDateObj);
+      d <= endDateObj;
+      d.setDate(d.getDate() + 1)
+    ) {
+      dateArray.push(d.toISOString().split("T")[0]);
     }
 
     let taskDataQuery;
     let queryParams = [];
 
     // Build the SQL query based on the user role
-    if (assignRole === 'Employee') {
+    if (assignRole === "Employee") {
       taskDataQuery = `
         SELECT 
           DATE(te.tasktimeemp) AS date, 
@@ -1653,31 +1851,42 @@ exports.projectOverviewIndAggPATimes = (req, res) => {
     // Execute the task data query
     db.query(taskDataQuery, queryParams, (err, taskData) => {
       if (err) {
-        console.error('Error executing task data query:', err);
-        return res.status(500).json({ message: 'Internal server error', error: err.message });
+        console.error("Error executing task data query:", err);
+        return res
+          .status(500)
+          .json({ message: "Internal server error", error: err.message });
       }
 
       // Format the results
-      const formattedData = taskData.map(row => {
+      const formattedData = taskData.map((row) => {
         const taskDate = new Date(row.date);
-        const adjustedDate = new Date(taskDate.getTime() - taskDate.getTimezoneOffset() * 60000);
-        const formattedDate = adjustedDate.toISOString().split('T')[0];
+        const adjustedDate = new Date(
+          taskDate.getTime() - taskDate.getTimezoneOffset() * 60000
+        );
+        const formattedDate = adjustedDate.toISOString().split("T")[0];
 
         return {
           taskDate: formattedDate,
           projectName: row.projectName,
           planned: row.planned || 0,
-          actual: row.actual || 0
+          actual: row.actual || 0,
         };
       });
 
-      res.status(200).json({ message: 'Success', data: formattedData });
+      res.status(200).json({ message: "Success", data: formattedData });
     });
   });
 };
 // Route to delete an assigned task based on project, task, employee, date, and activity
 exports.deleteAssignTask = (req, res) => {
-  const { taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp, deletedBy } = req.body;
+  const {
+    taskid,
+    AssignedTo_emp,
+    tasktimeemp,
+    Activity,
+    timetocomplete_emp,
+    deletedBy,
+  } = req.body;
 
   // Fetch the task details before deletion
   const fetchQuery = `SELECT * FROM Taskemp 
@@ -1687,16 +1896,22 @@ exports.deleteAssignTask = (req, res) => {
                       AND Activity = ? 
                       AND timetocomplete_emp = ?`;
 
-  const queryParams = [taskid, AssignedTo_emp, tasktimeemp, Activity, timetocomplete_emp];
+  const queryParams = [
+    taskid,
+    AssignedTo_emp,
+    tasktimeemp,
+    Activity,
+    timetocomplete_emp,
+  ];
 
   db.query(fetchQuery, queryParams, (error, results) => {
     if (error) {
-      console.error('Error fetching assigned task:', error);
-      return res.status(500).json({ message: 'Error fetching assigned task' });
+      console.error("Error fetching assigned task:", error);
+      return res.status(500).json({ message: "Error fetching assigned task" });
     }
 
     if (results.length === 0) {
-      return res.status(404).json({ message: 'Assigned task not found' });
+      return res.status(404).json({ message: "Assigned task not found" });
     }
 
     const deletedData = JSON.stringify(results[0]);
@@ -1704,10 +1919,10 @@ exports.deleteAssignTask = (req, res) => {
     // Insert INTO deletion_logs
     const logQuery = `INSERT INTO deletion_logs (table_name, deleted_by, deleted_data) VALUES (?, ?, ?)`;
 
-    db.query(logQuery, ['Taskemp', deletedBy, deletedData], (logError) => {
+    db.query(logQuery, ["Taskemp", deletedBy, deletedData], (logError) => {
       if (logError) {
-        console.error('Error logging deletion:', logError);
-        return res.status(500).json({ message: 'Error logging deletion' });
+        console.error("Error logging deletion:", logError);
+        return res.status(500).json({ message: "Error logging deletion" });
       }
 
       // Proceed with deletion
@@ -1720,14 +1935,18 @@ exports.deleteAssignTask = (req, res) => {
 
       db.query(deleteQuery, queryParams, (deleteError, result) => {
         if (deleteError) {
-          console.error('Error deleting assigned task:', deleteError);
-          return res.status(500).json({ message: 'Failed to delete assigned task' });
+          console.error("Error deleting assigned task:", deleteError);
+          return res
+            .status(500)
+            .json({ message: "Failed to delete assigned task" });
         }
 
         if (result.affectedRows > 0) {
-          res.status(200).json({ message: 'Assigned task deleted successfully' });
+          res
+            .status(200)
+            .json({ message: "Assigned task deleted successfully" });
         } else {
-          res.status(404).json({ message: 'Assigned task not found' });
+          res.status(404).json({ message: "Assigned task not found" });
         }
       });
     });
@@ -1735,8 +1954,6 @@ exports.deleteAssignTask = (req, res) => {
 };
 // Today's Tasks
 exports.getTodaysTasks = (req, res) => {
-  // console.log("Request received for getTodaysTasks");
-
   // Extract token from headers
   const token = req.headers.authorization; // Support both body and headers
 
@@ -1748,7 +1965,6 @@ exports.getTodaysTasks = (req, res) => {
   let userData;
   try {
     userData = decryptToken(token);
-    // console.log("Decoded user data:", userData);
   } catch (err) {
     console.error("Token decryption failed:", err);
     return res.status(400).json({ error: "Invalid token" });
@@ -1760,7 +1976,6 @@ exports.getTodaysTasks = (req, res) => {
   }
 
   const employeeName = userData.Name;
-  // console.log("Fetching tasks for employee:", employeeName);
 
   const query = `
      SELECT 
@@ -1783,17 +1998,15 @@ ORDER BY Employee ASC, Date ASC;
   db.query(query, [employeeName], (err, results) => {
     if (err) {
       console.error("Database error:", err);
-      return res.status(500).json({ error: "Database query failed", details: err });
+      return res
+        .status(500)
+        .json({ error: "Database query failed", details: err });
     }
-    // console.log("Query results:", results);
     res.json(results);
   });
 };
 // Pending Tasks
 exports.getPendingTasks = (req, res) => {
-  // console.log("Request received for getPendingTasks");
-  // console.log("Request body:", req.body);
-
   const token = req.headers.authorization; // Support both body and headers
 
   if (!token) {
@@ -1803,14 +2016,12 @@ exports.getPendingTasks = (req, res) => {
   let userData;
   try {
     userData = decryptToken(token);
-    // console.log("Decoded user data:", userData);
   } catch (err) {
     console.error("Token decryption failed:", err);
     return res.status(400).json({ error: "Invalid token" });
   }
 
   const employeeId = userData.id;
-  // console.log("Fetching pending tasks for employee ID:", employeeId);
 
   const query = `
  SELECT 
@@ -1832,20 +2043,23 @@ ORDER BY te.tasktimeemp DESC;
   db.query(query, [employeeId], (err, results) => {
     if (err) {
       console.error("Database error:", err);
-      return res.status(500).json({ error: "Database query failed", details: err });
+      return res
+        .status(500)
+        .json({ error: "Database query failed", details: err });
     }
-    // console.log("Query results:", results);
     res.json(results);
   });
 };
 //Logs Download
-const ExcelJS = require('exceljs');
+const ExcelJS = require("exceljs");
 
 exports.logsDownload = (req, res) => {
   const { fromDate, toDate, format } = req.query; // Changed from req.body to req.query
 
   if (!fromDate || !toDate) {
-    return res.status(400).json({ message: "From Date and To Date are required" });
+    return res
+      .status(400)
+      .json({ message: "From Date and To Date are required" });
   }
   // Optimized query with indexing on tasktimeemp
   const query = `
@@ -1862,7 +2076,7 @@ exports.logsDownload = (req, res) => {
       ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) + 
              MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 + 
              SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
-    FROM Taskemp te
+    FROM Taskemp tea
     JOIN Task t ON te.taskid = t.id
     JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
     WHERE te.tasktimeemp >= CONCAT(?, ' 00:00:00') 
@@ -1877,12 +2091,14 @@ exports.logsDownload = (req, res) => {
     }
 
     if (results.length === 0) {
-      return res.status(404).json({ message: "No logs found for the selected date range" });
+      return res
+        .status(404)
+        .json({ message: "No logs found for the selected date range" });
     }
 
-    if (format === 'excel') {
+    if (format === "excel") {
       const workbook = new ExcelJS.Workbook();
-      const worksheet = workbook.addWorksheet('Logs');
+      const worksheet = workbook.addWorksheet("Logs");
 
       // Define columns and apply header styling
       worksheet.columns = Object.keys(results[0]).map((key) => ({
@@ -1894,17 +2110,17 @@ exports.logsDownload = (req, res) => {
       // Apply background color and text formatting to the header row
       worksheet.getRow(1).eachCell((cell) => {
         cell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFD700' }, // Change this to any color (this is Gold)
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFD700" }, // Change this to any color (this is Gold)
         };
-        cell.font = { bold: true, color: { argb: '000000' } }; // Black text
-        cell.alignment = { horizontal: 'center' };
+        cell.font = { bold: true, color: { argb: "000000" } }; // Black text
+        cell.alignment = { horizontal: "center" };
         cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
+          top: { style: "thin" },
+          left: { style: "thin" },
+          bottom: { style: "thin" },
+          right: { style: "thin" },
         };
       });
 
@@ -1918,10 +2134,10 @@ exports.logsDownload = (req, res) => {
       });
 
       res.setHeader(
-        'Content-Type',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       );
-      res.setHeader('Content-Disposition', 'attachment; filename=logs.xlsx');
+      res.setHeader("Content-Disposition", "attachment; filename=logs.xlsx");
 
       return workbook.xlsx.write(res).then(() => res.end());
     }
@@ -1932,15 +2148,19 @@ exports.logsDownload = (req, res) => {
 
 exports.showAssignTask = (req, res) => {
   const { role, projectName, taskDate, id } = req.query;
-  console.error('Missing required parameters:', { role, projectName, taskDate }); // Validate required parameters
+  console.error("Missing required parameters:", {
+    role,
+    projectName,
+    taskDate,
+  }); // Validate required parameters
   if (!role || !projectName || !taskDate) {
-    return res.status(400).json({ message: 'Missing required parameters' });
+    return res.status(400).json({ message: "Missing required parameters" });
   }
 
   let taskQuery;
   let queryParams = [projectName, taskDate];
 
-  if (role === 'Admin' || role === 'Team Leader') {
+  if (role === "Admin" || role === "Team Leader") {
     // Query for Admin or Team Leader
     taskQuery = `
       SELECT 
@@ -1960,10 +2180,12 @@ exports.showAssignTask = (req, res) => {
       INNER JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
       WHERE t.projectName = ? 
       AND DATE(te.tasktimeemp) = ?`;
-  } else if (role === 'Employee') {
+  } else if (role === "Employee") {
     // Validate ID for Employee role
     if (!id) {
-      return res.status(400).json({ message: 'Employee ID is required for role Employee' });
+      return res
+        .status(400)
+        .json({ message: "Employee ID is required for role Employee" });
     }
 
     // Adjust query and parameters for Employee role
@@ -1988,15 +2210,102 @@ exports.showAssignTask = (req, res) => {
 
     queryParams = [projectName, id, taskDate]; // Ensure correct parameter order
   } else {
-    return res.status(400).json({ message: 'Invalid role' });
+    return res.status(400).json({ message: "Invalid role" });
   }
 
   // Execute query
   db.query(taskQuery, queryParams, (err, results) => {
     if (err) {
-      console.error('Error executing task query:', err);
-      return res.status(500).json({ message: 'Internal server error', error: err.message });
+      console.error("Error executing task query:", err);
+      return res
+        .status(500)
+        .json({ message: "Internal server error", error: err.message });
     }
-    res.status(200).json({ message: 'Success', data: results });
+    res.status(200).json({ message: "Success", data: results });
   });
+};
+
+exports.fetchAllProjectLogsPerEmployee = async (req, res) => {
+  try {
+    const { from_date, to_date, employeeName } = req.body;
+
+    if (!from_date || !to_date) {
+      return res.status(400).json({
+        message:
+          "Missing required parameters: from_date and to_date are required",
+      });
+    }
+
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!dateRegex.test(from_date) || !dateRegex.test(to_date)) {
+      return res.status(400).json({
+        message: "Invalid date format. Please use YYYY-MM-DD format",
+      });
+    }
+
+    const fromDate = new Date(from_date);
+    const toDate = new Date(to_date);
+    const today = new Date();
+
+    if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
+      return res.status(400).json({ message: "Invalid date values provided" });
+    }
+
+    if (fromDate > toDate) {
+      return res
+        .status(400)
+        .json({ message: "from_date cannot be after to_date" });
+    }
+
+    if (fromDate > today || toDate > today) {
+      return res.status(400).json({ message: "Dates cannot be in the future" });
+    }
+
+    const query = `
+SELECT DATE_FORMAT(te.tasktimeemp, '%Y-%m-%d') AS Date, 
+       TRIM(lc.Name) AS Employee, 
+       t.projectName AS Project, 
+       t.TaskName AS Task, 
+       te.Activity, 
+       te.tasklog AS Logs, 
+       ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) 
+       + MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 
+       + SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required, 
+       ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) 
+       + MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 
+       + SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
+FROM Taskemp te
+JOIN Task t ON te.taskid = t.id
+JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
+WHERE DATE(te.tasktimeemp) BETWEEN ? AND ?
+  AND (? IS NULL OR TRIM(lc.Name) = ?)
+ORDER BY Employee ASC, Project ASC, Date ASC;
+    `;
+
+    db.query(
+      query,
+      [from_date, to_date, employeeName, employeeName],
+      (error, results) => {
+        if (error) {
+          console.error("Error fetching logs:", error);
+          return res
+            .status(500)
+            .json({ message: "Error fetching logs", error: error.message });
+        }
+
+        return res.status(200).json({
+          success: "success",
+          message: "Logs fetched successfully",
+          results,
+          length: results.length,
+        });
+      }
+    );
+  } catch (error) {
+    console.error("Server Error in fetchAllProjectLogsPerEmployee:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
 };

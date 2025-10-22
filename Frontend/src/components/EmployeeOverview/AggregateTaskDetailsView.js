@@ -103,8 +103,8 @@ function AggregateTaskDetailsView({
       fetchTaskDetails(assignBy, projectName);
       fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
     }
-  }, [project, dates]);
-
+  }, [project, dates, employee, fetchProjectTimeDetails, fetchTaskDetails]);
+  
   function getTaskStatusColor(requiredTime, takenTime) {
     if (requiredTime < takenTime) {
       return "bg-danger border border-danger";
