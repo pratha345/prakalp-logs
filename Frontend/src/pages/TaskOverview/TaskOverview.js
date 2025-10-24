@@ -91,7 +91,6 @@ function TaskOverview() {
     }
   }, [navigate]);
 
-  // Infinite scrolling state
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -421,6 +420,7 @@ function TaskOverview() {
   };
 
   const handleOpenAddTaskModal = (projectName) => {
+
     setProjectName(projectName);
     setShowAddTaskModal(true);
   };

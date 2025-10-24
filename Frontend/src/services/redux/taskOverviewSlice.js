@@ -18,11 +18,6 @@ const initialState = {
   error: null,
 };
 
-
-
-
-
-
 export const fetchEmployees = createAsyncThunk(
   "task_overview/fetchEmployees",
   async (_, { rejectWithValue }) => {
@@ -34,6 +29,7 @@ export const fetchEmployees = createAsyncThunk(
     }
   }
 );
+
 
 export const fetchProjectsNames = createAsyncThunk(
   "task_overview/fetchProjects",

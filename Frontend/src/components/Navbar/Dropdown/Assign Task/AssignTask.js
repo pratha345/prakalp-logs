@@ -19,6 +19,7 @@ import axios from "axios";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { toast } from "react-toastify";
 import DeleteAssignTask from "./DeleteAssignTask";
+import { ConnectingAirportsOutlined } from "@mui/icons-material";
 
 const theme = createTheme({
   typography: {
@@ -63,6 +64,7 @@ const AssignTaskDialog = ({
   const [newActivity, setNewActivity] = useState("");
 
   const handleSave = () => {
+
     if (!selectedTask) {
       toast.error("Please select a task.");
       return;
@@ -111,6 +113,8 @@ const AssignTaskDialog = ({
       newActivity: activity,
       token: localStorage.getItem("token"),
     };
+
+    
 
     axios
       .post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
@@ -221,7 +225,6 @@ const AssignTaskDialog = ({
     }
   }, [selectedProject]);
 
-  // API to fetch projects
   const fetchProjects = async () => {
     try {
       const response = await axios.get(
@@ -310,7 +313,6 @@ const AssignTaskDialog = ({
                 size="small"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
-                disabled={!!projectData}
                 style={{ fontFamily: "Nunito", width: "100%" }}
               >
                 {projects.map((project, index) => (

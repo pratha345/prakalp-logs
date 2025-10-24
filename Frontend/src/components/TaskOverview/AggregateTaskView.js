@@ -12,6 +12,11 @@ const AggregateTaskView = ({
   seconds2dayhrmin,
   showComplete,
 }) => {
+
+
+
+
+  
   const [localShowTimeDetails, setLocalShowTimeDetails] = useState(() => {
     const storedValue = localStorage.getItem("showTimeDetails");
     const details = storedValue ? JSON.parse(storedValue) : {};
