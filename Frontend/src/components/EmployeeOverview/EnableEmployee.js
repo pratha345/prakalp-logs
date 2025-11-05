@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import axios from 'axios';
-import { Buffer } from 'buffer';
 import { toast } from 'react-toastify';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 // Decrypt token function

@@ -45,6 +45,7 @@ function EmployeeOverview() {
   const dateRef = useRef(null);
   const [loading, setLoading] = useState(true); // Default is loading
   const [projectsCount, setProjectsCount] = useState({});
+  const [sortAsc, setSortAsc] = useState(true);
 
   const onProjectsCountUpdate = useCallback((empId, projectsCount) => {
     setProjectsCount((prevState) => ({
@@ -305,6 +306,7 @@ function EmployeeOverview() {
       })
       .then((response) => {
         if (Array.isArray(response.data)) {
+          console.log(response.data)
           setEmployees(response.data);
         } else {
           console.error('Error: Expected an array but got', response.data);
@@ -353,14 +355,19 @@ function EmployeeOverview() {
     fetchEmployees();
   };
   const memoizedEmployees = useMemo(() => employees, [employees]);
-
+const handleSort = () => {
+  const sorted = [...employees].sort((a, b) =>
+    sortAsc ? a.TL.localeCompare(b.TL) : b.TL.localeCompare(a.TL)
+  );
+  setEmployees(sorted);
+  setSortAsc(!sortAsc);
+};
 
   return (
     <>
       {loading && (
         <div className="loading-mask">Loading...</div>
       )}
-
       {dates.length > 0 && (
         <Navbar
           onTodayClick={handleTodayClick}
@@ -380,7 +387,9 @@ function EmployeeOverview() {
       <table className="table table-bordered text-dark" width="100%" cellSpacing="0" style={{ marginTop: '38px', fontFamily: "Nunito", tableLayout: 'fixed' }}>
         <thead className="text-white" id="theader" style={{ fontSize: '13px' }}>
           <tr className="text-center small" style={{ position: 'sticky', top: '2.45rem', zIndex: '5' }}>
-            <th style={{ width: '12%', verticalAlign: 'revert', color: 'white' }}>Employee Name</th>
+            <th style={{ width: '12%', verticalAlign: 'revert', color: 'white',cursor:'pointer' }}  onClick={handleSort}>Employee Name
+               <span>{sortAsc === 'asc' ? ' ▲' : ' ▼'}</span>
+            </th>
             <th ref={projectRef} style={{ width: '16%', verticalAlign: 'revert', color: 'white' }}>Projects</th>
             <th ref={taskDetailsRef} style={{ width: '16.5%', verticalAlign: 'revert', color: 'white', position: 'relative' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
@@ -399,11 +408,10 @@ function EmployeeOverview() {
               const currentDate = new Date(date.date);
               const isSunday = currentDate.getDay() === 0;
               const isToday = currentDate.toDateString() === today.toDateString(); // Check if it’s today
-
               return (
                 <th
                   ref={index === 0 ? dateRef : null}
-                  key={index}
+                  key={index+1}
                   className={isSunday ? "th1th" : `th${date.day}`}
                   style={{
                     backgroundColor: isSunday ? "red" : isToday ? "rgba(4, 255, 0, 0.98)" : "", // Set orange for today
@@ -420,13 +428,11 @@ function EmployeeOverview() {
                 </th>
               );
             })}
-
           </tr>
         </thead>
         <tbody className="projectviewtbody">
-          {memoizedEmployees.map((employee) => (
-            <>
-              <tr className="text-center small" key={employee.id}>
+          {memoizedEmployees.map((employee,i) => (
+              <tr className="text-center small" key={employee.id || `emp-${i}`}>
                 <td className="p-1">
                   <div>
                     {projectsCount[employee.id] > 0 && (
@@ -439,7 +445,6 @@ function EmployeeOverview() {
                     )}
                     {!showExpand[employee.id] && (() => {
                       const isAdminOrTeamLeader = userdata.Type === "Admin" || userdata.Type === "Team Leader";
-
                       return (
                         <>
                           {employee.disableemp === 1 ? (
@@ -460,7 +465,6 @@ function EmployeeOverview() {
                               />
                             )
                           )}
-
                           {isAdminOrTeamLeader && (
                             <FontAwesomeIcon
                               icon={faPencilAlt}
@@ -472,7 +476,6 @@ function EmployeeOverview() {
                               }}
                             />
                           )}
-
                           <FontAwesomeIcon
                             icon={faCircleInfo}
                             className="text-primary"
@@ -484,10 +487,15 @@ function EmployeeOverview() {
                     })()}
                     <br />
                     <div id="selempdrop" label="Select Employee" value={selectedEmployee} onChange={(e) => setSelectedEmployee(e.target.value)}>
-                      <span key={employee.id} value={employee.Name} style={{ fontSize: '14px' }}>
+                      <span key={employee.id} value={employee.Name} style={{ fontSize: '14px',fontWeight:'bold' }}>
                         {employee.Name}
                       </span>
                     </div>
+                  </div>
+                  <div>
+                     <span style={{ fontSize: '14px',fontWeight:'bold',color:'#1e7ee4' }}>
+                       {employee.TL ? employee.TL + ' Team' : ''} 
+                      </span>
                   </div>
                 </td>
                 {showExpand[employee.id] ? (
@@ -496,11 +504,8 @@ function EmployeeOverview() {
                   <AggregateTableCellsView onProjectsCountUpdate={onProjectsCountUpdate} seconds2hrmin={seconds2hrmin} employee={employee} isComplete={showComplete} dates={dates} />
                 )}
               </tr>
-            </>
           ))}
-
         </tbody>
-
       </table>
       {editEmployeeOpen && selectedEmployee && (
         <EditEmployee
@@ -535,10 +540,6 @@ function EmployeeOverview() {
           />
         )}
       </Suspense>
-
-
-
-
       <Footer />
     </>
   );
