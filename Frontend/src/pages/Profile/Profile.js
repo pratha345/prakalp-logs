@@ -369,6 +369,26 @@ const Profile = () => {
                     className="form-control-label text-dark"
                     onChange={(e) => setType(e.target.value)}
                   >
+                    Office
+                  </label>
+                  <div className="input-group">
+                    <input
+                      type="text"
+                      className="form-control form-control-user"
+                      id="officeInput"
+                      value={office}
+                      disabled
+                      placeholder="Role"
+                    />
+                  </div>
+                </div>
+
+                <div className="">
+                  <label
+                    htmlFor="officeInput"
+                    className="form-control-label text-dark"
+                    onChange={(e) => setType(e.target.value)}
+                  >
                     Role
                   </label>
                   <div className="input-group">
