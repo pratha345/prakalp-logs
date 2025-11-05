@@ -1,35 +1,43 @@
-import React, { useState, useEffect, useRef } from 'react';
-import Navbar from '../../components/Navbar/Navbar';
-import '../../pages/TaskOverview/TaskOverview.css';
-import Footer from '../../components/Footer';
-import EditProjectPopup from '../../components/TaskOverview/EditProjectPopup';
-import DeleteProjectPopup from '../../components/TaskOverview/DeleteProjectPopup';
-import AddTaskModal from '../../components/Navbar/Dropdown/Add Task/AddTask';
-import ProjectFilter from '../../components/TaskOverview/ProjectFilter';
-import AggregateTaskView from '../../components/TaskOverview/AggregateTaskView';
-import IndividualTaskView from '../../components/TaskOverview/IndividualTaskView';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import axios from 'axios';
-import funnel from '../../assets/images/icons/Funnel.svg';
-import funnelFilled from '../../assets/images/icons/FunnelFilled.svg';
-import { faEye, faEyeSlash, faTrashAlt, faPencilAlt, faPlus, faMinus } from '@fortawesome/free-solid-svg-icons';
-import CircularProgress from '@mui/material/CircularProgress';
-import { useNavigate } from 'react-router-dom';
-import { getUserDataFromToken } from '../../utils/tokenUtils';
-import PendingTask from '../../components/TaskOverview/PendingTask.js';
+import React, { useState, useEffect, useRef } from "react";
+import { useDispatch } from "react-redux";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Navbar from "../../components/Navbar/Navbar";
+import "../../pages/TaskOverview/TaskOverview.css";
+import Footer from "../../components/Footer";
+import EditProjectPopup from "../../components/TaskOverview/EditProjectPopup";
+import DeleteProjectPopup from "../../components/TaskOverview/DeleteProjectPopup";
+import AddTaskModal from "../../components/Navbar/Dropdown/Add Task/AddTask";
+import ProjectFilter from "../../components/TaskOverview/ProjectFilter";
+import AggregateTaskView from "../../components/TaskOverview/AggregateTaskView";
+import IndividualTaskView from "../../components/TaskOverview/IndividualTaskView";
+import axios from "axios";
+import funnel from "../../assets/images/icons/Funnel.svg";
+import funnelFilled from "../../assets/images/icons/FunnelFilled.svg";
+import { faDownload } from "@fortawesome/free-solid-svg-icons";
+import { useSelector } from "react-redux";
+import { fetchEmployees } from "../../services/redux/taskOverviewSlice.js";
+import DownloadLogsAllEmployeePerProjectModal from "../../components/TaskOverview/DownloadLogsAllEmployeePerProjectModal.js";
+import {
+  closeDownloadLogsModal,
+  openDownloadLogsModal,
+} from "../../services/redux/downloadLogsSlice.js";
+import {
+  faEye,
+  faEyeSlash,
+  faTrashAlt,
+  faPencilAlt,
+  faPlus,
+  faMinus,
+} from "@fortawesome/free-solid-svg-icons";
+import CircularProgress from "@mui/material/CircularProgress";
+import { useNavigate } from "react-router-dom";
+import { getUserDataFromToken } from "../../utils/tokenUtils";
+import PendingTask from "../../components/TaskOverview/PendingTask.js";
 
 const today = new Date();
 today.setHours(0, 0, 0, 0); // Normalize to compare only t
 
-const daysOfWeek = [
-  'Sun',
-  'Mon',
-  'Tue',
-  'Wed',
-  'Thu',
-  'Fri',
-  'Sat',
-];
+const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const seconds2dayhrmin = (ss) => {
   const s = ss % 60;
@@ -37,9 +45,9 @@ const seconds2dayhrmin = (ss) => {
   const d = Math.floor((ss % 230400) / 28800); // 8 hours * 30 days = 230,400 seconds
   const m = Math.floor((ss % 3600) / 60);
 
-  const formattedH = h < 10 ? '0' + h : h;
-  const formattedM = m < 10 ? '0' + m : m;
-  const formattedD = d < 10 ? '0' + d : d;
+  const formattedH = h < 10 ? "0" + h : h;
+  const formattedM = m < 10 ? "0" + m : m;
+  const formattedD = d < 10 ? "0" + d : d;
 
   return ` ${formattedD} : ${formattedH} : ${formattedM} `;
 };
@@ -47,22 +55,35 @@ const seconds2dayhrmin = (ss) => {
 const getBackgroundColor = (proj_status) => {
   switch (proj_status) {
     case 1:
-      return '#ADD8E6';
+      return "#ADD8E6";
     case 2:
-      return '#ffff00ad';
+      return "#ffff00ad";
     case 3:
-      return '#ff8d00b8';
+      return "#ff8d00b8";
     case 4:
-      return '#04ff00b8';
+      return "#04ff00b8";
     default:
-      return '#FFFFFF';
+      return "#FFFFFF";
   }
 };
 
 function TaskOverview() {
-
-
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  
+  const isDownloadModalOpen = useSelector(
+    (state) => state.downloadLogsReducer.isDownloadModalOpen
+  );
+
+  const handleDownloadLogs = (project) => {
+    setProjectName(project);
+    dispatch(openDownloadLogsModal());
+  };
+
+  const handleDownloadModalClose = () => {
+    dispatch(closeDownloadLogsModal());
+  };
+
 
   useEffect(() => {
     if (!localStorage.getItem("token")) {
@@ -70,11 +91,9 @@ function TaskOverview() {
     }
   }, [navigate]);
 
-
-
   const [showComplete, setShowComplete] = useState(() => {
     // Get initial state from localStorage or set default value to true
-    const storedValue = localStorage.getItem('showComplete');
+    const storedValue = localStorage.getItem("showComplete");
     return storedValue ? JSON.parse(storedValue) : true;
   });
   const [showTimeComplete, setShowTimeComplete] = useState(true);
@@ -94,24 +113,31 @@ function TaskOverview() {
   const [loading, setLoading] = useState(true);
   const [showMask, setShowMask] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [noTaskMessage, setNoTaskMessage] = useState('');
+  const [noTaskMessage, setNoTaskMessage] = useState("");
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false); // Manage dialog open/close
-  const [filterOptions, setFilterOptions] = useState({ amc: false, internal: false, lessThanTenTasks: false, hrProjects: false, inactiveprojects: true,  });
+  const [filterOptions, setFilterOptions] = useState({
+    amc: false,
+    internal: false,
+    lessThanTenTasks: false,
+    hrProjects: false,
+    inactiveprojects: true,
+  });
   const [showPendingTask, setShowPendingTask] = useState(false);
-  
+
   var userData = getUserDataFromToken();
 
   useEffect(() => {
     // Check if user just logged in
-    const justLoggedIn = sessionStorage.getItem('justLoggedIn');
+    const justLoggedIn = sessionStorage.getItem("justLoggedIn");
     if (justLoggedIn) {
       setShowPendingTask(true);
-      sessionStorage.removeItem('justLoggedIn'); // Prevent it from opening again on refresh
+      sessionStorage.removeItem("justLoggedIn"); // Prevent it from opening again on refresh
     }
   }, []);
 
-  useEffect(() => {
 
+
+  useEffect(() => {
     fetchProjects();
 
     const timer = setInterval(() => {
@@ -140,7 +166,7 @@ function TaskOverview() {
     e.stopPropagation();
     setShowComplete((prevShowComplete) => {
       const newValue = !prevShowComplete;
-      localStorage.setItem('showCompletedTasks', JSON.stringify(newValue));
+      localStorage.setItem("showCompletedTasks", JSON.stringify(newValue));
       return newValue;
     });
   };
@@ -173,15 +199,15 @@ function TaskOverview() {
       const newDate = new Date(baseDate);
       newDate.setUTCDate(baseDate.getUTCDate() + startDateIndex + i); // Use UTC functions
 
-      const formattedDate = newDate.toISOString().split('T')[0]; // YYYY-MM-DD
+      const formattedDate = newDate.toISOString().split("T")[0]; // YYYY-MM-DD
 
       newDates.push({
         date: newDate,
         ymdDate: formattedDate,
-        dateString: newDate.toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          timeZone: 'UTC' // Ensure UTC formatting
+        dateString: newDate.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC", // Ensure UTC formatting
         }),
         day: daysOfWeek[newDate.getUTCDay()], // Use UTC day
         isSunday: newDate.getUTCDay() === 0, // Check UTC Sunday
@@ -209,7 +235,9 @@ function TaskOverview() {
   const handleDateChange = (selectedDate) => {
     showLoadingMask();
     setStartDate(selectedDate);
-    const indexOffset = Math.floor((selectedDate - today) / (1000 * 60 * 60 * 24));
+    const indexOffset = Math.floor(
+      (selectedDate - today) / (1000 * 60 * 60 * 24)
+    );
     setStartDateIndex(indexOffset);
   };
 
@@ -235,55 +263,56 @@ function TaskOverview() {
   };
 
   const fetchProjects = async (
-  filters = {
-    amc: false,
-    internal: false,
-    lessThanTenTasks: false,
-    aToZ: false,
-    hrProjects: false,
-    inactiveprojects: true,
-  }
-) => {
-  const superUserRoles = new Set([
-    'Admin',
-    'Team Leader'
-  ]);
+    filters = {
+      amc: false,
+      internal: false,
+      lessThanTenTasks: false,
+      aToZ: false,
+      hrProjects: false,
+      inactiveprojects: true,
+    }
+  ) => {
+    const superUserRoles = new Set(["Admin", "Team Leader"]);
 
-  const normalizedEmail = userData?.Type;
-  const isAdminUser = superUserRoles.has(normalizedEmail);
-  
-  if (isAdminUser) {
-    filters.inactiveprojects = false;
-  }
+    const normalizedEmail = userData?.Type;
+    const isAdminUser = superUserRoles.has(normalizedEmail);
 
-  setIsFunnelFilled(
-    filters.amc ||
-    filters.internal ||
-    filters.lessThanTenTasks ||
-    filters.hrProjects ||
-    filters.inactiveprojects
-  );
+    if (isAdminUser) {
+      filters.inactiveprojects = false;
+    }
+
+    setIsFunnelFilled(
+      filters.amc ||
+        filters.internal ||
+        filters.lessThanTenTasks ||
+        filters.hrProjects ||
+        filters.inactiveprojects
+    );
 
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/taskOverview`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          token: localStorage.getItem('token'),
-          is_complete: '0',
-          amc: filters.amc,
-          internal: filters.internal,
-        }),
-      });
+      const response = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            token: localStorage.getItem("token"),
+            is_complete: "0",
+            amc: filters.amc,
+            internal: filters.internal,
+          }),
+        }
+      );
 
-      const contentType = response.headers.get('Content-Type');
-      const data = contentType && contentType.includes('application/json')
-        ? await response.json()
-        : await response.text();
+      const contentType = response.headers.get("Content-Type");
+      const data =
+        contentType && contentType.includes("application/json")
+          ? await response.json()
+          : await response.text();
 
-      if (data.message === 'No Task Assign') {
+      if (data.message === "No Task Assign") {
         setNoTaskMessage(data.message);
         setProjects([]);
       } else {
@@ -291,45 +320,48 @@ function TaskOverview() {
 
         // ✅ inactive Projects filter
         if (filters.inactiveprojects) {
-          filteredProjects = filteredProjects
-            .filter(project => {
-              const maxDate = new Date(project.maxSubtaskDate);
-              const today = new Date();
+          filteredProjects = filteredProjects.filter((project) => {
+            const maxDate = new Date(project.maxSubtaskDate);
+            const today = new Date();
 
-              const timeDiff = today.getTime() - maxDate.getTime();
-              const dayDiff = timeDiff / (1000 * 3600 * 24);
-              return dayDiff <= 7;
-            });
+            const timeDiff = today.getTime() - maxDate.getTime();
+            const dayDiff = timeDiff / (1000 * 3600 * 24);
+            return dayDiff <= 7;
+          });
         }
 
         // ✅ HR Projects filter
         if (filters.hrProjects) {
-          filteredProjects = filteredProjects.filter(project =>
-            project.projectName?.startsWith('HR ')
+          filteredProjects = filteredProjects.filter((project) =>
+            project.projectName?.startsWith("HR ")
           );
         }
 
         // ✅ A-Z or Sales Order sorting
         if (filters.aToZ) {
-          filteredProjects.sort((a, b) => a.projectName.localeCompare(b.projectName));
+          filteredProjects.sort((a, b) =>
+            a.projectName.localeCompare(b.projectName)
+          );
         } else {
-          filteredProjects.sort((a, b) => a.projectSalesOrder.localeCompare(b.projectSalesOrder));
+          filteredProjects.sort((a, b) =>
+            a.projectSalesOrder.localeCompare(b.projectSalesOrder)
+          );
         }
 
         // ✅ Filter projects with less than 10 tasks
         if (filters.lessThanTenTasks) {
           filteredProjects = filteredProjects.filter(
-            project => project.tasks.length < 10 && project.tasks.length > 0
+            (project) => project.tasks.length < 10 && project.tasks.length > 0
           );
         }
 
         setProjects(filteredProjects);
-        setNoTaskMessage('');
+        setNoTaskMessage("");
       }
 
       setLoading(false);
     } catch (error) {
-      console.error('Error:', error);
+      console.error("Error:", error);
       setLoading(false);
     }
   };
@@ -351,27 +383,34 @@ function TaskOverview() {
 
   const handleSaveEditProject = async (updatedProject) => {
     try {
-      const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/updateProject`, {
-        ProjectName: updatedProject.projectName,
-        Projectid: updatedProject.projectId,
-        projstatus: updatedProject.projectStatus,
-        editprojmodalisalesval: updatedProject.salesOrder
-      });
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/updateProject`,
+        {
+          ProjectName: updatedProject.projectName,
+          Projectid: updatedProject.projectId,
+          projstatus: updatedProject.projectStatus,
+          editprojmodalisalesval: updatedProject.salesOrder,
+        }
+      );
 
-      if (response.data === 'Success') {
+      if (response.data === "Success") {
         // Update the projects state after saving
         setProjects((prevProjects) =>
           prevProjects.map((proj) =>
             proj.projectSalesOrder === updatedProject.salesOrder
-              ? { ...proj, projectName: updatedProject.projectName, proj_status: updatedProject.projectStatus }
+              ? {
+                  ...proj,
+                  projectName: updatedProject.projectName,
+                  proj_status: updatedProject.projectStatus,
+                }
               : proj
           )
         );
       } else {
-        console.error('Failed to update project:', response.data);
+        console.error("Failed to update project:", response.data);
       }
     } catch (error) {
-      console.error('Error:', error);
+      console.error("Error:", error);
     }
   };
 
@@ -388,21 +427,23 @@ function TaskOverview() {
 
   const LoadingMask = () => {
     return (
-      <div style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        color: 'white',
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
-        zIndex: 10,
-        fontSize: '1.5rem',
-        fontWeight: '700'
-      }}>
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          color: "white",
+          backgroundColor: "rgba(0, 0, 0, 0.6)",
+          zIndex: 10,
+          fontSize: "1.5rem",
+          fontWeight: "700",
+        }}
+      >
         Loading...
       </div>
     );
@@ -433,14 +474,13 @@ function TaskOverview() {
     updateTableWidth();
 
     // Add resize event listener
-    window.addEventListener('resize', updateTableWidth);
+    window.addEventListener("resize", updateTableWidth);
 
     // Clean up event listener on component unmount
     return () => {
-      window.removeEventListener('resize', updateTableWidth);
+      window.removeEventListener("resize", updateTableWidth);
     };
   }, []);
-
 
   const handleOpenSettingsDialog = () => {
     setSettingsDialogOpen(true);
@@ -470,22 +510,33 @@ function TaskOverview() {
   return (
     <div>
       {loading ? (
-        <div style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100vh'
-        }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: "100vh",
+          }}
+        >
           <svg width={0} height={0}>
             <defs>
-              <linearGradient id="my_gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <linearGradient
+                id="my_gradient"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
                 <stop offset="0%" stopColor="#ff9900" />
                 <stop offset="50%" stopColor="#0099cc" />
                 <stop offset="100%" stopColor="#009933" />
               </linearGradient>
             </defs>
           </svg>
-          <CircularProgress size={80} sx={{ 'svg circle': { stroke: 'url(#my_gradient)' } }} />
+          <CircularProgress
+            size={80}
+            sx={{ "svg circle": { stroke: "url(#my_gradient)" } }}
+          />
         </div>
       ) : (
         <>
@@ -503,27 +554,75 @@ function TaskOverview() {
               onOpenSettingsDialog={handleOpenSettingsDialog} // Pass open handler to Navbar
             />
           )}
-          <table className="table table-bordered text-dark" width="100%" cellSpacing="0" style={{ marginTop: '38px', fontFamily: "Nunito", tableLayout: 'fixed' }}>
-            <thead className="text-white" id="theader" style={{ fontSize: '13px' }}>
-              <tr className="text-center small" style={{ position: 'sticky', top: '2.4rem', zIndex: '5' }}>
-                <th style={{ width: '25%', verticalAlign: 'revert', color: 'white' }}>Projects
+          <table
+            className="table table-bordered text-dark"
+            width="100%"
+            cellSpacing="0"
+            style={{
+              marginTop: "38px",
+              fontFamily: "Nunito",
+              tableLayout: "fixed",
+            }}
+          >
+            <thead
+              className="text-white"
+              id="theader"
+              style={{ fontSize: "13px" }}
+            >
+              <tr
+                className="text-center small"
+                style={{ position: "sticky", top: "2.4rem", zIndex: "5" }}
+              >
+                <th
+                  style={{
+                    width: "25%",
+                    verticalAlign: "revert",
+                    color: "white",
+                  }}
+                >
+                  Projects
                   <img
-                    title='Filter & Sort projects'
+                    title="Filter & Sort projects"
                     src={isFunnelFilled ? funnelFilled : funnel} // Use state to toggle the icon
                     className="taskeye"
                     alt="Funnel Icon"
-                    style={{ float: 'right', zIndex: '2', height: '1.4rem', marginRight: '0.5rem', cursor: 'pointer' }}
+                    style={{
+                      float: "right",
+                      zIndex: "2",
+                      height: "1.4rem",
+                      marginRight: "0.5rem",
+                      cursor: "pointer",
+                    }}
                     onClick={handleOpenFilterProjectDialog} // Call the toggle function when the icon is clicked
                   />
                 </th>
-                <th ref={taskDetailsRef} style={{ width: '25%', verticalAlign: 'revert', color: 'white', position: 'relative' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                    <span style={{ textAlign: 'center' }}>Task Details</span>
-                    <div className="taskEye" title='Show/Hide Approved Task(s)' style={{ position: 'absolute', right: '1rem' }}>
+                <th
+                  ref={taskDetailsRef}
+                  style={{
+                    width: "25%",
+                    verticalAlign: "revert",
+                    color: "white",
+                    position: "relative",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      position: "relative",
+                    }}
+                  >
+                    <span style={{ textAlign: "center" }}>Task Details</span>
+                    <div
+                      className="taskEye"
+                      title="Show/Hide Approved Task(s)"
+                      style={{ position: "absolute", right: "1rem" }}
+                    >
                       <FontAwesomeIcon
                         icon={showComplete ? faEye : faEyeSlash}
                         className="eyeicon"
-                        style={{ cursor: 'pointer', color: 'white' }}
+                        style={{ cursor: "pointer", color: "white" }}
                         onClick={toggleShowComplete}
                       />
                     </div>
@@ -540,19 +639,27 @@ function TaskOverview() {
                     <th
                       ref={tableRef}
                       key={index}
-                      className={isSunday ? 'th1th' : `th${date.day}`}
+                      className={isSunday ? "th1th" : `th${date.day}`}
                       style={{
-                        backgroundColor: isToday ? 'rgba(4, 255, 0, 0.98)' // Apply orange for today's date
-                          : isSunday ? 'red' // Apply red for Sundays
-                            : '', // Default background for other days
-                        color: 'white',
+                        backgroundColor: isToday
+                          ? "rgba(4, 255, 0, 0.98)" // Apply orange for today's date
+                          : isSunday
+                          ? "red" // Apply red for Sundays
+                          : "", // Default background for other days
+                        color: "white",
                         width: `${100 / dates.length}%`,
-                        minWidth: '80px'
+                        minWidth: "80px",
                       }}
                     >
-                      {currentDate.toLocaleString('default', { month: 'short', day: 'numeric' })}
-                      <br />
-                      [ {currentDate.toLocaleString('default', { weekday: 'short' })} ]
+                      {currentDate.toLocaleString("default", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                      <br />[{" "}
+                      {currentDate.toLocaleString("default", {
+                        weekday: "short",
+                      })}{" "}
+                      ]
                     </th>
                   );
                 })}
@@ -561,30 +668,88 @@ function TaskOverview() {
             <tbody id="projectviewtbody">
               {noTaskMessage ? (
                 <tr>
-                  <td colSpan="12" className="text-center" style={{ fontSize: '16px', fontWeight: '400' }}>
+                  <td
+                    colSpan="12"
+                    className="text-center"
+                    style={{ fontSize: "16px", fontWeight: "400" }}
+                  >
                     {noTaskMessage}
                   </td>
                 </tr>
               ) : (
-                projects.length > 0 && projects.map((project, index) => (
+                projects.length > 0 &&
+                projects.map((project, index) => (
                   <tr key={index}>
-                    <td className="text-left" style={{ backgroundColor: getBackgroundColor(project.proj_status), color: 'black', padding: '0 0 0 0.5rem', fontSize: '13.44px' }}>
+                    <td
+                      className="text-left"
+                      style={{
+                        backgroundColor: getBackgroundColor(
+                          project.proj_status
+                        ),
+                        color: "black",
+                        padding: "0 0 0 0.5rem",
+                        fontSize: "13.44px",
+                      }}
+                    >
                       {project.assigntaskpresent && (
                         <FontAwesomeIcon
-                          icon={expandedProjects[project.projectId] ? faMinus : faPlus}
-                          style={{ cursor: 'pointer' }}
-                          title='Expand/Collapse Tasks'
+                          icon={
+                            expandedProjects[project.projectId]
+                              ? faMinus
+                              : faPlus
+                          }
+                          style={{ cursor: "pointer" }}
+                          title="Expand/Collapse Tasks"
                           onClick={() => handleExpandTasks(project.projectId)}
                         />
                       )}
                       [{project.projectSalesOrder}]
                       {userData.Type !== "Employee" && (
-                        <a className="deleteproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Delete project" name={project.proid} onClick={() => handleOpenDeleteProjectDialog(project.projectId, project.projectName)}>
-                          <FontAwesomeIcon icon={faTrashAlt} className="text-danger" />
+                        <a
+                          className="deleteproj p-1"
+                          style={{ float: "right", cursor: "pointer" }}
+                          title="Delete project"
+                          name={project.proid}
+                          onClick={() =>
+                            handleOpenDeleteProjectDialog(
+                              project.projectId,
+                              project.projectName
+                            )
+                          }
+                        >
+                          <FontAwesomeIcon
+                            icon={faTrashAlt}
+                            className="text-danger"
+                          />
                         </a>
                       )}
-                      <a className="editproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Edit project" id={project.projectId} name={project.projectName} value={project.proj_status} onClick={() => handleOpenEditProjectDialog(project)}>
-                        <FontAwesomeIcon icon={faPencilAlt} className="text-primary" />
+                      {userData.Type !== "Employee" && (
+                        <a
+                          className="editproj p-1"
+                          style={{ float: "right", cursor: "pointer" }}
+                          title="Download Logs"
+                          id={project.projectId}
+                          onClick={() => handleDownloadLogs(project)}
+                        >
+                          <FontAwesomeIcon
+                            icon={faDownload}
+                            className="text-success"
+                          />
+                        </a>
+                      )}
+                      <a
+                        className="editproj p-1"
+                        style={{ float: "right", cursor: "pointer" }}
+                        title="Edit project"
+                        id={project.projectId}
+                        name={project.projectName}
+                        value={project.proj_status}
+                        onClick={() => handleOpenEditProjectDialog(project)}
+                      >
+                        <FontAwesomeIcon
+                          icon={faPencilAlt}
+                          className="text-primary"
+                        />
                       </a>
                       <br />
                       {project.projectName}
@@ -594,12 +759,14 @@ function TaskOverview() {
                         {expandedProjects[project.projectId] ? (
                           project.tasks
                             // Filter out tasks with approved value equal to 1 if showComplete is false
-                            .filter(task => showComplete || task.taskAproved !== 1)
-                            .map(task => (
+                            .filter(
+                              (task) => showComplete || task.taskAproved !== 1
+                            )
+                            .map((task) => (
                               <IndividualTaskView
                                 key={task.taskId}
                                 project={project}
-                                employee={{ "id": userData.id }}
+                                employee={{ id: userData.id }}
                                 task={task}
                                 dates={dates}
                                 toggleShowTimeComplete={toggleShowTimeComplete}
@@ -613,7 +780,9 @@ function TaskOverview() {
                           <AggregateTaskView
                             project={project}
                             dates={dates}
-                            toggleShowTimeComplete={() => toggleShowTimeComplete(project.projectId)}
+                            toggleShowTimeComplete={() =>
+                              toggleShowTimeComplete(project.projectId)
+                            }
                             seconds2dayhrmin={seconds2dayhrmin}
                             showComplete={showComplete}
                           />
@@ -621,14 +790,27 @@ function TaskOverview() {
                       </>
                     )}
                     {!project.assigntaskpresent && (
-                      <td title='Create new Task' className="text-center addtask" name={project.projectName} style={{ fontSize: '13.44px', verticalAlign: 'middle', cursor: 'pointer', textDecoration: 'none' }} onClick={() => handleOpenAddTaskModal(project.projectName)} colSpan="9">
+                      <td
+                        title="Create new Task"
+                        className="text-center addtask"
+                        name={project.projectName}
+                        style={{
+                          fontSize: "13.44px",
+                          verticalAlign: "middle",
+                          cursor: "pointer",
+                          textDecoration: "none",
+                        }}
+                        onClick={() =>
+                          handleOpenAddTaskModal(project.projectName)
+                        }
+                        colSpan="9"
+                      >
                         No Task Found.
                       </td>
                     )}
                   </tr>
                 ))
-              )
-              }
+              )}
             </tbody>
           </table>
           {showAddTaskModal && (
@@ -668,9 +850,17 @@ function TaskOverview() {
             />
           )}
           {showPendingTask && (
-            <PendingTask onClose={() => setShowPendingTask(false)}
-            />)}
+            <PendingTask onClose={() => setShowPendingTask(false)} />
+          )}
           <Footer />
+
+         {isDownloadModalOpen && (
+            <DownloadLogsAllEmployeePerProjectModal
+              isOpen={isDownloadModalOpen}
+              projectName={projectName.projectName}
+              onClose={handleDownloadModalClose}
+            />
+          )}
         </>
       )}
     </div>

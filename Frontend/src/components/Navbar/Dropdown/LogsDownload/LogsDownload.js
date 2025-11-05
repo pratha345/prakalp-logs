@@ -44,7 +44,7 @@ const LogsDownloadPopup = ({ open, handleClose }) => {
   const [toDate, setToDate] = useState(to);
 
 
-  // Set default dates when the component mounts
+
   useEffect(() => {
     const { from, to } = getDefaultDates();
     setFromDate(from);
