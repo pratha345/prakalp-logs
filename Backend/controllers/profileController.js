@@ -353,7 +353,7 @@ exports.empDropdown = (req, res ) => {
   const { token } = req.body;
   const userData = decryptToken(token);
   if (userData.Type !== 'Admin' && userData.Type !== 'Team Leader') {
-    const query = `SELECT * FROM Logincrd WHERE id='${userData.id}' AND disableemp!='1' ORDER BY Name ASC`;
+    const query = `SELECT * FROM Logincrd WHERE id='${userData.id}' AND disableemp!='1' ORDER BY TL ASC`;
     db.query(query, (err, result) => {
       if (err) {
         console.error('Error executing query:', err);
@@ -363,7 +363,7 @@ exports.empDropdown = (req, res ) => {
       }
     });
   } else {
-    const query = `SELECT * FROM Logincrd WHERE disableemp!='1' ORDER BY Name ASC`;
+    const query = `SELECT * FROM Logincrd WHERE disableemp != '1' ORDER BY TL ASC, (Nickname = TL) DESC, Nickname ASC`;
     db.query(query, (err, result) => {
       if (err) {
         console.error('Error executing query:', err);
