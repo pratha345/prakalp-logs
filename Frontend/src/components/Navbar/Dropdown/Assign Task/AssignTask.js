@@ -494,10 +494,8 @@ const AssignTaskDialog = ({
 
               <div
                 style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "2rem",
-                  marginBottom: "1rem",
+                  display: 'flex',
+                  flexWrap: 'wrap',
                 }}
               >
                 <FormControlLabel
@@ -525,11 +523,13 @@ const AssignTaskDialog = ({
         </DialogContent>
         <DialogActions
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "1rem",
-            padding: "1rem",
+            display: 'flex',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            paddingBottom: '1rem',
+            paddingRight:'1rem',
+            paddingLeft:'1rem'
           }}
         >
           <Button

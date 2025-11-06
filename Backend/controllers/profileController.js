@@ -58,6 +58,7 @@ exports.googlelogin = async (req, res) => {
 
 exports.register = (req, res) => {
   const { email, fname, lname, slectedval, passwd } = req.body;
+  console.log("req.body : ", req);
   const password = Buffer.from(passwd).toString("base64"); // Encrypting password
 
   const selectQuery = "SELECT * FROM Logincrd WHERE Email=? OR Password=?";
@@ -236,6 +237,8 @@ exports.register = (req, res) => {
 
 exports.getLogin = (req, res) => {
   const { email, pass, rememberMe } = req.body;
+
+  console.log("Email:", email);
 
   const selectlogin = `SELECT 
         Logincrd.id, 
@@ -743,6 +746,34 @@ exports.deleteEmployee = (req, res) => {
   });
 };
 
+exports.getAllEmployees = (req, res) => {
+  try {
+    const query = `
+      SELECT id, TRIM(Name) AS Name
+      FROM Logincrd 
+      WHERE disableemp != 1 
+        AND TRIM(Name) NOT IN ('Bhushan Shitut', 'Makarand Mhaiskar')
+      ORDER BY TRIM(Name) ASC
+    `;
+
+    db.query(query, (error, results) => {
+      if (error) {
+        console.error("Error executing query:", error);
+        return res.status(404).json({ message: "Employees not found" });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Employees fetched successfully (excluded some names)",
+        results,
+      });
+    });
+  } catch (error) {
+    console.error("Internal error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 // EnableEmployee
 exports.enableEmployee = (req, res) => {
   const empid = req.body.empid;
@@ -783,37 +814,76 @@ exports.enableEmployee = (req, res) => {
   );
 };
 
-exports.getAllEmployees = (req, res) => {
-  try {
-    const query = `
-      SELECT id, TRIM(Name) AS Name
-      FROM Logincrd 
-      WHERE disableemp != 1 
-        AND TRIM(Name) NOT IN ('Bhushan Shitut', 'Makarand Mhaiskar')
-      ORDER BY TRIM(Name) ASC
-    `;
+// exports.getLogsData = async (req, res) => {
+//   try {
+//     const { from_date, to_date, employeeName, projectName } = req.query;
+//     console.table({ from_date, to_date, employeeName, projectName });
 
-    db.query(query, (error, results) => {
-      if (error) {
-        console.error("Error executing query:", error);
-        return res.status(404).json({ message: "Employees not found" });
-      }
+//     if (!from_date || !to_date || !employeeName || !projectName) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid parameters",
+//       });
+//     }
 
-      return res.status(200).json({
-        success: true,
-        message: "Employees fetched successfully (excluded some names)",
-        results,
-      });
-    });
-  } catch (error) {
-    console.error("Internal error:", error);
-    return res.status(500).json({ message: "Internal server error" });
-  }
-};
+//     const query = `
+//   SELECT DATE_FORMAT(te.tasktimeemp, '%Y-%m-%d') AS Date,
+//          TRIM(lc.Name) AS Employee,
+//          t.projectName AS Project,
+//          t.TaskName AS Task,
+//          te.Activity,
+//          te.tasklog AS Logs,
+//          ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp))
+//          + MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60
+//          + SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required,
+//          ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp))
+//          + MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60
+//          + SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
+//   FROM Taskemp te
+//   JOIN Task t ON te.taskid = t.id
+//   JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
+//   WHERE DATE(te.tasktimeemp) BETWEEN ? AND ?
+//     AND (? IS NULL OR TRIM(lc.Name) = ?)
+//     AND (? IS NULL OR t.projectName = ?)
+//   ORDER BY Employee ASC, Date ASC
+// `;
+
+//     const params = [
+//       from_date,
+//       to_date,
+//       employeeName.trim() || null,
+//       employeeName.trim() || null,
+//       projectName.trim() || null,
+//       projectName.trim() || null,
+//     ];
+
+//     db.query(query, params, (err, results) => {
+//       if (err) {
+//         console.error("Database error:", err);
+//         return res
+//           .status(500)
+//           .json({ success: false, message: "Internal Server Error" });
+//       }
+
+//       return res.status(200).json({
+//         success: true,
+//         message: "Logs fetched successfully",
+//         count: results.length,
+//         data: results,
+//       });
+//     });
+//   } catch (error) {
+//     console.error("Server error:", error);
+//     return res
+//       .status(500)
+//       .json({ success: false, message: "Internal Server Error" });
+//   }
+// };
 
 exports.getLogsData = async (req, res) => {
   try {
     const { from_date, to_date, employeeName, projectName } = req.query;
+    console.table({ from_date, to_date, employeeName, projectName });
 
     if (!from_date || !to_date || !employeeName || !projectName) {
       return res.status(400).json({
@@ -822,36 +892,41 @@ exports.getLogsData = async (req, res) => {
       });
     }
 
-    const query = `
-  SELECT DATE_FORMAT(te.tasktimeemp, '%Y-%m-%d') AS Date, 
-         TRIM(lc.Name) AS Employee, 
-         t.projectName AS Project, 
-         t.TaskName AS Task, 
-         te.Activity, 
-         te.tasklog AS Logs, 
-         ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) 
-         + MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 
-         + SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required, 
-         ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) 
-         + MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 
-         + SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
-  FROM Taskemp te
-  JOIN Task t ON te.taskid = t.id
-  JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
-  WHERE DATE(te.tasktimeemp) BETWEEN ? AND ?
-    AND (? IS NULL OR TRIM(lc.Name) = ?)
-    AND (? IS NULL OR t.projectName = ?)
-  ORDER BY Employee ASC, Date ASC
-`;
+    // Build dynamic query based on conditions
+    let query = `
+      SELECT DATE_FORMAT(te.tasktimeemp, '%Y-%m-%d') AS Date, 
+             TRIM(lc.Name) AS Employee, 
+             t.projectName AS Project, 
+             t.TaskName AS Task, 
+             te.Activity, 
+             te.tasklog AS Logs, 
+             ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) 
+             + MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 
+             + SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required, 
+             ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) 
+             + MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 
+             + SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
+      FROM Taskemp te
+      JOIN Task t ON te.taskid = t.id
+      JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
+      WHERE DATE(te.tasktimeemp) BETWEEN ? AND ?
+    `;
 
-    const params = [
-      from_date,
-      to_date,
-      employeeName.trim() || null,
-      employeeName.trim() || null,
-      projectName.trim() || null,
-      projectName.trim() || null,
-    ];
+    const params = [from_date, to_date];
+
+    // Handle employeeName condition
+    if (employeeName.trim().toUpperCase() !== "ALL") {
+      query += ` AND TRIM(lc.Name) = ?`;
+      params.push(employeeName.trim());
+    }
+
+    // Handle projectName condition
+    if (projectName.trim().toUpperCase() !== "ALL") {
+      query += ` AND t.projectName = ?`;
+      params.push(projectName.trim());
+    }
+
+    query += ` ORDER BY Employee ASC, Date ASC`;
 
     db.query(query, params, (err, results) => {
       if (err) {

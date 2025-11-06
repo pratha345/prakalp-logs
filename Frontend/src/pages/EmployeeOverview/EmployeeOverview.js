@@ -14,6 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import AggregateTableCellsView from "../../components/EmployeeOverview/AggregateTableCellsView";
 import IndividualTableCellsView from "../../components/EmployeeOverview/IndividualTableCellsView";
 import axios from "axios";
+import { faDownload } from "@fortawesome/free-solid-svg-icons";
 import {
   faEye,
   faEyeSlash,
@@ -31,18 +32,7 @@ import { useNavigate } from "react-router-dom";
 import EditEmployee from "../../components/Navbar/Dropdown/Manage Employee/EditEmployee";
 import { toast } from "react-toastify";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
-import { faDownload } from "@fortawesome/free-solid-svg-icons";
-import { useDispatch } from "react-redux";
-import {
-  openDownloadLogsModal,
-  closeDownloadLogsModal,
-} from "../../services/redux/downloadLogsSlice";
-import { useSelector } from "react-redux";
 import DownloadLogsPerEmployeeAllProjectModal from "../../components/TaskOverview/DownloadLogsPerEmployeeAllProjectModal";
-import { esES } from "@mui/x-date-pickers/locales";
-import { fetchProjectsNames } from "../../services/redux/taskOverviewSlice";
-
-
 
 function EmployeeOverview() {
   const LogsPopup = lazy(() =>
@@ -88,6 +78,8 @@ function EmployeeOverview() {
     (state) => state.downloadLogsReducer.isDownloadModalOpen
   );
 
+  const [showDownloadLogsModal, setDownloadLogsModal] = useState(false);
+
   const onProjectsCountUpdate = useCallback((empId, projectsCount) => {
     setProjectsCount((prevState) => ({
       ...prevState,
@@ -121,9 +113,7 @@ function EmployeeOverview() {
     });
   };
 
-  const handleDownloadModalClose = () => {
-    dispatch(closeDownloadLogsModal());
-  };
+
 
   useEffect(() => {
     window.addEventListener("resize", updateColumnWidths);
@@ -404,10 +394,12 @@ function EmployeeOverview() {
 
   const handleDownloadLogs = (employee) => {
     setSelectedEmployee(employee);
-    dispatch(openDownloadLogsModal());
+    setDownloadLogsModal(true);
   };
 
-  const memoizedEmployees = useMemo(() => employees, [employees]);
+  const handleDownloadModalClose = () => {
+    setDownloadLogsModal(false);
+  };
 
   return (
     <>
@@ -710,10 +702,11 @@ function EmployeeOverview() {
 
       <Footer />
 
-      {isDownloadModalOpen && (
+      {showDownloadLogsModal && (
         <DownloadLogsPerEmployeeAllProjectModal
-          isOpen={isDownloadModalOpen}
+          isOpen={showDownloadLogsModal}
           empName={selectedEmployee.Name}
+          projects={projects}
           onClose={handleDownloadModalClose}
         />
       )}

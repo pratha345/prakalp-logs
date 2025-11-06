@@ -1,5 +1,4 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import axios from "axios";
+import { createSlice} from "@reduxjs/toolkit";
 
 const API = process.env.REACT_APP_API_BASE_URL;
 
@@ -9,28 +8,6 @@ const initialValue = {
   allProjects: [],
   allProjectLogs: [],
 };
-
-export const downloadFetchAllProjectLogsResponse = createAsyncThunk(
-  "employee_overview/fetchAllProjectLogsPerEmployee",
-  async ({ from_date, to_date, employeeName }, { rejectWithValue }) => {
-    try {
-      const response = await axios.post(
-        `${API}/employee_overview/fetchAllProjectLogsPerEmployee`,
-        {
-          from_date,
-          to_date,
-          employeeName,
-        }
-      );    
-
-      console.warn("Logs fetch response:", response.data);
-
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response?.data || error.message);
-    }
-  }
-);
 
 const downloadLogsSlice = createSlice({
   name: "download_logs",
@@ -51,27 +28,6 @@ const downloadLogsSlice = createSlice({
     setAllProjectsLogs: (state, action) => {
       state.allProjectLogs = action.payload;
     },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(downloadFetchAllProjectLogsResponse.pending, (state) => {
-        state.logsDataLoading = true;
-        state.logsDataError = null;
-      })
-      .addCase(
-        downloadFetchAllProjectLogsResponse.fulfilled,
-        (state, action) => {
-          state.logsDataLoading = false;
-          state.allProjectLogs = action.payload.results;
-        }
-      )
-      .addCase(
-        downloadFetchAllProjectLogsResponse.rejected,
-        (state, action) => {
-          state.logsDataLoading = false;
-          state.logsDataError = action.payload;
-        }
-      );
   },
 });
 

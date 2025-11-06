@@ -1,10 +1,8 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useState, useCallback, useEffect } from "react";
+import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { exportToExcel } from "../../utils/excelUtil";
-import { fetchLogsDataToDownload } from "../../services/redux/taskOverviewSlice";
-import { downloadFetchAllProjectLogsResponse } from "../../services/redux/downloadLogsSlice";
-import { setAllProjectsLogs } from "../../services/redux/downloadLogsSlice";
+import axios from "axios";
 
 import {
   Dialog,
@@ -26,16 +24,14 @@ import {
   Box,
 } from "@mui/material";
 
+const API = process.env.REACT_APP_API_BASE_URL;
+
 const DownloadLogsPerEmployeeAllProjectModal = ({
   isOpen,
   onClose,
   empName,
+  projects,
 }) => {
-  const dispatch = useDispatch();
-  const isDownloadingRef = useRef(false);
-  const downloadTypeRef = useRef(""); // "single" or "all"
-  const apiCallMadeRef = useRef(false);
-
   const getFirstDateOfCurrentMonth = useCallback(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1)
@@ -53,187 +49,151 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
   const [toDate, setToDate] = useState(getCurrentDate());
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadAllProjects, setDownloadAllProjects] = useState(false);
-
-  const { allProjects = [], employeeLogsDataToDownload } = useSelector(
-    (state) => state.task_overview
-  );
-
-  const { allProjectLogs, logsDataLoading, logsDataError } = useSelector(
-    (state) => state.downloadLogsReducer
-  );
+  const [error, setError] = useState(null);
+  const [projectNames, setProjectNames] = useState([]);
 
   const isDateRangeValid = new Date(fromDate) <= new Date(toDate);
   const isFormValid = downloadAllProjects
     ? employee && fromDate && toDate && isDateRangeValid
     : employee && project && fromDate && toDate && isDateRangeValid;
 
-  // Reset form when dialog opens
   useEffect(() => {
     if (isOpen) {
-      try {
-        setEmployee(empName);
-      } catch (error) {
-        console.error("Error decoding token:", error);
-        setEmployee("");
-      }
-
+      setEmployee(empName || "");
       setProject("");
       setFromDate(getFirstDateOfCurrentMonth());
       setToDate(getCurrentDate());
       setIsDownloading(false);
       setDownloadAllProjects(false);
-      isDownloadingRef.current = false;
-      downloadTypeRef.current = "";
-      apiCallMadeRef.current = false;
-
-      // Reset the Redux state when modal opens
-      dispatch(setAllProjectsLogs([]));
+      setError(null);
     }
-  }, [isOpen, empName, dispatch, getFirstDateOfCurrentMonth, getCurrentDate]);
+  }, [isOpen, empName, getFirstDateOfCurrentMonth, getCurrentDate]);
+
+  useEffect(() => {
+    if (projects && projects.length > 0) {
+      const filterProjectNamesFromProjects = projects.map(
+        (element) => element.projectName
+      );
+
+      setProjectNames(["All", ...filterProjectNamesFromProjects]);
+    } else {
+      setProjectNames([]);
+    }
+  }, [projects]);
+
+  const fetchLogsDataToDownload = useCallback(async (params) => {
+    try {
+      const response = await axios.get(`${API}/getLogsData`, {
+        params,
+        timeout: 30000, // 30 second timeout
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching logs data:", error);
+      throw new Error(
+        error.response?.data?.message ||
+          "Failed to fetch logs data. Please try again."
+      );
+    }
+  }, []);
+
+  const downloadFetchAllProjectLogsResponse = useCallback(async (data) => {
+    try {
+      const response = await axios.post(
+        `${API}/employee_overview/fetchAllProjectLogsPerEmployee`,
+        data,
+        { timeout: 30000 } // 30 second timeout
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching all project logs:", error);
+      throw new Error(
+        error.response?.data?.message ||
+          "Failed to fetch all project logs. Please try again."
+      );
+    }
+  }, []);
 
   const handleDownloadComplete = useCallback(() => {
     setIsDownloading(false);
-    isDownloadingRef.current = false;
-    downloadTypeRef.current = "";
-    apiCallMadeRef.current = false;
+    setError(null);
   }, []);
 
   const handleFetchLogs = async () => {
-    if (isDownloadingRef.current) return;
+    if (isDownloading) return;
 
     if (!isDateRangeValid) {
       toast.error("To date cannot be before from date");
       return;
     }
 
-    if (isFormValid) {
-      isDownloadingRef.current = true;
-      apiCallMadeRef.current = true;
-      setIsDownloading(true);
-
-      try {
-        if (downloadAllProjects) {
-          downloadTypeRef.current = "all";
-          dispatch(
-            downloadFetchAllProjectLogsResponse({
-              from_date: fromDate,
-              to_date: toDate,
-              employeeName: employee,
-            })
-          );
-        } else {
-          downloadTypeRef.current = "single";
-          dispatch(
-            fetchLogsDataToDownload({
-              from_date: fromDate,
-              to_date: toDate,
-              employeeName: employee,
-              projectName: project,
-            })
-          );
-        }
-      } catch (error) {
-        console.error("Error fetching logs:", error);
-        toast.error("Failed to download logs");
-        handleDownloadComplete();
-      }
-    } else {
+    if (!isFormValid) {
       toast.warn("Please fill all fields correctly");
+      return;
+    }
+
+    setIsDownloading(true);
+    setError(null);
+
+    try {
+      let logsData;
+
+      if (project == "All") {
+        // Download logs for all projects
+        logsData = await downloadFetchAllProjectLogsResponse({
+          from_date: fromDate,
+          to_date: toDate,
+          employeeName: employee,
+        });
+
+        // Process the data immediately
+        if (logsData?.results?.length > 0) {
+          const fileName = `Prakalp_${employee}_AllProjects_Logs_${fromDate}_to_${toDate}`;
+          await exportToExcel(logsData.results, fileName);
+          toast.success("All project logs downloaded successfully");
+        } else {
+          toast.info("No logs found for the selected criteria");
+        }
+      } else {
+        // Download logs for single project
+        logsData = await fetchLogsDataToDownload({
+          from_date: fromDate,
+          to_date: toDate,
+          employeeName: employee,
+          projectName: project,
+        });
+
+        if (logsData?.data?.length > 0) {
+          const fileName = `Prakalp_${employee}_${project}_Logs_${fromDate}_to_${toDate}`;
+          await exportToExcel(logsData.data, fileName);
+          toast.success("Logs downloaded successfully");
+        } else {
+          toast.info("No logs found for the selected criteria");
+        }
+      }
+
+      handleDownloadComplete();
+    } catch (error) {
+      console.error("Error downloading logs:", error);
+      const errorMessage = error.message || "Failed to download logs";
+      setError(errorMessage);
+      toast.error(errorMessage);
+      handleDownloadComplete();
     }
   };
 
-  // Handle download for single project logs
+  // Safety timeout
   useEffect(() => {
-    // Only process if we're downloading for single project and API call was made
-    if (
-      isDownloading &&
-      downloadTypeRef.current === "single" &&
-      apiCallMadeRef.current &&
-      employeeLogsDataToDownload !== undefined
-    ) {
-
-      if (employeeLogsDataToDownload?.length > 0) {
-        try {
-          const fileName = `Prakalp_${employee}_${project}_Logs_${fromDate}_to_${toDate}`;
-          exportToExcel(employeeLogsDataToDownload, fileName);
-          toast.success("Logs downloaded successfully");
-        } catch (error) {
-          console.error("Error exporting to Excel:", error);
-          toast.error("Failed to export logs to Excel");
+    let timer;
+    if (isDownloading) {
+      timer = setTimeout(() => {
+        if (isDownloading) {
+          console.warn("Download timeout - resetting state");
+          toast.info("Download taking longer than expected. Please try again.");
+          handleDownloadComplete();
         }
-      } else {
-        toast.info("No logs found for the selected criteria");
-      }
-
-      handleDownloadComplete();
+      }, 45000); // 45 second timeout
     }
-  }, [
-    employeeLogsDataToDownload,
-    isDownloading,
-    employee,
-    project,
-    fromDate,
-    toDate,
-    handleDownloadComplete,
-  ]);
-
-  // Handle download for all project logs
-  useEffect(() => {
-    // Only process if we're downloading for all projects and API call was made
-    if (
-      isDownloading &&
-      downloadTypeRef.current === "all" &&
-      apiCallMadeRef.current &&
-      allProjectLogs !== undefined &&
-      !logsDataLoading // Ensure the API call is complete
-    ) {
-
-      if (logsDataError) {
-        // Handle API error
-        toast.error("Failed to fetch logs data");
-        handleDownloadComplete();
-        return;
-      }
-
-      if (allProjectLogs.length > 0) {
-        try {
-          const fileName = `Prakalp_${employee}_AllProjects_Logs_${fromDate}_to_${toDate}`;
-          exportToExcel(allProjectLogs, fileName);
-          toast.success("All project logs downloaded successfully");
-        } catch (error) {
-          console.error("Error exporting to Excel:", error);
-          toast.error("Failed to export logs to Excel");
-        }
-      } else {
-        toast.info("No logs found for the selected criteria");
-      }
-
-      // Reset the data after download
-      dispatch(setAllProjectsLogs([]));
-      handleDownloadComplete();
-    }
-  }, [
-    allProjectLogs,
-    isDownloading,
-    employee,
-    fromDate,
-    toDate,
-    logsDataLoading,
-    logsDataError,
-    handleDownloadComplete,
-    dispatch,
-  ]);
-
-  // Handle case where API returns empty data but we're still in downloading state
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (isDownloading && apiCallMadeRef.current) {
-        // If we've been downloading for more than 10 seconds without data, show error
-        toast.info("No logs found for the selected criteria");
-        handleDownloadComplete();
-      }
-    }, 10000); // 10 second timeout
-
     return () => clearTimeout(timer);
   }, [isDownloading, handleDownloadComplete]);
 
@@ -245,31 +205,23 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
       setToDate(getCurrentDate());
       setIsDownloading(false);
       setDownloadAllProjects(false);
-      isDownloadingRef.current = false;
-      downloadTypeRef.current = "";
-      apiCallMadeRef.current = false;
-
-      // Reset the Redux state when modal closes
-      dispatch(setAllProjectsLogs([]));
+      setError(null);
       onClose();
     }
-  }, [onClose, isDownloading, dispatch, getFirstDateOfCurrentMonth, getCurrentDate]);
+  }, [onClose, isDownloading, getFirstDateOfCurrentMonth, getCurrentDate]);
 
-  // Handle checkbox change
-  const handleCheckboxChange = (event) => {
-    setDownloadAllProjects(event.target.checked);
-    if (event.target.checked) {
-      setProject("");
-    }
-  };
+  // const handleCheckboxChange = (event) => {
+  //   setDownloadAllProjects(event.target.checked);
+  //   if (event.target.checked) {
+  //     setProject("");
+  //   }
+  // };
 
-  // Handle backdrop click (clicking outside the modal)
   const handleBackdropClick = useCallback(() => {
     if (!isDownloading) {
       handleClose();
     }
   }, [isDownloading, handleClose]);
-
 
   return (
     <Dialog
@@ -283,9 +235,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
       <DialogTitle>
         <Box display="flex" alignItems="center">
           Download Logs
-          {isDownloading && (
-            <CircularProgress size={20} sx={{ ml: 2 }} />
-          )}
+          {isDownloading && <CircularProgress size={20} sx={{ ml: 2 }} />}
         </Box>
       </DialogTitle>
 
@@ -322,7 +272,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
                 <MenuItem value="">
                   <em>-- Select Project --</em>
                 </MenuItem>
-                {allProjects.map((proj) => (
+                {projectNames?.map((proj) => (
                   <MenuItem key={proj} value={proj}>
                     {proj}
                   </MenuItem>
@@ -331,7 +281,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
             </FormControl>
           </Grid>
 
-          <Grid item xs={12}>
+          {/* <Grid item xs={12}>
             <FormControlLabel
               control={
                 <Checkbox
@@ -343,7 +293,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
               }
               label="Download All Project Logs"
             />
-          </Grid>
+          </Grid> */}
 
           {/* From Date */}
           <Grid item xs={12} sm={6}>
@@ -376,6 +326,14 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
               disabled={isDownloading}
             />
           </Grid>
+
+          {error && (
+            <Grid item xs={12}>
+              <Typography sx={{ color: "error.main", marginLeft: 1 }}>
+                Error: {error}
+              </Typography>
+            </Grid>
+          )}
 
           <Grid item xs={12}>
             <Typography sx={{ color: "red", marginLeft: 1 }}>
