@@ -57,7 +57,6 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
     ? employee && fromDate && toDate && isDateRangeValid
     : employee && project && fromDate && toDate && isDateRangeValid;
 
-  // Reset form when dialog opens
   useEffect(() => {
     if (isOpen) {
       setEmployee(empName || "");
@@ -75,7 +74,8 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
       const filterProjectNamesFromProjects = projects.map(
         (element) => element.projectName
       );
-      setProjectNames(filterProjectNamesFromProjects);
+
+      setProjectNames(["All", ...filterProjectNamesFromProjects]);
     } else {
       setProjectNames([]);
     }
@@ -138,7 +138,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
     try {
       let logsData;
 
-      if (downloadAllProjects) {
+      if (project == "All") {
         // Download logs for all projects
         logsData = await downloadFetchAllProjectLogsResponse({
           from_date: fromDate,
@@ -210,12 +210,12 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
     }
   }, [onClose, isDownloading, getFirstDateOfCurrentMonth, getCurrentDate]);
 
-  const handleCheckboxChange = (event) => {
-    setDownloadAllProjects(event.target.checked);
-    if (event.target.checked) {
-      setProject("");
-    }
-  };
+  // const handleCheckboxChange = (event) => {
+  //   setDownloadAllProjects(event.target.checked);
+  //   if (event.target.checked) {
+  //     setProject("");
+  //   }
+  // };
 
   const handleBackdropClick = useCallback(() => {
     if (!isDownloading) {
@@ -281,7 +281,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
             </FormControl>
           </Grid>
 
-          <Grid item xs={12}>
+          {/* <Grid item xs={12}>
             <FormControlLabel
               control={
                 <Checkbox
@@ -293,7 +293,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
               }
               label="Download All Project Logs"
             />
-          </Grid>
+          </Grid> */}
 
           {/* From Date */}
           <Grid item xs={12} sm={6}>

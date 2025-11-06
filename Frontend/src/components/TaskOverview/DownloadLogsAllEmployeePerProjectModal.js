@@ -55,7 +55,8 @@ const DownloadLogsAllEmployeePerProjectModal = ({
       try {
         const response = await axios.get(`${API}/getAllEmployees`);
         const data = response.data?.results || [];
-        setEmployees(data);
+        console.log("Employee data is ", data);
+        setEmployees([{ id: 0, Name: "All" }, ...data]);
       } catch (error) {
         console.error("Error fetching employees:", error);
         toast.error("Failed to load employees");
@@ -122,7 +123,6 @@ const DownloadLogsAllEmployeePerProjectModal = ({
   };
 
   const handleFetchLogs = async () => {
-    console.log("handleFetchLogs started");
 
     if (isDownloadingRef.current) {
       console.log("Download already in progress");
@@ -144,6 +144,10 @@ const DownloadLogsAllEmployeePerProjectModal = ({
 
     try {
       console.log("Fetching logs data...");
+
+      console.log("handleFetchLogs");
+      console.log("employee", employee);
+
       const data = await fetchLogsData(fromDate, toDate, employee, project);
 
       if (data && data.length > 0) {

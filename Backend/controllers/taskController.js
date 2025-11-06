@@ -2237,9 +2237,8 @@ exports.fetchAllProjectLogsPerEmployee = async (req, res) => {
   try {
     const { from_date, to_date, employeeName } = req.body;
 
-
-    console.table({from_date, to_date, employeeName});
-
+    console.log("fetchAllProjectLogsPerEmployee");
+    console.log("employeeName is", employeeName);
 
     if (!from_date || !to_date) {
       return res.status(400).json({
