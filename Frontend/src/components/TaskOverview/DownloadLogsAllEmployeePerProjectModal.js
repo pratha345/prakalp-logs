@@ -55,7 +55,6 @@ const DownloadLogsAllEmployeePerProjectModal = ({
       try {
         const response = await axios.get(`${API}/getAllEmployees`);
         const data = response.data?.results || [];
-        console.log("Employee data is ", data);
         setEmployees([{ id: 0, Name: "All" }, ...data]);
       } catch (error) {
         console.error("Error fetching employees:", error);
@@ -123,9 +122,7 @@ const DownloadLogsAllEmployeePerProjectModal = ({
   };
 
   const handleFetchLogs = async () => {
-
     if (isDownloadingRef.current) {
-      console.log("Download already in progress");
       return;
     }
 
@@ -143,11 +140,6 @@ const DownloadLogsAllEmployeePerProjectModal = ({
     setIsDownloading(true);
 
     try {
-      console.log("Fetching logs data...");
-
-      console.log("handleFetchLogs");
-      console.log("employee", employee);
-
       const data = await fetchLogsData(fromDate, toDate, employee, project);
 
       if (data && data.length > 0) {
@@ -156,30 +148,21 @@ const DownloadLogsAllEmployeePerProjectModal = ({
         // Direct export after fetching data
         try {
           await exportToExcel(data, fileName);
-          console.log("Excel export completed successfully");
           toast.success("Logs downloaded successfully");
 
           setAllProjectsLogs([]);
         } catch (exportError) {
           console.error("Error in exportToExcel:", exportError);
 
-          // Debug the data structure
-          if (data[0]) {
-            console.log("Data structure keys:", Object.keys(data[0]));
-            console.log("First row sample:", data[0]);
-          }
-
           toast.error("Failed to export to Excel format");
         }
       } else {
-        console.log("No logs data found");
         toast.info("No logs found for the selected criteria");
       }
     } catch (error) {
       console.error("Error in handleFetchLogs:", error);
       toast.error("Failed to download logs");
     } finally {
-      console.log("Download process completed");
       setIsDownloading(false);
       isDownloadingRef.current = false;
     }
