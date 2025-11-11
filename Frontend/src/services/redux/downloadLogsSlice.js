@@ -1,6 +1,6 @@
 import { createSlice} from "@reduxjs/toolkit";
 
-const API = process.env.REACT_APP_API_BASE_URL;
+
 
 const initialValue = {
   isDownloadModalOpen: false,
