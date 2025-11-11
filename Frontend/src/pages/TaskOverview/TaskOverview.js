@@ -15,6 +15,7 @@ import funnel from "../../assets/images/icons/Funnel.svg";
 import funnelFilled from "../../assets/images/icons/FunnelFilled.svg";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 import { useSelector } from "react-redux";
+import { fetchEmployees } from "../../services/redux/taskOverviewSlice.js";
 import DownloadLogsAllEmployeePerProjectModal from "../../components/TaskOverview/DownloadLogsAllEmployeePerProjectModal.js";
 import {
   closeDownloadLogsModal,
@@ -28,22 +29,21 @@ import {
   faPlus,
   faMinus,
 } from "@fortawesome/free-solid-svg-icons";
-
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import PendingTask from "../../components/TaskOverview/PendingTask.js";
 
 const today = new Date();
-today.setHours(0, 0, 0, 0);
+today.setHours(0, 0, 0, 0); // Normalize to compare only t
 
 const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const seconds2dayhrmin = (ss) => {
   const s = ss % 60;
-  const h = Math.floor((ss % 28800) / 3600);
+  const h = Math.floor((ss % 28800) / 3600); // 8 hours = 28,800 seconds
+  const d = Math.floor((ss % 230400) / 28800); // 8 hours * 30 days = 230,400 seconds
   const m = Math.floor((ss % 3600) / 60);
-  const d = Math.floor((ss % 230400) / 28800);
 
   const formattedH = h < 10 ? "0" + h : h;
   const formattedM = m < 10 ? "0" + m : m;
@@ -122,7 +122,7 @@ function TaskOverview() {
     inactiveprojects: true,
   });
   const [showPendingTask, setShowPendingTask] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+
   var userData = getUserDataFromToken();
 
   useEffect(() => {
@@ -150,52 +150,14 @@ function TaskOverview() {
     }, 7000);
 
     return () => {
-      clearInterval(timer);
-      clearTimeout(timeout);
+      clearInterval(timer); // Clean up the timer when component unmounts or when changing state
+      clearTimeout(timeout); // Clean up the timeout to prevent memory leaks
     };
   }, []);
 
-  // Infinite scroll observer
-  useEffect(() => {
-    if (!hasMore || isLoadingMore) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
-          loadMoreProjects();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    const currentTarget = observerTarget.current;
-    if (currentTarget) {
-      observer.observe(currentTarget);
-    }
-
-    return () => {
-      if (currentTarget) {
-        observer.unobserve(currentTarget);
-      }
-    };
-  }, [hasMore, isLoadingMore]);
-
-  const loadMoreProjects = useCallback(async () => {
-    if (isLoadingMore || !hasMore) return;
-
-    setIsLoadingMore(true);
-    await fetchProjects(currentPage + 1, false);
-    setIsLoadingMore(false);
-  }, [currentPage, isLoadingMore, hasMore]);
-
   const handlefetchProjects = () => {
-    setCurrentPage(1);
-    setProjects([]);
-    setHasMore(true);
-    fetchProjects(1, true);
+    fetchProjects();
   };
-
-  // ... (keep all your existing handler functions as they are)
 
   const toggleShowComplete = (e) => {
     e.stopPropagation();
@@ -227,12 +189,12 @@ function TaskOverview() {
 
   useEffect(() => {
     const newDates = [];
-    const baseDate = new Date(today);
-    baseDate.setUTCHours(0, 0, 0, 0);
+    const baseDate = new Date(today); // Use the original Date object
+    baseDate.setUTCHours(0, 0, 0, 0); // Ensure UTC midnight
 
     for (let i = 0; i < 7; i++) {
       const newDate = new Date(baseDate);
-      newDate.setUTCDate(baseDate.getUTCDate() + startDateIndex + i);
+      newDate.setUTCDate(baseDate.getUTCDate() + startDateIndex + i); // Use UTC functions
 
       const formattedDate = newDate.toISOString().split("T")[0]; // YYYY-MM-DD
 
@@ -244,8 +206,8 @@ function TaskOverview() {
           day: "numeric",
           timeZone: "UTC", // Ensure UTC formatting
         }),
-        day: daysOfWeek[newDate.getUTCDay()],
-        isSunday: newDate.getUTCDay() === 0,
+        day: daysOfWeek[newDate.getUTCDay()], // Use UTC day
+        isSunday: newDate.getUTCDay() === 0, // Check UTC Sunday
       });
     }
 
@@ -505,6 +467,7 @@ function TaskOverview() {
   };
 
   useEffect(() => {
+    // Set initial width
     updateTableWidth();
 
     // Add resize event listener
@@ -519,7 +482,6 @@ function TaskOverview() {
   const handleOpenSettingsDialog = () => {
     setSettingsDialogOpen(true);
   };
-
   const handleCloseSettingsDialog = () => {
     setSettingsDialogOpen(false);
   };
@@ -535,10 +497,7 @@ function TaskOverview() {
   const handleFilterSave = (newFilterOptions) => {
     setLoading(true);
     setFilterOptions(newFilterOptions);
-    setCurrentPage(1);
-    setProjects([]);
-    setHasMore(true);
-    fetchProjects(1, true, newFilterOptions);
+    fetchProjects(newFilterOptions);
   };
 
   const handleTaskSaved = () => {
@@ -587,9 +546,9 @@ function TaskOverview() {
               dates={dates}
               onTaskSaved={handleTaskSaved}
               onSaveFetchProjects={handlefetchProjects}
-              settingsDialogOpen={settingsDialogOpen}
-              onSettingsClose={handleCloseSettingsDialog}
-              onOpenSettingsDialog={handleOpenSettingsDialog}
+              settingsDialogOpen={settingsDialogOpen} // Pass open state to Navbar
+              onSettingsClose={handleCloseSettingsDialog} // Pass close handler to Navbar
+              onOpenSettingsDialog={handleOpenSettingsDialog} // Pass open handler to Navbar
             />
           )}
           <table
@@ -668,10 +627,10 @@ function TaskOverview() {
                 </th>
                 {dates.map((date, index) => {
                   const currentDate = new Date(date.date);
-                  currentDate.setHours(0, 0, 0, 0);
+                  currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
 
                   const isSunday = currentDate.getDay() === 0;
-                  const isToday = currentDate.getTime() === today.getTime();
+                  const isToday = currentDate.getTime() === today.getTime(); // Check if it's today
 
                   return (
                     <th
@@ -851,14 +810,12 @@ function TaskOverview() {
               )}
             </tbody>
           </table>
-
-          {/* Rest of your modal components remain the same */}
           {showAddTaskModal && (
             <AddTaskModal
               open={showAddTaskModal}
               onClose={handleCloseAddTaskModal}
               projectName={projectName}
-              onSaveFetchProjects={handlefetchProjects}
+              onSaveFetchProjects={handlefetchProjects} // Pass the default function
               onTaskSaved={handleTaskSaved}
             />
           )}
