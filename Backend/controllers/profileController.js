@@ -883,7 +883,6 @@ exports.enableEmployee = (req, res) => {
 exports.getLogsData = async (req, res) => {
   try {
     const { from_date, to_date, employeeName, projectName } = req.query;
-    console.table({ from_date, to_date, employeeName, projectName });
 
     if (!from_date || !to_date || !employeeName || !projectName) {
       return res.status(400).json({
