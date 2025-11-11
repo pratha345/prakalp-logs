@@ -1,6 +1,6 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 
-const API = process.env.REACT_APP_API_BASE_URL;
+
 
 // Initial state
 const initialState = {
