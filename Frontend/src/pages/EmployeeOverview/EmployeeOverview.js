@@ -40,7 +40,6 @@ function EmployeeOverview() {
   );
 
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   useEffect(() => {
     if (!localStorage.getItem("token")) {
@@ -51,13 +50,6 @@ function EmployeeOverview() {
     const storedValue = localStorage.getItem("showEmpCompletedTasks");
     return JSON.parse(storedValue) || false; // Ensure a default value
   });
-
-
-   useEffect(() => {
-      dispatch(fetchProjectsNames());
-    }, [dispatch]);
-
-
   const [showExpand, setShowExpand] = useState({});
   const [projects, setProjects] = useState([]);
   const [editEmployeeOpen, setEditEmployeeOpen] = useState(false);
@@ -72,11 +64,6 @@ function EmployeeOverview() {
   const dateRef = useRef(null);
   const [loading, setLoading] = useState(true); // Default is loading
   const [projectsCount, setProjectsCount] = useState({});
-  const [selectedEmployee, setSelectedEmployee] = useState(null);
-
-  const isDownloadModalOpen = useSelector(
-    (state) => state.downloadLogsReducer.isDownloadModalOpen
-  );
 
   const [showDownloadLogsModal, setDownloadLogsModal] = useState(false);
 
@@ -112,8 +99,6 @@ function EmployeeOverview() {
       dateWidth: dateWidth,
     });
   };
-
-
 
   useEffect(() => {
     window.addEventListener("resize", updateColumnWidths);
@@ -211,6 +196,7 @@ function EmployeeOverview() {
   };
 
   // tbody
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employees, setEmployees] = useState([]);
 
   const fetchEmployees = async () => {
@@ -391,6 +377,7 @@ function EmployeeOverview() {
     setEditEmployeeOpen(false);
     fetchEmployees();
   };
+  const memoizedEmployees = useMemo(() => employees, [employees]);
 
   const handleDownloadLogs = (employee) => {
     setSelectedEmployee(employee);

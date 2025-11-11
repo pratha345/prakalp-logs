@@ -29,7 +29,6 @@ import {
   faMinus,
 } from "@fortawesome/free-solid-svg-icons";
 
-
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
@@ -123,7 +122,7 @@ function TaskOverview() {
     inactiveprojects: true,
   });
   const [showPendingTask, setShowPendingTask] = useState(false);
-
+  const [hasMore, setHasMore] = useState(true);
   var userData = getUserDataFromToken();
 
   useEffect(() => {
@@ -188,8 +187,6 @@ function TaskOverview() {
     await fetchProjects(currentPage + 1, false);
     setIsLoadingMore(false);
   }, [currentPage, isLoadingMore, hasMore]);
-
-
 
   const handlefetchProjects = () => {
     setCurrentPage(1);
