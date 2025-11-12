@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import TaskInfoDialog from "./TaskInfoPopup";
+
 import {
   faEye,
   faEyeSlash,
@@ -18,6 +19,7 @@ import TaskCompletePopup from "./TaskCompletePopup";
 import AssignTaskDialog from "../Navbar/Dropdown/Assign Task/AssignTask";
 import { format } from "date-fns";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
+import { useSelector } from "react-redux";
 
 function getTaskStatusColor(status, approved) {
   if (approved === 1) {
@@ -62,9 +64,13 @@ const IndividualTaskView = ({
   const [assignActivity, setAssignActivity] = useState({});
   const [assignTime, setAssignTime] = useState("");
 
+
+
   const location = useLocation();
   const currentPage =
     location.pathname === "/employeeOverview" ? "employee" : "task";
+
+
 
   const seconds2hrmin = (ss) => {
     const h = Math.floor(ss / 3600); // Total hours
@@ -110,15 +116,13 @@ const IndividualTaskView = ({
         format(new Date(item.date), "yyyy-MM-dd")
       );
       const role = currentPage === "employee" ? "Employee" : userData.Type;
-      // console.log("fd role - ", role);
-      // Adjust role based on page
       const responses = await Promise.all(
         formattedDates.map((formattedDate) =>
           axios.post(`${process.env.REACT_APP_API_BASE_URL}/indViewPATimes`, {
             projectName: project.projectName,
             dates: [formattedDate],
             role,
-            id: employee.id ?? userData.id, // Pass the employee's id for the Employee role
+            id: employee.id ?? userData.id,
           })
         )
       );
@@ -188,22 +192,32 @@ const IndividualTaskView = ({
   };
 
   const handleOpenAssignTaskDialog = (
-    empid,
-    tasktimeemp,
-    Activity,
-    timingId
+    empid = "",
+    tasktimeemp = null,
+    Activity = "",
+    timingId = "",
+    currentDate = null
   ) => {
     setAssignTaskDialogOpen(true);
     setAssignProject(project.projectName);
     setAssignTask(task.taskId);
     setAssignEmpName(empid);
-    setAssignDate(formatDate(tasktimeemp));
+    
+    // Use the provided currentDate if available, otherwise use tasktimeemp or first date
+    if (currentDate) {
+      setAssignDate(formatDate(currentDate));
+    } else if (tasktimeemp) {
+      setAssignDate(formatDate(tasktimeemp));
+    } else {
+      setAssignDate(formatDate(dates[0].date));
+    }
+    
     setAssignActivity(Activity);
     setAssignTime(timingId);
   };
 
   const handleCloseAssignTaskDialog = () => {
-    setAssignTaskDialogOpen(false); // <-- Close the assign task dialog
+    setAssignTaskDialogOpen(false);
   };
 
   return (
@@ -270,7 +284,6 @@ const IndividualTaskView = ({
                 onClick={handleOpenDeleteTaskDialog}
               />
             )}
-            {/* <FontAwesomeIcon icon={faTrashAlt} title='Delete Task' style={{ float: 'right', cursor: 'pointer', color: 'red', paddingTop: '0.2rem', paddingLeft: '0.5rem', paddingRight: '0.4rem' }} onClick={handleOpenDeleteTaskDialog} /> */}
             <FontAwesomeIcon
               icon={faPencilAlt}
               title="Edit Task"
@@ -385,13 +398,6 @@ const IndividualTaskView = ({
             />
           )}
 
-          {/* {localShowTimeDetails && (
-            <div className="card-body text-left" style={{ padding: '0', fontSize: '11px', height: 'auto', width: '13rem', marginLeft: '0.2rem', marginBottom: '0.2rem' }}>
-              R: {seconds2dayhrmin(task.taskRequiredTime)}
-              <br />
-              T: {seconds2dayhrmin(task.taskActualTime)}
-            </div>
-          )} */}
           {localShowTimeDetails && (
             <div
               className="card"
@@ -460,6 +466,30 @@ const IndividualTaskView = ({
                       fontSize: "13px",
                       position: "relative",
                     }}
+                    onClick={() => {
+                      // Get the first timing entry for this date and task
+                      const timingsForThisDate = taskTimings[i]?.filter((timing) => timing.taskid === task.taskId) || [];
+                      const firstTiming = timingsForThisDate[0];
+                      
+                      if (firstTiming) {
+                        // If timing exists, open dialog with existing assignment data
+                        handleOpenAssignTaskDialog(
+                          firstTiming.empid,
+                          firstTiming.tasktimeemp,
+                          firstTiming.Activity,
+                          firstTiming.planned
+                        );
+                      } else {
+                        // If no timing exists, open dialog with project/task info and CURRENT DATE
+                        handleOpenAssignTaskDialog(
+                          "", // empty empid
+                          null, // no tasktimeemp
+                          "", // empty activity
+                          "", // empty timingId
+                          date.date // pass the current column date
+                        );
+                      }
+                    }}
                   >
                     {loading && (
                       <div
@@ -490,14 +520,15 @@ const IndividualTaskView = ({
                             <span
                               key={timing.id}
                               style={{ cursor: "pointer" }}
-                              onClick={() =>
+                              onClick={(e) => {
+                                e.stopPropagation(); // Prevent triggering the TD click
                                 handleOpenAssignTaskDialog(
                                   timing.empid,
                                   timing.tasktimeemp,
                                   timing.Activity,
                                   timing.planned
-                                )
-                              }
+                                );
+                              }}
                             >
                               <span>{timing.nickname}</span>
                               <span
