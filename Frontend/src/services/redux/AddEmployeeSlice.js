@@ -1,11 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialValue = {
-  addEmployeeModal: false
+  addEmployeeModal: false,
 };
 
 const addEmployeeSlice = createSlice({
-  name: 'add_employee',
+  name: "add_employee",
   initialState: initialValue,
   reducers: {
     openAddProjectModal: (state) => {
@@ -13,11 +13,11 @@ const addEmployeeSlice = createSlice({
     },
     closeAddProjectModal: (state) => {
       state.addEmployeeModal = false;
-    }
-  }
+    },
+  },
 });
 
 // Corrected the export statement
-export const { openAddProjectModal, closeAddProjectModal } = addEmployeeSlice.actions; 
+export const { openAddProjectModal, closeAddProjectModal } =
+  addEmployeeSlice.actions;
 export default addEmployeeSlice.reducer;
- 

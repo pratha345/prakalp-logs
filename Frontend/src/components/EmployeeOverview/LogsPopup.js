@@ -1,10 +1,31 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import {
-  Dialog, DialogActions, DialogContent, DialogTitle, Button, TextField, FormControl, Select, MenuItem, Box, Typography,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, styled, Checkbox, FormControlLabel, FormLabel, InputLabel,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Button,
+  TextField,
+  FormControl,
+  Select,
+  MenuItem,
+  Box,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  styled,
+  Checkbox,
+  FormControlLabel,
+  FormLabel,
+  InputLabel,
 } from "@mui/material";
-import DisabledByDefaultIcon from '@mui/icons-material/DisabledByDefault';
+import DisabledByDefaultIcon from "@mui/icons-material/DisabledByDefault";
 import { format, subDays } from "date-fns";
 import { ArrowUpward, ArrowDownward } from "@mui/icons-material"; // Import arrow icons for sorting
 
@@ -20,13 +41,13 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   const [totalItems, setTotalItems] = useState(0);
   const [noProjectFound, setNoProjectFound] = useState(true);
   const [projectFound, setProjectFound] = useState(false);
-  // Actual applied filters 
+  // Actual applied filters
   const [selectedProjects, setSelectedProjects] = useState([]);
   const [selectedTasks, setSelectedTasks] = useState([]);
   const [selectAllProjects, setSelectAllProjects] = useState(true); // Set to true by default
   const [selectAllTasks, setSelectAllTasks] = useState(true); // Set to true by default
   const [ApplyProject, setApplyProject] = useState(false);
-  const [pageLength, setPageLength] = useState(10);
+  const [pageLength, setPageLength] = useState(25);
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredTasks, setFilteredTasks] = useState([]);
   // Temporary selection states
@@ -121,7 +142,6 @@ const LogsPopup = ({ open, handleClose, employee }) => {
     }
   }, [open, fromDate, toDate, currentPage, employee]);
 
-
   const handlePrevious = () => {
     setCurrentPage(Math.max(currentPage - 1, 1));
   };
@@ -131,7 +151,6 @@ const LogsPopup = ({ open, handleClose, employee }) => {
       Math.min(currentPage + 1, Math.ceil(totalItems / pageLength))
     );
   };
-
 
   const initializeSelectedItems = (data) => {
     const projects = [...new Set(data.map((log) => log.projectName))];
@@ -145,14 +164,15 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   const handleCheckboxChange = (event) => {
     const { value, checked, name } = event.target;
 
-
     if (name === "project") {
       if (checked) {
         setApplyButtonShow(true);
         setTempSelectedProjects((prev) => [...prev, value]);
       } else {
         setApplyButtonShow(false);
-        setTempSelectedProjects((prev) => prev.filter((item) => item !== value));
+        setTempSelectedProjects((prev) =>
+          prev.filter((item) => item !== value)
+        );
       }
     } else if (name === "task") {
       if (checked) {
@@ -176,11 +196,11 @@ const LogsPopup = ({ open, handleClose, employee }) => {
     );
     setFilteredTasks([...new Set(filtered.map((log) => log.taskName))]);
 
-    setApplyProject(true);  // Indicate that filtering has been applied
+    setApplyProject(true); // Indicate that filtering has been applied
 
     // Close the project and task dropdowns manually
     setProjectDropdownOpen(false); // Close the project dropdown
-    setTaskDropdownOpen(false);    // Close the task dropdown (if opened)
+    setTaskDropdownOpen(false); // Close the task dropdown (if opened)
   };
 
   // Opening/closing the project dropdown
@@ -192,7 +212,6 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   const handleTaskDropdownToggle = () => {
     setTaskDropdownOpen((prev) => !prev);
   };
-
 
   // Handle 'Select All' for projects
   const handleSelectAllChange = (e, type) => {
@@ -230,7 +249,7 @@ const LogsPopup = ({ open, handleClose, employee }) => {
 
   // Sync 'Select All' for tasks
   useEffect(() => {
-    const relevantSelectedTasks = tempSelectedTasks.filter(task =>
+    const relevantSelectedTasks = tempSelectedTasks.filter((task) =>
       filteredTasks.includes(task)
     );
     if (relevantSelectedTasks.length === filteredTasks.length) {
@@ -269,9 +288,6 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   //   )
   //   .slice((currentPage - 1) * pageLength, currentPage * pageLength);
 
-
-
-
   const renderSortIcon = (column) => {
     if (sortConfig.key === column) {
       return sortConfig.direction === "asc" ? (
@@ -295,8 +311,8 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   // Apply sorting to the filteredLogs array
   const sortedLogs = [...filteredLogs].sort((a, b) => {
     if (sortConfig.key) {
-      let compareA = a[sortConfig.key] || ''; // In case of null/undefined values
-      let compareB = b[sortConfig.key] || '';
+      let compareA = a[sortConfig.key] || ""; // In case of null/undefined values
+      let compareB = b[sortConfig.key] || "";
 
       // Convert date strings to Date objects for comparison
       if (sortConfig.key === "date") {
@@ -329,7 +345,19 @@ const LogsPopup = ({ open, handleClose, employee }) => {
   const lastItem = Math.min(currentPage * pageLength, totalItems);
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="xl" fullWidth>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      maxWidth="xl"
+      fullWidth
+      scroll="paper"
+      PaperProps={{
+        style: {
+          height: "90vh",
+          maxHeight: "90vh",
+        },
+      }}
+    >
       <DialogTitle
         style={{
           padding: "3px",
@@ -359,8 +387,8 @@ const LogsPopup = ({ open, handleClose, employee }) => {
         <Box
           display="flex"
           alignItems="center"
-          flexWrap="wrap"
-          sx={{ borderBottom: 1, borderColor: "divider", mb: 1 }}
+          gap={2}
+          sx={{ borderBottom: 1, borderColor: "divider", mb: 1, pb: 1 }}
         >
           <Typography variant="body2" sx={{ pr: 1 }}>
             From<sup style={{ color: "red" }}>*</sup>
@@ -374,7 +402,12 @@ const LogsPopup = ({ open, handleClose, employee }) => {
               inputProps: { max: format(new Date(), "yyyy-MM-dd") },
             }}
             size="small"
-            sx={{ mr: 2, minWidth: "130px", width: "25vw", marginBottom: "0.5rem" }}
+            sx={{
+              mr: 2,
+              minWidth: "130px",
+              width: "25vw",
+              marginBottom: "0.5rem",
+            }}
           />
 
           <Typography variant="body2" sx={{ pr: 1 }}>
@@ -389,7 +422,12 @@ const LogsPopup = ({ open, handleClose, employee }) => {
               inputProps: { max: format(new Date(), "yyyy-MM-dd") },
             }}
             size="small"
-            sx={{ mr: 2, minWidth: "130px", width: "25vw", marginBottom: "0.5rem" }}
+            sx={{
+              mr: 2,
+              minWidth: "130px",
+              width: "25vw",
+              marginBottom: "0.5rem",
+            }}
           />
 
           {/* No project found */}
@@ -413,6 +451,31 @@ const LogsPopup = ({ open, handleClose, employee }) => {
             </FormControl>
           )}
 
+          <Box display="flex" alignItems="center" gap={1}>
+            <FormLabel>Show</FormLabel>
+            <FormControl size="small" sx={{ minWidth: "80px" }}>
+              <Select
+                value={pageLength}
+                onChange={(e) => setPageLength(e.target.value)}
+                displayEmpty
+              >
+                {[10, 25, 50, 100].map((length) => (
+                  <MenuItem key={length} value={length}>
+                    {length}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormLabel>entries</FormLabel>
+          </Box>
+
+          <TextField
+            size="small"
+            placeholder="Search..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            sx={{ width: "200px" }}
+          />
           {/* Project dropdown */}
           {projectFound && (
             <FormControl size="small" sx={{ mr: 2, minWidth: "11rem" }}>
@@ -445,25 +508,31 @@ const LogsPopup = ({ open, handleClose, employee }) => {
 
                 <hr style={{ margin: "0", width: "100%" }} />
 
-                {[...new Set(logs.map((log) => log.projectName))].map((project, i) => (
-                  <MenuItem key={i} value={project} dense>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          name="project"
-                          checked={tempSelectedProjects.includes(project)}
-                          onChange={handleCheckboxChange}
-                          value={project}
-                        />
-                      }
-                      label={project}
-                    />
-                  </MenuItem>
-                ))}
+                {[...new Set(logs.map((log) => log.projectName))].map(
+                  (project, i) => (
+                    <MenuItem key={i} value={project} dense>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            name="project"
+                            checked={tempSelectedProjects.includes(project)}
+                            onChange={handleCheckboxChange}
+                            value={project}
+                          />
+                        }
+                        label={project}
+                      />
+                    </MenuItem>
+                  )
+                )}
 
                 {(selectAllProjects || applyButtonShow) && (
                   <MenuItem>
-                    <Button onClick={handleApply} variant="contained" color="primary">
+                    <Button
+                      onClick={handleApply}
+                      variant="contained"
+                      color="primary"
+                    >
                       Apply
                     </Button>
                   </MenuItem>
@@ -521,7 +590,11 @@ const LogsPopup = ({ open, handleClose, employee }) => {
 
                 {(selectAllTasks || applyButtonShowTask) && (
                   <MenuItem>
-                    <Button onClick={handleApply} variant="contained" color="primary">
+                    <Button
+                      onClick={handleApply}
+                      variant="contained"
+                      color="primary"
+                    >
                       Apply
                     </Button>
                   </MenuItem>
@@ -532,114 +605,91 @@ const LogsPopup = ({ open, handleClose, employee }) => {
         </Box>
 
         {/* Pagination and Search */}
-        <Box
-          display="flex"
-          flexWrap="wrap"
-          alignItems="center"
-          justifyContent="space-between"
-        >
-          <Box display="flex" alignItems="center" flexWrap="wrap">
-            <FormLabel sx={{ mr: 1 }}>Show</FormLabel>
-            <FormControl size="small" sx={{ mr: 1, mb: 1, minWidth: "80px" }}>
-              <Select
-                value={pageLength}
-                onChange={(e) => setPageLength(e.target.value)}
-                displayEmpty
-              >
-                {[10, 25, 50, 100].map((length) => (
-                  <MenuItem key={length} value={length}>
-                    {length}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <FormLabel>entries</FormLabel>
-          </Box>
 
-          <TextField
-            size="small"
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ marginBottom: "0.5rem", width: "200px" }}
-          />
-        </Box>
         <Box sx={{ maxHeight: "50vh", overflowY: "auto" }}>
           <StyledTableContainer
             component={Paper}
             sx={{ maxHeight: "inherit", overflow: "auto" }}
           >
             <StyledTable id="LogTable">
-             <TableHead>
-  <TableRow>
-    <StyledTableHeadCell onClick={() => handleSort("date")}>
-      Date {renderSortIcon("date")}
-    </StyledTableHeadCell>
-    <StyledTableHeadCell onClick={() => handleSort("projectName")}>
-      Project Name {renderSortIcon("projectName")}
-    </StyledTableHeadCell>
-    <StyledTableHeadCell onClick={() => handleSort("taskName")}>
-      Task Name {renderSortIcon("taskName")}
-    </StyledTableHeadCell>
-    <StyledTableHeadCell onClick={() => handleSort("timeRequired")}>
-      Time Required (Hr:Min) {renderSortIcon("timeRequired")}
-    </StyledTableHeadCell>
-    <StyledTableHeadCell onClick={() => handleSort("timeTaken")}>
-      Time Taken (Hr:Min) {renderSortIcon("timeTaken")}
-    </StyledTableHeadCell>
-    <StyledTableHeadCell onClick={() => handleSort("activity")}>
-      Activity {renderSortIcon("activity")}
-    </StyledTableHeadCell>
-    <StyledTableHeadCell onClick={() => handleSort("logs")}>
-      Logs {renderSortIcon("logs")}
-    </StyledTableHeadCell>
-  </TableRow>
-</TableHead>
+              <TableHead>
+                <TableRow>
+                  <StyledTableHeadCell onClick={() => handleSort("date")}>
+                    Date {renderSortIcon("date")}
+                  </StyledTableHeadCell>
+                  <StyledTableHeadCell
+                    onClick={() => handleSort("projectName")}
+                  >
+                    Project Name {renderSortIcon("projectName")}
+                  </StyledTableHeadCell>
+                  <StyledTableHeadCell onClick={() => handleSort("taskName")}>
+                    Task Name {renderSortIcon("taskName")}
+                  </StyledTableHeadCell>
+                  <StyledTableHeadCell
+                    onClick={() => handleSort("timeRequired")}
+                  >
+                    Time Required (Hr:Min) {renderSortIcon("timeRequired")}
+                  </StyledTableHeadCell>
+                  <StyledTableHeadCell onClick={() => handleSort("timeTaken")}>
+                    Time Taken (Hr:Min) {renderSortIcon("timeTaken")}
+                  </StyledTableHeadCell>
+                  <StyledTableHeadCell onClick={() => handleSort("activity")}>
+                    Activity {renderSortIcon("activity")}
+                  </StyledTableHeadCell>
+                  <StyledTableHeadCell onClick={() => handleSort("logs")}>
+                    Logs {renderSortIcon("logs")}
+                  </StyledTableHeadCell>
+                </TableRow>
+              </TableHead>
 
-<TableBody>
-  {currentData && currentData.length > 0 ? (
-    currentData.map((log, index) => {
-      const timeRequired = seconds2human(parseInt(log.timeRequired));
-      const timeTaken = log.timeTaken
-        ? seconds2human(parseInt(log.timeTaken))
-        : "-";
-      return (
-        <StyledTableRow key={index}>
-          <StyledTableCell>
-            {new Date(log.date).toISOString().split("T")[0]}
-          </StyledTableCell>
-          <StyledTableCell>{log.projectName}</StyledTableCell>
-          <StyledTableCell>{log.taskName}</StyledTableCell>
-          <StyledTableCell>{timeRequired}</StyledTableCell>
-          <StyledTableCell>{timeTaken}</StyledTableCell>
-          <StyledTableCell>
-            {log.activity.split('\n').map((line, lineIndex) => (
-              <span key={lineIndex}>
-                {line}
-                <br />
-              </span>
-            ))}
-          </StyledTableCell>
-          <StyledTableCell>
-            {log.logs.split('\n').map((line, lineIndex) => (
-              <span key={lineIndex}>
-                {line}
-                <br />
-              </span>
-            ))}
-          </StyledTableCell>
-        </StyledTableRow>
-      );
-    })
-  ) : (
-    <StyledTableRow>
-      <StyledTableCell colSpan={7} style={{ textAlign: "center" }}>
-        No data available in table.
-      </StyledTableCell>
-    </StyledTableRow>
-  )}
-</TableBody>
-
+              <TableBody>
+                {currentData && currentData.length > 0 ? (
+                  currentData.map((log, index) => {
+                    const timeRequired = seconds2human(
+                      parseInt(log.timeRequired)
+                    );
+                    const timeTaken = log.timeTaken
+                      ? seconds2human(parseInt(log.timeTaken))
+                      : "-";
+                    return (
+                      <StyledTableRow key={index}>
+                        <StyledTableCell>
+                          {new Date(log.date).toISOString().split("T")[0]}
+                        </StyledTableCell>
+                        <StyledTableCell>{log.projectName}</StyledTableCell>
+                        <StyledTableCell>{log.taskName}</StyledTableCell>
+                        <StyledTableCell>{timeRequired}</StyledTableCell>
+                        <StyledTableCell>{timeTaken}</StyledTableCell>
+                        <StyledTableCell>
+                          {log.activity.split("\n").map((line, lineIndex) => (
+                            <span key={lineIndex}>
+                              {line}
+                              <br />
+                            </span>
+                          ))}
+                        </StyledTableCell>
+                        <StyledTableCell>
+                          {log.logs.split("\n").map((line, lineIndex) => (
+                            <span key={lineIndex}>
+                              {line}
+                              <br />
+                            </span>
+                          ))}
+                        </StyledTableCell>
+                      </StyledTableRow>
+                    );
+                  })
+                ) : (
+                  <StyledTableRow>
+                    <StyledTableCell
+                      colSpan={7}
+                      style={{ textAlign: "center" }}
+                    >
+                      No data available in table.
+                    </StyledTableCell>
+                  </StyledTableRow>
+                )}
+              </TableBody>
             </StyledTable>
           </StyledTableContainer>
         </Box>

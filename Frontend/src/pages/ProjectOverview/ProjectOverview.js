@@ -225,8 +225,6 @@ const ProjectOverview = () => {
         }
       });
 
-      //// console.log('Project Details Response:', response.data);
-      //// console.log('Total Task Count from Project Details:', response.data.totalTaskCount);
 
       const totalPlannedSum = Object.values(response.data.projects).reduce(
         (acc, projectDetail) => acc + (projectDetail.planned || 0),
