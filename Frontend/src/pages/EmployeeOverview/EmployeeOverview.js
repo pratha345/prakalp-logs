@@ -413,7 +413,7 @@ const handleSort = () => {
           onSaveFetchProjects={handlefetchProjects}
           settingsDialogOpen={settingsDialogOpen} // Pass open state to Navbar
           onSettingsClose={handleCloseSettingsDialog} // Pass close handler to Navbar
-          onOpenSettingsDialog={handleOpenSettingsDialog} // Pass open handler to Navbar
+          onOpenSettingsDialog={handleOpenSettingsDialog} 
           onSettingsApply={handleSettingsApply}
         />
       )}
