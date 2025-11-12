@@ -6,40 +6,43 @@ import googleIcon from "../../assets/images/google.svg";
 import axios from "axios";
 import { Buffer } from "buffer";
 import "./Login.css";
-import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import { toast } from 'react-toastify';
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+import { toast } from "react-toastify";
 
 function Login() {
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    const savedEmail = localStorage.getItem('savedEmail');
-    const savedPassword = localStorage.getItem('savedPassword');
-    const savedRememberMe = localStorage.getItem('rememberMe') === 'true';
+    const savedEmail = localStorage.getItem("savedEmail");
+    const savedPassword = localStorage.getItem("savedPassword");
+    const savedRememberMe = localStorage.getItem("rememberMe") === "true";
 
     if (savedEmail && savedPassword && savedRememberMe) {
       setEmail(savedEmail);
-      setPassword(Buffer.from(savedPassword, 'base64').toString('utf-8'));
+      setPassword(Buffer.from(savedPassword, "base64").toString("utf-8"));
       setRememberMe(savedRememberMe);
     }
   }, []);
 
   const saveCredentials = () => {
     if (rememberMe) {
-      localStorage.setItem('savedEmail', email);
-      localStorage.setItem('savedPassword', Buffer.from(password).toString('base64'));
-      localStorage.setItem('rememberMe', 'true');
+      localStorage.setItem("savedEmail", email);
+      localStorage.setItem(
+        "savedPassword",
+        Buffer.from(password).toString("base64")
+      );
+      localStorage.setItem("rememberMe", "true");
     }
   };
 
   const generateToken = (userData) => {
     const userDataString = JSON.stringify(userData);
-    const token = Buffer.from(userDataString).toString('base64');
-    localStorage.setItem('token', token);
+    const token = Buffer.from(userDataString).toString("base64");
+    localStorage.setItem("token", token);
   };
 
   const setLoginSession = () => {
@@ -49,17 +52,21 @@ function Login() {
   const handleLogin = async () => {
     try {
       if (!email || !password) {
-        toast.error('Please enter all credentials');
+        toast.error("Please enter all credentials");
         return;
       }
-  
-      const emailRegex = /^([a-zA-Z0-9_.+-])+\@(([a-zA-Z0-9-])+\.)+([a-zA-Z0-9]{2,4})+$/;
-      const passRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{8,})/;
+
+      const emailRegex =
+        /^([a-zA-Z0-9_.+-])+\@(([a-zA-Z0-9-])+\.)+([a-zA-Z0-9]{2,4})+$/;
+      const passRegex =
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{8,})/;
       if (!emailRegex.test(email)) {
-        toast.error('Email format mismatch. Please enter a valid email address');
+        toast.error(
+          "Email format mismatch. Please enter a valid email address"
+        );
         return;
       }
-  
+
       if (!passRegex.test(password)) {
         toast.error(`Password format mismatch. 
           Please enter a valid password with the following criteria:
@@ -68,59 +75,60 @@ function Login() {
           3. Password length must be at least 8 characters.`);
         return;
       }
-  
+
       // Encode password to base64
-      const encodedPassword = Buffer.from(password).toString('base64');
-  
-      const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/getLogin`, {
-        email,
-        pass: encodedPassword, // Send the encoded password to the backend
-        rememberMe: rememberMe.toString() // Convert rememberMe boolean to string
-      });
-  
+      const encodedPassword = Buffer.from(password).toString("base64");
+
+
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/getLogin`,
+        {
+          email,
+          pass: encodedPassword, // Send the encoded password to the backend
+          rememberMe: rememberMe.toString(), // Convert rememberMe boolean to string
+        }
+      );
+
       // Handle responses
-      if (response.data.message === 'Success') {
+      if (response.data.message === "Success") {
         const userData = response.data.result;
-        
+
         // Extract projsorting values from userData
-        const projsorting = userData[0].projsorting.split(' ').map(Number); // Assuming it is space-separated numbers
-        const projsorting2 = userData[0].projsorting2.split(' ').map(Number);
-        const projsorting_pv = userData[0].projsorting_pv.split(' ').map(Number);
-  
-        // Create the filterState object
+        const projsorting = userData[0].projsorting?.split(" ").map(Number) || [];
+        const projsorting2 = userData[0].projsorting2?.split(" ").map(Number) || [];
+        const projsorting_pv = userData[0].projsorting_pv?.split(" ").map(Number) || [];       // Create the filterState object
         const filterState = {
           pv: projsorting,
-          ev: projsorting_pv,  // Assuming "ev" uses the same as "projsorting"
+          ev: projsorting_pv, // Assuming "ev" uses the same as "projsorting"
           pv2: projsorting2,
         };
-  
+
         // Save filterState in localStorage
-        localStorage.setItem('filterState', JSON.stringify(filterState));
+        localStorage.setItem("filterState", JSON.stringify(filterState));
 
         if (userData[0].Type !== "Employee") {
-          localStorage.setItem('filterStateAdmin', JSON.stringify(filterState));
+          localStorage.setItem("filterStateAdmin", JSON.stringify(filterState));
         }
-          
+
         // Generate and store token
         generateToken(userData);
         setLoginSession();
         saveCredentials();
-  
-        toast.success('Login successful');
-        navigate('/task');  // Use navigate instead of window.location
-      } else if (response.data.message === 'This account is disabled') {
-        toast.error('This account is disabled.');
+
+        toast.success("Login successful");
+        navigate("/task"); // Use navigate instead of window.location
+      } else if (response.data.message === "This account is disabled") {
+        toast.error("This account is disabled.");
       } else {
-        toast.error('Please enter a valid email or password');
-        setEmail('');
-        setPassword('');
+        toast.error("Please enter a valid email or password");
+        setEmail("");
+        setPassword("");
       }
     } catch (error) {
-      console.error('Login error:', error);
-      toast.error('An error occurred. Please try again.');
+      console.error("Login error:", error);
+      toast.error("An error occurred. Please try again.");
     }
   };
-  
 
   const [passwordVisible, setPasswordVisible] = useState(false);
 
@@ -130,52 +138,59 @@ function Login() {
 
   const handleGoogleLoginSuccess = async (credentialResponse) => {
     try {
-      const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/googlelogin`, {
-        params: { token: credentialResponse.credential },
-      });
-  
-      if (response.data.message === 'Success') {
+      const response = await axios.get(
+        `${process.env.REACT_APP_API_BASE_URL}/googlelogin`,
+        {
+          params: { token: credentialResponse.credential },
+        }
+      );
+
+      if (response.data.message === "Success") {
         const userData = response.data.user;
-  
+
         // **Store the token in localStorage**
         setLoginSession();
         generateToken(userData);
         saveCredentials();
-        
-  
+
         // Extract project sorting values
-        const projsorting = userData[0].projsorting?.split(' ').map(Number) || [];
-        const projsorting2 = userData[0].projsorting2?.split(' ').map(Number) || [];
-        const projsorting_pv = userData[0].projsorting_pv?.split(' ').map(Number) || [];
-  
+        const projsorting =
+          userData[0].projsorting?.split(" ").map(Number) || [];
+        const projsorting2 =
+          userData[0].projsorting2?.split(" ").map(Number) || [];
+        const projsorting_pv =
+          userData[0].projsorting_pv?.split(" ").map(Number) || [];
+
         // Create filterState object
-        const filterState = { pv: projsorting, ev: projsorting_pv, pv2: projsorting2 };
-  
+        const filterState = {
+          pv: projsorting,
+          ev: projsorting_pv,
+          pv2: projsorting2,
+        };
+
         // Save filterState in localStorage
-        localStorage.setItem('filterState', JSON.stringify(filterState));
-  
+        localStorage.setItem("filterState", JSON.stringify(filterState));
+
         if (userData.Type !== "Employee") {
-          localStorage.setItem('filterStateAdmin', JSON.stringify(filterState));
+          localStorage.setItem("filterStateAdmin", JSON.stringify(filterState));
         }
-  
-        toast.success('Google login successful');
-        navigate('/task');
+
+        toast.success("Google login successful");
+        navigate("/task");
       } else {
-        setMessage('Google Login failed');
+        setMessage("Google Login failed");
       }
     } catch (error) {
-      setMessage('Google Login failed: ' + (error.response?.data || 'Unknown error'));
+      setMessage(
+        "Google Login failed: " + (error.response?.data || "Unknown error")
+      );
     }
   };
-  
-
 
   const handleGoogleLoginFailure = () => {
-    setMessage('Google Login failed');
+    setMessage("Google Login failed");
   };
 
-
-  
   return (
     <div id="login-body">
       <div className="container">
@@ -235,7 +250,10 @@ function Login() {
                               placeholder="Password"
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
-                              style={{ height: "3.1rem", paddingLeft: '1.5rem' }}
+                              style={{
+                                height: "3.1rem",
+                                paddingLeft: "1.5rem",
+                              }}
                             />
                             <div className="input-group-prepend">
                               <span
@@ -245,7 +263,7 @@ function Login() {
                                   borderRadius: "0rem 10rem 10rem 0rem",
                                   height: "3.1rem",
                                   width: "43px",
-                                  cursor: "pointer"
+                                  cursor: "pointer",
                                 }}
                                 onClick={togglePasswordVisibility}
                               >
@@ -286,7 +304,7 @@ function Login() {
                         <div>
                           <button
                             id="loginbtn"
-                            style={{width: '100%'}}
+                            style={{ width: "100%" }}
                             className="btn btn-primary btn-user"
                             onClick={handleLogin}
                             type="button" // Use type="button" to prevent form submission
@@ -295,15 +313,16 @@ function Login() {
                           </button>
                         </div>
                         <hr />
-                        <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}
+                        <GoogleOAuthProvider
+                          clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}
                         >
-                        <div className="google-login-wrapper">
-                        <GoogleLogin
-                          onSuccess={handleGoogleLoginSuccess}
-                          onFailure={handleGoogleLoginFailure}
-                          className="google-login-button" 
-                        >
-                          {/* <img
+                          <div className="google-login-wrapper">
+                            <GoogleLogin
+                              onSuccess={handleGoogleLoginSuccess}
+                              onFailure={handleGoogleLoginFailure}
+                              className="google-login-button"
+                            >
+                              {/* <img
                             src={googleIcon}
                             alt="Google Icon"
                             style={{ width: "1.5rem", marginRight: "1rem" }}
@@ -311,12 +330,12 @@ function Login() {
                           />
                           <i className="fab fa-google fa-fw"></i>{" "}
                           <strong>Login with Protovec Account.</strong> */}
-                        </GoogleLogin>
-                        </div>
+                            </GoogleLogin>
+                          </div>
                         </GoogleOAuthProvider>
                       </form>
-                      {message && <p style={{color:'red'}}>{message}</p>}
-                      <hr/>
+                      {message && <p style={{ color: "red" }}>{message}</p>}
+                      <hr />
                       <div className="text-center">
                         <Link to="/register" className="small">
                           <h6>Create an Account!</h6>

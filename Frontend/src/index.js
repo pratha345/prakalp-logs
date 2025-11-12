@@ -25,6 +25,6 @@ root.render(
         <App />
       </ThemeProvider>
     </Provider>
-    <ToastContainer />
+    <ToastContainer autoClose={1000}/>
   </React.StrictMode>
 );

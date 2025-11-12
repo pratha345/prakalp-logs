@@ -1,35 +1,36 @@
-const db = require('../config/db');
-const decryptToken = require('../middleware/decryptToken');
+const db = require("../config/db");
+const decryptToken = require("../middleware/decryptToken");
 
 exports.addProject = (req, res) => {
   const { ProjectName, sales_order } = req.body;
 
   // Check if sales_order already exists in the database
-  const checkDuplicateSQL = 'SELECT COUNT(*) AS count FROM projects WHERE sales_order = ?';
+  const checkDuplicateSQL =
+    "SELECT COUNT(*) AS count FROM projects WHERE sales_order = ?";
   db.query(checkDuplicateSQL, [sales_order], (err, result) => {
     if (err) {
-      console.error('Error checking for duplicate sales_order:', err);
-      res.status(500).send('Internal Server Error');
+      console.error("Error checking for duplicate sales_order:", err);
+      res.status(500).send("Internal Server Error");
     } else {
       const count = result[0].count;
       if (count > 0) {
-        res.status(409).send('Duplicate sales order'); 
+        res.status(409).send("Duplicate sales order");
       } else {
         // Insert the new project if no duplicate is found
-        const insertSQL = 'INSERT INTO projects (ProjectName, sales_order) VALUES (?, ?)';
+        const insertSQL =
+          "INSERT INTO projects (ProjectName, sales_order) VALUES (?, ?)";
         db.query(insertSQL, [ProjectName, sales_order], (err, result) => {
           if (err) {
-            console.error('Error adding project to database:', err);
-            res.status(500).send('Internal Server Error');
+            console.error("Error adding project to database:", err);
+            res.status(500).send("Internal Server Error");
           } else {
-            res.status(200).send('Project added successfully');
+            res.status(200).send("Project added successfully");
           }
         });
       }
     }
   });
 };
-
 
 // FAMT API Endpoint for deleting project and associated tasks
 exports.deleteProject = (req, res) => {
@@ -38,16 +39,16 @@ exports.deleteProject = (req, res) => {
 
   // Fetch project details
   db.query(
-    'SELECT * FROM `projects` WHERE `id` = ?',
+    "SELECT * FROM `projects` WHERE `id` = ?",
     [projid],
     (error, projectResults) => {
       if (error) {
-        console.error('Error fetching project: ' + error);
-        return res.status(500).json({ message: 'Error fetching project' });
+        console.error("Error fetching project: " + error);
+        return res.status(500).json({ message: "Error fetching project" });
       }
 
       if (projectResults.length === 0) {
-        return res.status(404).json({ message: 'Project not found' });
+        return res.status(404).json({ message: "Project not found" });
       }
 
       const projectData = JSON.stringify(projectResults[0]);
@@ -55,33 +56,43 @@ exports.deleteProject = (req, res) => {
 
       // Log deletion of project before deleting
       db.query(
-        'INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
-        ['projects', deletedBy, projectData],
+        "INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)",
+        ["projects", deletedBy, projectData],
         (error) => {
           if (error) {
-            console.error('Error logging project deletion: ' + error);
-            return res.status(500).json({ message: 'Error logging project deletion' });
+            console.error("Error logging project deletion: " + error);
+            return res
+              .status(500)
+              .json({ message: "Error logging project deletion" });
           }
 
           // Fetch and log task employees before deletion
           db.query(
-            'SELECT * FROM `Taskemp` WHERE `taskid` IN (SELECT DISTINCT `id` FROM `Task` WHERE `projectName` = ?)',
+            "SELECT * FROM `Taskemp` WHERE `taskid` IN (SELECT DISTINCT `id` FROM `Task` WHERE `projectName` = ?)",
             [proname],
             (error, taskEmpResults) => {
               if (error) {
-                console.error('Error fetching task employees: ' + error);
-                return res.status(500).json({ message: 'Error fetching task employees' });
+                console.error("Error fetching task employees: " + error);
+                return res
+                  .status(500)
+                  .json({ message: "Error fetching task employees" });
               }
 
               if (taskEmpResults.length > 0) {
                 const taskEmpData = JSON.stringify(taskEmpResults);
                 db.query(
-                  'INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
-                  ['Taskemp', deletedBy, taskEmpData],
+                  "INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)",
+                  ["Taskemp", deletedBy, taskEmpData],
                   (error) => {
                     if (error) {
-                      console.error('Error logging task employees deletion: ' + error);
-                      return res.status(500).json({ message: 'Error logging task employees deletion' });
+                      console.error(
+                        "Error logging task employees deletion: " + error
+                      );
+                      return res
+                        .status(500)
+                        .json({
+                          message: "Error logging task employees deletion",
+                        });
                     }
                   }
                 );
@@ -89,33 +100,43 @@ exports.deleteProject = (req, res) => {
 
               // Delete task employees
               db.query(
-                'DELETE FROM `Taskemp` WHERE `taskid` IN (SELECT DISTINCT `id` FROM `Task` WHERE `projectName` = ?)',
+                "DELETE FROM `Taskemp` WHERE `taskid` IN (SELECT DISTINCT `id` FROM `Task` WHERE `projectName` = ?)",
                 [proname],
                 (error) => {
                   if (error) {
-                    console.error('Error deleting task employees: ' + error);
-                    return res.status(500).json({ message: 'Error deleting task employees' });
+                    console.error("Error deleting task employees: " + error);
+                    return res
+                      .status(500)
+                      .json({ message: "Error deleting task employees" });
                   }
 
                   // Fetch and log tasks before deletion
                   db.query(
-                    'SELECT * FROM `Task` WHERE `projectName` = ?',
+                    "SELECT * FROM `Task` WHERE `projectName` = ?",
                     [proname],
                     (error, taskResults) => {
                       if (error) {
-                        console.error('Error fetching tasks: ' + error);
-                        return res.status(500).json({ message: 'Error fetching tasks' });
+                        console.error("Error fetching tasks: " + error);
+                        return res
+                          .status(500)
+                          .json({ message: "Error fetching tasks" });
                       }
 
                       if (taskResults.length > 0) {
                         const taskData = JSON.stringify(taskResults);
                         db.query(
-                          'INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)',
-                          ['Task', deletedBy, taskData],
+                          "INSERT INTO `deletion_logs` (`table_name`, `deleted_by`, `deleted_data`) VALUES (?, ?, ?)",
+                          ["Task", deletedBy, taskData],
                           (error) => {
                             if (error) {
-                              console.error('Error logging tasks deletion: ' + error);
-                              return res.status(500).json({ message: 'Error logging tasks deletion' });
+                              console.error(
+                                "Error logging tasks deletion: " + error
+                              );
+                              return res
+                                .status(500)
+                                .json({
+                                  message: "Error logging tasks deletion",
+                                });
                             }
                           }
                         );
@@ -123,25 +144,31 @@ exports.deleteProject = (req, res) => {
 
                       // Delete tasks
                       db.query(
-                        'DELETE FROM `Task` WHERE `projectName` = ?',
+                        "DELETE FROM `Task` WHERE `projectName` = ?",
                         [proname],
                         (error) => {
                           if (error) {
-                            console.error('Error deleting tasks: ' + error);
-                            return res.status(500).json({ message: 'Error deleting tasks' });
+                            console.error("Error deleting tasks: " + error);
+                            return res
+                              .status(500)
+                              .json({ message: "Error deleting tasks" });
                           }
 
                           // Finally, delete the project
                           db.query(
-                            'DELETE FROM `projects` WHERE `id` = ?',
+                            "DELETE FROM `projects` WHERE `id` = ?",
                             [projid],
                             (error) => {
                               if (error) {
-                                console.error('Error deleting project: ' + error);
-                                return res.status(500).json({ message: 'Error deleting project' });
+                                console.error(
+                                  "Error deleting project: " + error
+                                );
+                                return res
+                                  .status(500)
+                                  .json({ message: "Error deleting project" });
                               }
 
-                              res.status(200).json({ message: 'Success' });
+                              res.status(200).json({ message: "Success" });
                             }
                           );
                         }
@@ -158,13 +185,12 @@ exports.deleteProject = (req, res) => {
   );
 };
 
-
 exports.getProjectNames = (req, res) => {
-  const sql = 'SELECT projectName FROM projects ORDER BY `projectName` ASC';
+  const sql = "SELECT projectName FROM projects ORDER BY `projectName` ASC";
   db.query(sql, (err, results) => {
     if (err) {
-      console.error('Error fetching project names:', err);
-      res.status(500).json({ error: 'Internal server error' });
+      console.error("Error fetching project names:", err);
+      res.status(500).json({ error: "Internal server error" });
       return;
     }
     const projectNames = results.map((row) => row.projectName);
@@ -177,7 +203,7 @@ exports.empOverviewPrjIndividual = (req, res) => {
   const { employeeid, projStates } = req.body;
 
   if (!employeeid) {
-    return res.status(400).send('employeeid is required');
+    return res.status(400).send("employeeid is required");
   }
 
   // projStates should be an array of statuses. If not provided, default to all valid statuses.
@@ -192,13 +218,13 @@ exports.empOverviewPrjIndividual = (req, res) => {
   db.query(query1, [employeeid, projStates], (err, result) => {
     if (err) return res.status(500).send(err);
 
-    const taskIds = result.map(row => row.taskid);
+    const taskIds = result.map((row) => row.taskid);
 
     if (taskIds.length === 0) {
-      return res.status(200).send('No tasks found for this employee');
+      return res.status(200).send("No tasks found for this employee");
     }
 
-    const placeholders = taskIds.map(() => '?').join(',');  // Create the correct number of placeholders
+    const placeholders = taskIds.map(() => "?").join(","); // Create the correct number of placeholders
 
     // Updated query2 with dynamic project statuses
     const query2 = `
@@ -206,7 +232,7 @@ exports.empOverviewPrjIndividual = (req, res) => {
       FROM \`Task\` t
       JOIN \`projects\` p ON t.projectName = p.ProjectName
       WHERE t.id IN (${placeholders}) 
-      AND p.Status IN (${validProjStates.map(() => '?').join(',')})
+      AND p.Status IN (${validProjStates.map(() => "?").join(",")})
     `;
 
     // Use taskIds for placeholders and projStates for project status
@@ -222,7 +248,7 @@ exports.empOverviewPrjIndividual = (req, res) => {
         FROM \`Task\` t
         JOIN \`projects\` p ON t.projectName = p.ProjectName
         WHERE t.id IN (${placeholders}) 
-        AND p.Status IN (${validProjStates.map(() => '?').join(',')})
+        AND p.Status IN (${validProjStates.map(() => "?").join(",")})
       `;
       const query4 = `SELECT * FROM \`Task\` WHERE id IN (${placeholders}) AND aproved = '1'`;
 
@@ -239,16 +265,13 @@ exports.empOverviewPrjIndividual = (req, res) => {
           res.json({
             projectsCount,
             totalTasks,
-            approvedTaskCount
+            approvedTaskCount,
           });
         });
       });
     });
   });
 };
-
-
-
 
 function query(sql, params) {
   return new Promise((resolve, reject) => {
@@ -266,35 +289,43 @@ exports.EmpOverviewPlusMinus = async (req, res) => {
   const { empid, U_type, status } = req.query;
 
   if (!empid) {
-    return res.status(400).send('Employee ID is required');
+    return res.status(400).send("Employee ID is required");
   }
 
   try {
     // Get the distinct task IDs
-    const taskIdsResult = await query(`SELECT DISTINCT te.taskid 
+    const taskIdsResult = await query(
+      `SELECT DISTINCT te.taskid 
        FROM Taskemp te
        JOIN Task t ON te.taskid = t.id
        JOIN projects p ON t.projectName = p.ProjectName
-       WHERE te.AssignedTo_emp = ? AND p.Status IN (?)`, [empid, status]);
+       WHERE te.AssignedTo_emp = ? AND p.Status IN (?)`,
+      [empid, status]
+    );
 
     if (!Array.isArray(taskIdsResult) || taskIdsResult.length === 0) {
       return res.status(200).send({ projectNames: [], salesOrders: [] });
     }
 
-    const taskIds = taskIdsResult.map(row => row.taskid);
+    const taskIds = taskIdsResult.map((row) => row.taskid);
 
     // Get the distinct project names
-    const projectNamesResult = await query(`SELECT DISTINCT projectName FROM Task WHERE id IN (?)`, [taskIds]);
+    const projectNamesResult = await query(
+      `SELECT DISTINCT projectName FROM Task WHERE id IN (?)`,
+      [taskIds]
+    );
 
     if (!Array.isArray(projectNamesResult) || projectNamesResult.length === 0) {
       return res.status(200).send({ projectNames: [], salesOrders: [] });
     }
 
-    const projectNames = projectNamesResult.map(row => row.projectName);
+    const projectNames = projectNamesResult.map((row) => row.projectName);
 
     // Fetch project details for each project name
     const projectDetailsQuery = `SELECT * FROM projects WHERE ProjectName IN (?)`;
-    const projectDetailsResult = await query(projectDetailsQuery, [projectNames]);
+    const projectDetailsResult = await query(projectDetailsQuery, [
+      projectNames,
+    ]);
 
     if (projectDetailsResult.length === 0) {
       return res.status(200).send({ projectNames: [], salesOrders: [] });
@@ -304,92 +335,102 @@ exports.EmpOverviewPlusMinus = async (req, res) => {
     let count = 0;
 
     // Call the getProjSortingAndProjects function
-    getProjSortingAndProjects(empid, projectDetailsResult, async (sortedProjects) => {
-      for (const project of sortedProjects) {
-        const projectId = project.id;
-        const projectName = project.ProjectName;
-        const projectSalesOrder = project.sales_order;
-        const proj_status = project.Status;
-        const projectLastTask = project.lasttask;
+    getProjSortingAndProjects(
+      empid,
+      projectDetailsResult,
+      async (sortedProjects) => {
+        for (const project of sortedProjects) {
+          const projectId = project.id;
+          const projectName = project.ProjectName;
+          const projectSalesOrder = project.sales_order;
+          const proj_status = project.Status;
+          const projectLastTask = project.lasttask;
 
-        let selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete, SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved FROM Taskemp te JOIN Task p ON te.taskid = p.id WHERE te.AssignedTo_emp = ? AND p.ProjectName = ? GROUP BY te.taskid, p.TaskName ORDER BY te.taskid;`;
-        
-        const taskResults = await query(selcttask, [empid, projectName]);
+          let selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete, SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved FROM Taskemp te JOIN Task p ON te.taskid = p.id WHERE te.AssignedTo_emp = ? AND p.ProjectName = ? GROUP BY te.taskid, p.TaskName ORDER BY te.taskid;`;
 
-        let assigntaskpresent = taskResults.length > 0;
-        let noofassigntasks = taskResults.length;
-        // Prepare task details for each task
-        const tasks = taskResults.map(task => ({
-          taskId: task.taskid,
-          taskempId: task.id,
-          taskName: task.TaskName,
-          taskGivenTime: task.timetocomplete_emp,
-          taskRequiredTime: task.timetocomplete,
-          taskActualTime: task.total_actual_time,
-          taskDetails: task.taskDetails,
-          taskStatus: task.Status,
-          taskAproved: task.aproved
-        }));
+          const taskResults = await query(selcttask, [empid, projectName]);
 
-        const timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken FROM Taskemp te JOIN Task p ON te.taskid = p.id WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
-        const timeResults = await query(timeQuery, [empid, projectName]);
+          let assigntaskpresent = taskResults.length > 0;
+          let noofassigntasks = taskResults.length;
+          // Prepare task details for each task
+          const tasks = taskResults.map((task) => ({
+            taskId: task.taskid,
+            taskempId: task.id,
+            taskName: task.TaskName,
+            taskGivenTime: task.timetocomplete_emp,
+            taskRequiredTime: task.timetocomplete,
+            taskActualTime: task.total_actual_time,
+            taskDetails: task.taskDetails,
+            taskStatus: task.Status,
+            taskAproved: task.aproved,
+          }));
 
-        const requiredTime = timeResults[0].required || 0;
-        const takenTime = timeResults[0].taken || 0;
+          const timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken FROM Taskemp te JOIN Task p ON te.taskid = p.id WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
+          const timeResults = await query(timeQuery, [empid, projectName]);
 
-        response.push({
-          projectId,
-          projectName,
-          projectSalesOrder,
-          assigntaskpresent,
-          noofassigntasks,
-          proj_status,
-          projectLastTask,
-          requiredTime,
-          takenTime,
-          tasks
-        });
+          const requiredTime = timeResults[0].required || 0;
+          const takenTime = timeResults[0].taken || 0;
 
-        count++;
-        if (count === sortedProjects.length) {
-          res.json(response);
+          response.push({
+            projectId,
+            projectName,
+            projectSalesOrder,
+            assigntaskpresent,
+            noofassigntasks,
+            proj_status,
+            projectLastTask,
+            requiredTime,
+            takenTime,
+            tasks,
+          });
+
+          count++;
+          if (count === sortedProjects.length) {
+            res.json(response);
+          }
         }
       }
-    });
+    );
 
     function getProjSortingAndProjects(empid, projectDetails, callback) {
       const loginQuerySort = `SELECT projsorting_pv FROM Logincrd WHERE id = ?`;
       db.query(loginQuerySort, [empid], (err, loginResults) => {
         if (err) {
-          console.error('Error executing login query:', err.stack);
-          return res.status(500).send('Database query error');
+          console.error("Error executing login query:", err.stack);
+          return res.status(500).send("Database query error");
         }
 
-        const proj_sort_str = loginResults.length > 0 ? loginResults[0].projsorting_pv : '';
-        const proj_sort = proj_sort_str ? proj_sort_str.split(' ') : [];
+        const proj_sort_str =
+          loginResults.length > 0 ? loginResults[0].projsorting_pv : "";
+        const proj_sort = proj_sort_str ? proj_sort_str.split(" ") : [];
 
         let sortedProjectQuery;
-        if (proj_sort_str === '') {
+        if (proj_sort_str === "") {
           sortedProjectQuery = `SELECT * FROM projects WHERE ProjectName IN (?)`;
         } else {
-          const sort_Status = proj_sort.map(status => `'${status}'`).join(',');
+          const sort_Status = proj_sort
+            .map((status) => `'${status}'`)
+            .join(",");
           sortedProjectQuery = `SELECT * FROM projects WHERE ProjectName IN (?) AND Status IN (${sort_Status})`;
         }
 
-        db.query(sortedProjectQuery, [projectDetails.map(proj => proj.ProjectName)], (err, sortedProjects) => {
-          if (err) {
-            console.error('Error executing sorted project query:', err.stack);
-            return res.status(500).send('Database query error');
-          }
+        db.query(
+          sortedProjectQuery,
+          [projectDetails.map((proj) => proj.ProjectName)],
+          (err, sortedProjects) => {
+            if (err) {
+              console.error("Error executing sorted project query:", err.stack);
+              return res.status(500).send("Database query error");
+            }
 
-          callback(sortedProjects);
-        });
+            callback(sortedProjects);
+          }
+        );
       });
     }
-
   } catch (error) {
-    console.error('Error fetching tasks:', error);
-    res.status(500).send('Internal server error');
+    console.error("Error fetching tasks:", error);
+    res.status(500).send("Internal server error");
   }
 };
 
@@ -398,106 +439,113 @@ exports.createCopyProject = async (req, res) => {
   const { projectName, salesOrder, taskNames, taskValues } = req.body;
 
   if (!projectName || !salesOrder) {
-    return res.status(400).send('Project name and sales order are required');
+    return res.status(400).send("Project name and sales order are required");
   }
 
-  const checkProjectQuery = 'SELECT * FROM projects WHERE ProjectName = ? OR sales_order = ?';
+  const checkProjectQuery =
+    "SELECT * FROM projects WHERE ProjectName = ? OR sales_order = ?";
   db.query(checkProjectQuery, [projectName, salesOrder], (err, results) => {
     if (err) {
-      console.error('Error querying the database:', err);
-      return res.status(500).send('Database error');
+      console.error("Error querying the database:", err);
+      return res.status(500).send("Database error");
     }
 
     if (results.length > 0) {
       // Check whether it's a duplicate due to salesOrder
-      const salesOrderExists = results.some(project => project.sales_order === salesOrder);
+      const salesOrderExists = results.some(
+        (project) => project.sales_order === salesOrder
+      );
       if (salesOrderExists) {
-        return res.status(409).send('Duplicate sales order');
+        return res.status(409).send("Duplicate sales order");
       }
-      return res.status(409).send('Project name already exists');
+      return res.status(409).send("Project name already exists");
     }
 
-    const insertProjectQuery = 'INSERT INTO projects (ProjectName, sales_order) VALUES (?, ?)';
+    const insertProjectQuery =
+      "INSERT INTO projects (ProjectName, sales_order) VALUES (?, ?)";
     db.query(insertProjectQuery, [projectName, salesOrder], (err, result) => {
       if (err) {
-        console.error('Error inserting into the database:', err);
-        return res.status(500).send('Database error');
+        console.error("Error inserting into the database:", err);
+        return res.status(500).send("Database error");
       }
 
       const projectId = result.insertId;
       const insertTaskQueries = taskNames.map((taskName, index) => {
         const taskValue = taskValues[index];
         return new Promise((resolve, reject) => {
-          const insertTaskQuery = 'INSERT INTO Task (projectName, TaskName, timetocomplete) VALUES (?, ?, ?)';
-          db.query(insertTaskQuery, [projectName, taskName, taskValue], (err, result) => {
-            if (err) {
-              return reject(err);
+          const insertTaskQuery =
+            "INSERT INTO Task (projectName, TaskName, timetocomplete) VALUES (?, ?, ?)";
+          db.query(
+            insertTaskQuery,
+            [projectName, taskName, taskValue],
+            (err, result) => {
+              if (err) {
+                return reject(err);
+              }
+              resolve(result);
             }
-            resolve(result);
-          });
+          );
         });
       });
 
       Promise.all(insertTaskQueries)
-        .then(() => res.status(200).send('Success'))
-        .catch(err => {
-          console.error('Error inserting tasks into the database:', err);
-          res.status(500).send('Database error');
+        .then(() => res.status(200).send("Success"))
+        .catch((err) => {
+          console.error("Error inserting tasks into the database:", err);
+          res.status(500).send("Database error");
         });
     });
   });
 };
 
-
 //navbar
 exports.updateProjectSorting = (req, res) => {
   const { token, projshowval, projshowval2, projshowval_pv } = req.body;
   if (!token) {
-    return res.status(400).json({ error: 'Token is required' });
+    return res.status(400).json({ error: "Token is required" });
   }
   const userData = decryptToken(token);
   const userId = userData.id;
   if (!userId) {
-    return res.status(401).json({ error: 'Invalid token' });
+    return res.status(401).json({ error: "Invalid token" });
   }
 
   // Function to update project sorting in the database
   const updateProjectSorting = (column, value) => {
-    let projshowvalFinal = '';
+    let projshowvalFinal = "";
     if (value && !value.includes("-")) {
-      projshowvalFinal = value.join(' ');
+      projshowvalFinal = value.join(" ");
     }
 
     const query = `UPDATE Logincrd SET ${column} = ? WHERE id = ?`;
     db.query(query, [projshowvalFinal, userId], (err) => {
       if (err) {
-        console.error('Error updating database: ', err);
-        res.status(500).json({ error: 'Database error' });
+        console.error("Error updating database: ", err);
+        res.status(500).json({ error: "Database error" });
       } else {
-        res.json({ message: 'Success' });
+        res.json({ message: "Success" });
       }
     });
   };
 
   // Determine which sorting value to update
   if (projshowval) {
-    updateProjectSorting('projsorting', projshowval);
+    updateProjectSorting("projsorting", projshowval);
   } else if (projshowval2) {
-    updateProjectSorting('projsorting2', projshowval2);
+    updateProjectSorting("projsorting2", projshowval2);
   } else if (projshowval_pv) {
-    updateProjectSorting('projsorting_pv', projshowval_pv);
+    updateProjectSorting("projsorting_pv", projshowval_pv);
   } else {
-    res.status(400).json({ error: 'Bad Request' });
+    res.status(400).json({ error: "Bad Request" });
   }
 };
-
 
 // this propre working but all project fetch this problem
 exports.projectOverview = (req, res) => {
   const token = req.query.token; // Use query parameter for GET request
 
   if (!token) {
-    return res.status(400).send('Token is required');
+    return res.status(400).send("Token is required");
   }
 
   const userData = decryptToken(token);
@@ -506,21 +554,21 @@ exports.projectOverview = (req, res) => {
 
   let selectProjectQuery;
 
-  if (AssignBy === 'Employee') {
+  if (AssignBy === "Employee") {
     selectProjectQuery = `
       SELECT id, ProjectName, sales_order, Status 
       FROM projects 
       WHERE complete_status = 0 AND Status IN (1, 2, 3, 4)`;
-  } else if (AssignBy === 'Team Leader' || AssignBy === 'Admin') {
+  } else if (AssignBy === "Team Leader" || AssignBy === "Admin") {
     selectProjectQuery = `SELECT id, ProjectName, sales_order, Status FROM projects`;
   } else {
-    return res.status(403).send('Unauthorized user type');
+    return res.status(403).send("Unauthorized user type");
   }
 
   db.query(selectProjectQuery, (err, projectResults) => {
     if (err) {
-      console.error('Error executing project query:', err.stack);
-      return res.status(500).send('Database query error');
+      console.error("Error executing project query:", err.stack);
+      return res.status(500).send("Database query error");
     }
 
     getProjSortingAndProjects();
@@ -529,45 +577,48 @@ exports.projectOverview = (req, res) => {
       const loginQuerySort = `SELECT projsorting2 FROM Logincrd WHERE id = ?`;
       db.query(loginQuerySort, [u_id], (err, loginResults) => {
         if (err) {
-          console.error('Error executing login query:', err.stack);
-          return res.status(500).send('Database query error');
+          console.error("Error executing login query:", err.stack);
+          return res.status(500).send("Database query error");
         }
 
-        const proj_sort_str = loginResults.length > 0 ? loginResults[0].projsorting2 : '';
-        const proj_sort = proj_sort_str ? proj_sort_str.split(' ') : [];
+        const proj_sort_str =
+          loginResults.length > 0 ? loginResults[0].projsorting2 : "";
+        const proj_sort = proj_sort_str ? proj_sort_str.split(" ") : [];
 
         let sortedProjectQuery;
-        if (proj_sort_str === '') {
+        if (proj_sort_str === "") {
           sortedProjectQuery = `SELECT * FROM projects`;
         } else {
-          const sort_Status = proj_sort.map(status => `'${status}'`).join(',');
+          const sort_Status = proj_sort
+            .map((status) => `'${status}'`)
+            .join(",");
           sortedProjectQuery = `SELECT * FROM projects WHERE Status IN (${sort_Status})`;
         }
 
         db.query(sortedProjectQuery, (err, sortedProjects) => {
           if (err) {
-            console.error('Error executing sorted project query:', err.stack);
-            return res.status(500).send('Database query error');
+            console.error("Error executing sorted project query:", err.stack);
+            return res.status(500).send("Database query error");
           }
 
           const projectCountQuery = `SELECT COUNT(*) as totalProjects FROM projects`;
 
           db.query(projectCountQuery, (err, countResult) => {
             if (err) {
-              console.error('Error executing count query:', err.stack);
-              return res.status(500).send('Database query error');
+              console.error("Error executing count query:", err.stack);
+              return res.status(500).send("Database query error");
             }
 
             const totalProjects = countResult[0].totalProjects;
 
             const response = {
-              projects: sortedProjects.map(project => ({
+              projects: sortedProjects.map((project) => ({
                 ProjectName: project.ProjectName,
                 sales_order: project.sales_order,
                 Status: project.Status,
-                projectId: project.id
+                projectId: project.id,
               })),
-              totalProjects
+              totalProjects,
             };
 
             res.json(response);
@@ -579,71 +630,96 @@ exports.projectOverview = (req, res) => {
 };
 
 exports.updateProject = async (req, res) => {
-  const { ProjectName, Projectid, projstatus, editprojmodalisalesval } = req.body;
+  const { ProjectName, Projectid, projstatus, editprojmodalisalesval } =
+    req.body;
 
   if (!projstatus) {
-    return res.status(400).send('Project status is missing');
+    return res.status(400).send("Project status is missing");
   }
 
-  const status = projstatus.planning ? 1 :
-    projstatus.execution ? 2 :
-      projstatus.lastLap ? 3 :
-        projstatus.complete ? 4 : 0;
+  const status = projstatus.planning
+    ? 1
+    : projstatus.execution
+    ? 2
+    : projstatus.lastLap
+    ? 3
+    : projstatus.complete
+    ? 4
+    : 0;
 
   // Check if the sales order exists in other projects
   const query = "SELECT * FROM `projects` WHERE `sales_order` = ?";
   db.query(query, [editprojmodalisalesval], (err, result) => {
     if (err) {
-      return res.status(500).send('Error querying database');
+      return res.status(500).send("Error querying database");
     }
 
     // Get the current project details
     const query2 = "SELECT * FROM `projects` WHERE `id` = ?";
     db.query(query2, [Projectid], (err, result2) => {
       if (err) {
-        return res.status(500).send('Error querying database');
+        return res.status(500).send("Error querying database");
       }
 
       if (result2.length === 0) {
-        return res.status(404).send('Project not found');
+        return res.status(404).send("Project not found");
       }
 
       const ProjectNameold = result2[0].ProjectName;
       const sid_old = result2[0].sales_order;
 
-      if ((result.length > 0 && ProjectName !== ProjectNameold) && sid_old !== editprojmodalisalesval) {
-        return res.status(400).send('Project exists');
+      if (
+        result.length > 0 &&
+        ProjectName !== ProjectNameold &&
+        sid_old !== editprojmodalisalesval
+      ) {
+        return res.status(400).send("Project exists");
       } else if (result.length > 0 && editprojmodalisalesval !== sid_old) {
-        return res.status(400).send('Project exists');
+        return res.status(400).send("Project exists");
       } else {
         const query3 = "SELECT * FROM `Task` WHERE `projectName` = ?";
         db.query(query3, [ProjectNameold], (err, result3) => {
           if (err) {
-            return res.status(500).send('Error querying database');
+            return res.status(500).send("Error querying database");
           }
 
           if (result3.length > 0) {
-            const updateQuery1 = "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ? WHERE `id` = ?";
-            const updateQuery2 = "UPDATE `Task` SET `projectName` = ? WHERE `projectName` = ?";
-            db.query(updateQuery1, [ProjectName, editprojmodalisalesval, status, Projectid], (err, result1) => {
-              if (err) {
-                return res.status(500).send('Error updating project');
-              }
-              db.query(updateQuery2, [ProjectName, ProjectNameold], (err, result2) => {
+            const updateQuery1 =
+              "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ? WHERE `id` = ?";
+            const updateQuery2 =
+              "UPDATE `Task` SET `projectName` = ? WHERE `projectName` = ?";
+            db.query(
+              updateQuery1,
+              [ProjectName, editprojmodalisalesval, status, Projectid],
+              (err, result1) => {
                 if (err) {
-                  return res.status(500).send('Error updating tasks');
+                  return res.status(500).send("Error updating project");
                 }
-                return res.send('Success');
-              });
-            });
-          } else {
-            const updateQuery1 = "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ? WHERE `id` = ?";
-            db.query(updateQuery1, [ProjectName, editprojmodalisalesval, status, Projectid], (err, result1) => {
-              if (err) {
-                return res.status(500).send('Error updating project');
+                db.query(
+                  updateQuery2,
+                  [ProjectName, ProjectNameold],
+                  (err, result2) => {
+                    if (err) {
+                      return res.status(500).send("Error updating tasks");
+                    }
+                    return res.send("Success");
+                  }
+                );
               }
-              return res.send('Success');
-            });
+            );
+          } else {
+            const updateQuery1 =
+              "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ? WHERE `id` = ?";
+            db.query(
+              updateQuery1,
+              [ProjectName, editprojmodalisalesval, status, Projectid],
+              (err, result1) => {
+                if (err) {
+                  return res.status(500).send("Error updating project");
+                }
+                return res.send("Success");
+              }
+            );
           }
         });
       }
@@ -658,7 +734,7 @@ exports.totalHrs = (req, res) => {
   const token = req.query.token;
 
   if (!token) {
-    return res.status(400).send('Token is required');
+    return res.status(400).send("Token is required");
   }
 
   let userRole;
@@ -666,36 +742,49 @@ exports.totalHrs = (req, res) => {
     const decryptedToken = decryptToken(token);
     userRole = decryptedToken?.Type; // Extract the user role from the decrypted token
   } catch (error) {
-    console.error('Error decrypting token:', error);
-    return res.status(400).send('Invalid token');
+    console.error("Error decrypting token:", error);
+    return res.status(400).send("Invalid token");
   }
 
   if (!employeeId || !projectNames || !Array.isArray(projectNames)) {
-    return res.status(400).send('employeeId and projectNames are required, and projectNames should be an array');
+    return res
+      .status(400)
+      .send(
+        "employeeId and projectNames are required, and projectNames should be an array"
+      );
   }
 
-  if (userRole === 'Employee') {
+  if (userRole === "Employee") {
     const query1 = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp=${employeeId}`;
 
     db.query(query1, (err, taskIdsResult) => {
       if (err) {
-        console.error('Error executing query 1:', err.stack);
-        return res.status(500).send('Database query error');
+        console.error("Error executing query 1:", err.stack);
+        return res.status(500).send("Database query error");
       }
 
-      const taskIds = taskIdsResult.map(row => row.taskid).join(',');
+      const taskIds = taskIdsResult.map((row) => row.taskid).join(",");
 
       if (!taskIds.length) {
         return res.status(200).json({
           projects: projectNames.reduce((acc, projectName) => {
-            acc[projectName] = { planned: 0, task_count: 0, actual: 0, YTSnos: 0, YTSplanned: 0, WIPnos: 0, WIPplanned: 0, WIPactual: 0 };
+            acc[projectName] = {
+              planned: 0,
+              task_count: 0,
+              actual: 0,
+              YTSnos: 0,
+              YTSplanned: 0,
+              WIPnos: 0,
+              WIPplanned: 0,
+              WIPactual: 0,
+            };
             return acc;
           }, {}),
-          totalTaskCount: 0 // Return 0 if no tasks are found
+          totalTaskCount: 0, // Return 0 if no tasks are found
         });
       }
 
-      const projectQueries = projectNames.map(projectName => {
+      const projectQueries = projectNames.map((projectName) => {
         return new Promise((resolve, reject) => {
           const taskIdsQuery = `
             SELECT id 
@@ -705,11 +794,14 @@ exports.totalHrs = (req, res) => {
 
           db.query(taskIdsQuery, (err, taskIdResults) => {
             if (err) {
-              console.error(`Error executing task IDs query for project ${projectName}:`, err.stack);
-              return reject('Database query error');
+              console.error(
+                `Error executing task IDs query for project ${projectName}:`,
+                err.stack
+              );
+              return reject("Database query error");
             }
 
-            const projectTaskIds = taskIdResults.map(row => row.id).join(',');
+            const projectTaskIds = taskIdResults.map((row) => row.id).join(",");
 
             if (!projectTaskIds.length) {
               resolve({
@@ -721,7 +813,7 @@ exports.totalHrs = (req, res) => {
                 YTSplanned: 0,
                 WIPnos: 0,
                 WIPplanned: 0,
-                WIPactual: 0
+                WIPactual: 0,
               });
               return;
             }
@@ -767,32 +859,44 @@ exports.totalHrs = (req, res) => {
 
             db.query(plannedQuery, (err, plannedResult) => {
               if (err) {
-                console.error(`Error executing planned query for project ${projectName}:`, err.stack);
-                return reject('Database query error');
+                console.error(
+                  `Error executing planned query for project ${projectName}:`,
+                  err.stack
+                );
+                return reject("Database query error");
               }
 
               const planned = plannedResult[0]?.planned || 0;
 
               db.query(taskCountQuery, (err, taskCountResult) => {
                 if (err) {
-                  console.error(`Error executing task count query for project ${projectName}:`, err.stack);
-                  return reject('Database query error');
+                  console.error(
+                    `Error executing task count query for project ${projectName}:`,
+                    err.stack
+                  );
+                  return reject("Database query error");
                 }
 
                 const taskCount = taskCountResult[0]?.task_count || 0;
 
                 db.query(actualQuery, (err, actualResult) => {
                   if (err) {
-                    console.error(`Error executing actual query for project ${projectName}:`, err.stack);
-                    return reject('Database query error');
+                    console.error(
+                      `Error executing actual query for project ${projectName}:`,
+                      err.stack
+                    );
+                    return reject("Database query error");
                   }
 
                   const actual = actualResult[0]?.actual || 0;
 
                   db.query(YTSQuery, (err, YTSResult) => {
                     if (err) {
-                      console.error(`Error executing YTS query for project ${projectName}:`, err.stack);
-                      return reject('Database query error');
+                      console.error(
+                        `Error executing YTS query for project ${projectName}:`,
+                        err.stack
+                      );
+                      return reject("Database query error");
                     }
 
                     const YTSnos = YTSResult[0]?.YTSnos || 0;
@@ -800,8 +904,11 @@ exports.totalHrs = (req, res) => {
 
                     db.query(WIPQuery, (err, WIPResult) => {
                       if (err) {
-                        console.error(`Error executing WIP query for project ${projectName}:`, err.stack);
-                        return reject('Database query error');
+                        console.error(
+                          `Error executing WIP query for project ${projectName}:`,
+                          err.stack
+                        );
+                        return reject("Database query error");
                       }
 
                       const WIPnos = WIPResult[0]?.WIPnos || 0;
@@ -809,8 +916,11 @@ exports.totalHrs = (req, res) => {
 
                       db.query(WIPActualQuery, (err, WIPActualResult) => {
                         if (err) {
-                          console.error(`Error executing WIPActual query for project ${projectName}:`, err.stack);
-                          return reject('Database query error');
+                          console.error(
+                            `Error executing WIPActual query for project ${projectName}:`,
+                            err.stack
+                          );
+                          return reject("Database query error");
                         }
 
                         const WIPactual = WIPActualResult[0]?.WIPactual || 0;
@@ -824,7 +934,7 @@ exports.totalHrs = (req, res) => {
                           YTSplanned,
                           WIPnos,
                           WIPplanned,
-                          WIPactual
+                          WIPactual,
                         });
                       });
                     });
@@ -837,8 +947,11 @@ exports.totalHrs = (req, res) => {
       });
 
       Promise.all(projectQueries)
-        .then(results => {
-          const totalTaskCount = results.reduce((acc, result) => acc + result.taskCount, 0);
+        .then((results) => {
+          const totalTaskCount = results.reduce(
+            (acc, result) => acc + result.taskCount,
+            0
+          );
 
           const response = results.reduce((acc, result) => {
             acc[result.projectName] = {
@@ -849,21 +962,21 @@ exports.totalHrs = (req, res) => {
               YTSplanned: result.YTSplanned,
               WIPnos: result.WIPnos,
               WIPplanned: result.WIPplanned,
-              WIPactual: result.WIPactual
+              WIPactual: result.WIPactual,
             };
             return acc;
           }, {});
 
           res.json({ projects: response, totalTaskCount }); // Include totalTaskCount in the response
         })
-        .catch(error => {
-          console.error('Error processing project queries:', error);
+        .catch((error) => {
+          console.error("Error processing project queries:", error);
           res.status(500).send(error);
         });
     });
-
-  } else { // If the user role is not "Employee"
-    const projectQueries = projectNames.map(projectName => {
+  } else {
+    // If the user role is not "Employee"
+    const projectQueries = projectNames.map((projectName) => {
       return new Promise((resolve, reject) => {
         const taskIdsQuery = `
           SELECT id 
@@ -873,11 +986,14 @@ exports.totalHrs = (req, res) => {
 
         db.query(taskIdsQuery, (err, taskIdResults) => {
           if (err) {
-            console.error(`Error executing task IDs query for project ${projectName}:`, err.stack);
-            return reject('Database query error');
+            console.error(
+              `Error executing task IDs query for project ${projectName}:`,
+              err.stack
+            );
+            return reject("Database query error");
           }
 
-          const projectTaskIds = taskIdResults.map(row => row.id).join(',');
+          const projectTaskIds = taskIdResults.map((row) => row.id).join(",");
           const taskCount = taskIdResults.length;
 
           if (!projectTaskIds.length) {
@@ -890,7 +1006,7 @@ exports.totalHrs = (req, res) => {
               YTSplanned: 0,
               WIPnos: 0,
               WIPplanned: 0,
-              WIPactual: 0
+              WIPactual: 0,
             });
             return;
           }
@@ -930,24 +1046,33 @@ exports.totalHrs = (req, res) => {
 
           db.query(actualQuery, (err, actualResult) => {
             if (err) {
-              console.error(`Error executing actual query for project ${projectName}:`, err.stack);
-              return reject('Database query error');
+              console.error(
+                `Error executing actual query for project ${projectName}:`,
+                err.stack
+              );
+              return reject("Database query error");
             }
 
             const actual = actualResult[0]?.TLTotalActual || 0;
 
             db.query(plannedQuery, (err, plannedResult) => {
               if (err) {
-                console.error(`Error executing planned query for project ${projectName}:`, err.stack);
-                return reject('Database query error');
+                console.error(
+                  `Error executing planned query for project ${projectName}:`,
+                  err.stack
+                );
+                return reject("Database query error");
               }
 
               const planned = plannedResult[0]?.TLTotalPlanned || 0;
 
               db.query(YTSQuery, (err, YTSResult) => {
                 if (err) {
-                  console.error(`Error executing YTS query for project ${projectName}:`, err.stack);
-                  return reject('Database query error');
+                  console.error(
+                    `Error executing YTS query for project ${projectName}:`,
+                    err.stack
+                  );
+                  return reject("Database query error");
                 }
 
                 const YTSnos = YTSResult[0]?.YTSnos || 0;
@@ -955,8 +1080,11 @@ exports.totalHrs = (req, res) => {
 
                 db.query(WIPQuery, (err, WIPResult) => {
                   if (err) {
-                    console.error(`Error executing WIP query for project ${projectName}:`, err.stack);
-                    return reject('Database query error');
+                    console.error(
+                      `Error executing WIP query for project ${projectName}:`,
+                      err.stack
+                    );
+                    return reject("Database query error");
                   }
 
                   const WIPnos = WIPResult[0]?.WIPnos || 0;
@@ -964,8 +1092,11 @@ exports.totalHrs = (req, res) => {
 
                   db.query(WIPActualQuery, (err, WIPActualResult) => {
                     if (err) {
-                      console.error(`Error executing WIPActual query for project ${projectName}:`, err.stack);
-                      return reject('Database query error');
+                      console.error(
+                        `Error executing WIPActual query for project ${projectName}:`,
+                        err.stack
+                      );
+                      return reject("Database query error");
                     }
 
                     const WIPactual = WIPActualResult[0]?.WIPactual || 0;
@@ -979,7 +1110,7 @@ exports.totalHrs = (req, res) => {
                       YTSplanned,
                       WIPnos,
                       WIPplanned,
-                      WIPactual
+                      WIPactual,
                     });
                   });
                 });
@@ -991,8 +1122,11 @@ exports.totalHrs = (req, res) => {
     });
 
     Promise.all(projectQueries)
-      .then(results => {
-        const totalTaskCount = results.reduce((acc, result) => acc + result.taskCount, 0);
+      .then((results) => {
+        const totalTaskCount = results.reduce(
+          (acc, result) => acc + result.taskCount,
+          0
+        );
         const response = results.reduce((acc, result) => {
           acc[result.projectName] = {
             planned: result.planned,
@@ -1002,27 +1136,27 @@ exports.totalHrs = (req, res) => {
             YTSplanned: result.YTSplanned,
             WIPnos: result.WIPnos,
             WIPplanned: result.WIPplanned,
-            WIPactual: result.WIPactual
+            WIPactual: result.WIPactual,
           };
           return acc;
         }, {});
 
         res.json({ projects: response, totalTaskCount });
       })
-      .catch(error => {
-        console.error('Error processing project queries:', error);
+      .catch((error) => {
+        console.error("Error processing project queries:", error);
         res.status(500).send(error);
       });
   }
 };
-  
+
 exports.totalHrs = (req, res) => {
   const employeeId = req.query.employeeId;
   const projectNames = req.query.projectNames;
   const token = req.query.token;
 
   if (!token) {
-    return res.status(400).send('Token is required');
+    return res.status(400).send("Token is required");
   }
 
   let userRole;
@@ -1030,32 +1164,38 @@ exports.totalHrs = (req, res) => {
     const decryptedToken = decryptToken(token);
     userRole = decryptedToken?.Type;
   } catch (error) {
-    console.error('Error decrypting token:', error);
-    return res.status(400).send('Invalid token');
+    console.error("Error decrypting token:", error);
+    return res.status(400).send("Invalid token");
   }
 
   if (!employeeId || !projectNames || !Array.isArray(projectNames)) {
-    return res.status(400).send('employeeId and projectNames are required, and projectNames should be an array');
+    return res
+      .status(400)
+      .send(
+        "employeeId and projectNames are required, and projectNames should be an array"
+      );
   }
 
   const getSortingPVQuery = `SELECT projsorting_pv FROM Logincrd WHERE id='${employeeId}'`;
 
-  let taskQuery = '';
-  if (userRole === 'Employee') {
+  let taskQuery = "";
+  if (userRole === "Employee") {
     taskQuery = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp=${employeeId}`;
-  } else if (userRole === 'Team Leader' || userRole === 'Admin') {
-    taskQuery = `SELECT DISTINCT id as taskid FROM Task WHERE projectName IN (${projectNames.map(name => `'${name}'`).join(',')})`;
+  } else if (userRole === "Team Leader" || userRole === "Admin") {
+    taskQuery = `SELECT DISTINCT id as taskid FROM Task WHERE projectName IN (${projectNames
+      .map((name) => `'${name}'`)
+      .join(",")})`;
   } else {
-    return res.status(403).send('Unauthorized access');
+    return res.status(403).send("Unauthorized access");
   }
 
   db.query(taskQuery, (err, taskIdsResult) => {
     if (err) {
-      console.error('Error executing task query:', err.stack);
-      return res.status(500).send('Database query error');
+      console.error("Error executing task query:", err.stack);
+      return res.status(500).send("Database query error");
     }
 
-    const taskIds = taskIdsResult.map(row => row.taskid).join(',');
+    const taskIds = taskIdsResult.map((row) => row.taskid).join(",");
 
     if (!taskIds.length) {
       return res.status(200).json({
@@ -1071,16 +1211,16 @@ exports.totalHrs = (req, res) => {
             WIPactual: 0,
             CMPnos: 0,
             CMPplanned: 0,
-            CMPactual: 0
+            CMPactual: 0,
           };
           return acc;
         }, {}),
         totalTaskCount: 0,
-        totalCMPactual: 0
+        totalCMPactual: 0,
       });
     }
 
-    const projectQueries = projectNames.map(projectName => {
+    const projectQueries = projectNames.map((projectName) => {
       return new Promise((resolve, reject) => {
         const taskIdsQuery = `
           SELECT id 
@@ -1090,11 +1230,14 @@ exports.totalHrs = (req, res) => {
 
         db.query(taskIdsQuery, (err, taskIdResults) => {
           if (err) {
-            console.error(`Error executing task IDs query for project ${projectName}:`, err.stack);
-            return reject('Database query error');
+            console.error(
+              `Error executing task IDs query for project ${projectName}:`,
+              err.stack
+            );
+            return reject("Database query error");
           }
 
-          const projectTaskIds = taskIdResults.map(row => row.id).join(',');
+          const projectTaskIds = taskIdResults.map((row) => row.id).join(",");
 
           if (!projectTaskIds.length) {
             resolve({
@@ -1109,7 +1252,7 @@ exports.totalHrs = (req, res) => {
               WIPactual: 0,
               CMPnos: 0,
               CMPplanned: 0,
-              CMPactual: 0
+              CMPactual: 0,
             });
             return;
           }
@@ -1174,32 +1317,44 @@ exports.totalHrs = (req, res) => {
 
           db.query(plannedQuery, (err, plannedResult) => {
             if (err) {
-              console.error(`Error executing planned query for project ${projectName}:`, err.stack);
-              return reject('Database query error');
+              console.error(
+                `Error executing planned query for project ${projectName}:`,
+                err.stack
+              );
+              return reject("Database query error");
             }
 
             const planned = plannedResult[0]?.planned || 0;
 
             db.query(taskCountQuery, (err, taskCountResult) => {
               if (err) {
-                console.error(`Error executing task count query for project ${projectName}:`, err.stack);
-                return reject('Database query error');
+                console.error(
+                  `Error executing task count query for project ${projectName}:`,
+                  err.stack
+                );
+                return reject("Database query error");
               }
 
               const taskCount = taskCountResult[0]?.task_count || 0;
 
               db.query(actualQuery, (err, actualResult) => {
                 if (err) {
-                  console.error(`Error executing actual query for project ${projectName}:`, err.stack);
-                  return reject('Database query error');
+                  console.error(
+                    `Error executing actual query for project ${projectName}:`,
+                    err.stack
+                  );
+                  return reject("Database query error");
                 }
 
                 const actual = actualResult[0]?.actual || 0;
 
                 db.query(YTSQuery, (err, YTSResult) => {
                   if (err) {
-                    console.error(`Error executing YTS query for project ${projectName}:`, err.stack);
-                    return reject('Database query error');
+                    console.error(
+                      `Error executing YTS query for project ${projectName}:`,
+                      err.stack
+                    );
+                    return reject("Database query error");
                   }
 
                   const YTSnos = YTSResult[0]?.YTSnos || 0;
@@ -1207,8 +1362,11 @@ exports.totalHrs = (req, res) => {
 
                   db.query(WIPQuery, (err, WIPResult) => {
                     if (err) {
-                      console.error(`Error executing WIP query for project ${projectName}:`, err.stack);
-                      return reject('Database query error');
+                      console.error(
+                        `Error executing WIP query for project ${projectName}:`,
+                        err.stack
+                      );
+                      return reject("Database query error");
                     }
 
                     const WIPnos = WIPResult[0]?.WIPnos || 0;
@@ -1216,35 +1374,48 @@ exports.totalHrs = (req, res) => {
 
                     db.query(WIPActualQuery, (err, WIPActualResult) => {
                       if (err) {
-                        console.error(`Error executing WIPActual query for project ${projectName}:`, err.stack);
-                        return reject('Database query error');
+                        console.error(
+                          `Error executing WIPActual query for project ${projectName}:`,
+                          err.stack
+                        );
+                        return reject("Database query error");
                       }
 
                       const WIPactual = WIPActualResult[0]?.WIPactual || 0;
 
                       db.query(CMPplannedQuery, (err, CMPplannedResult) => {
                         if (err) {
-                          console.error(`Error executing CMPplanned query for project ${projectName}:`, err.stack);
-                          return reject('Database query error');
+                          console.error(
+                            `Error executing CMPplanned query for project ${projectName}:`,
+                            err.stack
+                          );
+                          return reject("Database query error");
                         }
 
                         const CMPplanned = CMPplannedResult[0]?.CMPplanned || 0;
 
                         db.query(CMPnosQuery, (err, CMPnosResult) => {
                           if (err) {
-                            console.error(`Error executing CMPnos query for project ${projectName}:`, err.stack);
-                            return reject('Database query error');
+                            console.error(
+                              `Error executing CMPnos query for project ${projectName}:`,
+                              err.stack
+                            );
+                            return reject("Database query error");
                           }
 
                           const CMPnos = CMPnosResult[0]?.CMPnos || 0;
 
                           db.query(CMPActualQuery, (err, CMPActualResult) => {
                             if (err) {
-                              console.error(`Error executing CMPActual query for project ${projectName}:`, err.stack);
-                              return reject('Database query error');
+                              console.error(
+                                `Error executing CMPActual query for project ${projectName}:`,
+                                err.stack
+                              );
+                              return reject("Database query error");
                             }
 
-                            const CMPactual = CMPActualResult[0]?.CMPactual || 0;
+                            const CMPactual =
+                              CMPActualResult[0]?.CMPactual || 0;
 
                             resolve({
                               projectName,
@@ -1258,7 +1429,7 @@ exports.totalHrs = (req, res) => {
                               WIPactual,
                               CMPnos,
                               CMPplanned,
-                              CMPactual
+                              CMPactual,
                             });
                           });
                         });
@@ -1274,9 +1445,15 @@ exports.totalHrs = (req, res) => {
     });
 
     Promise.all(projectQueries)
-      .then(results => {
-        const totalTaskCount = results.reduce((acc, result) => acc + result.taskCount, 0);
-        const totalCMPactual = results.reduce((acc, result) => acc + result.CMPactual, 0);
+      .then((results) => {
+        const totalTaskCount = results.reduce(
+          (acc, result) => acc + result.taskCount,
+          0
+        );
+        const totalCMPactual = results.reduce(
+          (acc, result) => acc + result.CMPactual,
+          0
+        );
 
         const response = results.reduce((acc, result) => {
           acc[result.projectName] = {
@@ -1290,16 +1467,16 @@ exports.totalHrs = (req, res) => {
             WIPactual: result.WIPactual,
             CMPnos: result.CMPnos,
             CMPplanned: result.CMPplanned,
-            CMPactual: result.CMPactual
+            CMPactual: result.CMPactual,
           };
           return acc;
         }, {});
 
         res.json({ projects: response, totalTaskCount, totalCMPactual });
       })
-      .catch(error => {
-        console.error('Error processing project queries:', error);
-        res.status(500).send('Error processing project queries');
+      .catch((error) => {
+        console.error("Error processing project queries:", error);
+        res.status(500).send("Error processing project queries");
       });
   });
 };

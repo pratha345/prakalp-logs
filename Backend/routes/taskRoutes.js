@@ -1,6 +1,6 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const taskController = require('../controllers/taskController');
+const taskController = require("../controllers/taskController");
 
 router.post('/createTask', taskController.createTask);
 router.post('/taskOverview', taskController.taskOverview);
@@ -26,5 +26,7 @@ router.get('/getTodaysTasks', taskController.getTodaysTasks);
 router.get('/getPendingTasks', taskController.getPendingTasks);
 router.get('/logsDownload', taskController.logsDownload);
 router.get('/showAssignTask', taskController.showAssignTask);
+router.post("/employee_overview/fetchAllProjectLogsPerEmployee", taskController.fetchAllProjectLogsPerEmployee);
+
 
 module.exports = router;
