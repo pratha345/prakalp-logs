@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useDispatch } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Navbar from "../../components/Navbar/Navbar";
@@ -33,17 +34,20 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import PendingTask from "../../components/TaskOverview/PendingTask.js";
+import Pagination from '@mui/material/Pagination';
+import { Stack } from "@mui/material";
+import Box from "@mui/material";
 
 const today = new Date();
-today.setHours(0, 0, 0, 0); // Normalize to compare only t
+today.setHours(0, 0, 0, 0);
 
 const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const seconds2dayhrmin = (ss) => {
   const s = ss % 60;
-  const h = Math.floor((ss % 28800) / 3600); // 8 hours = 28,800 seconds
-  const d = Math.floor((ss % 230400) / 28800); // 8 hours * 30 days = 230,400 seconds
+  const h = Math.floor((ss % 28800) / 3600);
   const m = Math.floor((ss % 3600) / 60);
+  const d = Math.floor((ss % 230400) / 28800);
 
   const formattedH = h < 10 ? "0" + h : h;
   const formattedM = m < 10 ? "0" + m : m;
@@ -70,20 +74,19 @@ const getBackgroundColor = (proj_status) => {
 function TaskOverview() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  
+
   const isDownloadModalOpen = useSelector(
     (state) => state.downloadLogsReducer.isDownloadModalOpen
   );
 
-  const handleDownloadLogs = (project) => {
+  const handleDownloadLogs = useCallback((project) => {
     setProjectName(project);
     dispatch(openDownloadLogsModal());
-  };
+  }, [dispatch]);
 
-  const handleDownloadModalClose = () => {
+  const handleDownloadModalClose = useCallback(() => {
     dispatch(closeDownloadLogsModal());
-  };
-
+  }, [dispatch]);
 
   useEffect(() => {
     if (!localStorage.getItem("token")) {
@@ -92,7 +95,6 @@ function TaskOverview() {
   }, [navigate]);
 
   const [showComplete, setShowComplete] = useState(() => {
-    // Get initial state from localStorage or set default value to true
     const storedValue = localStorage.getItem("showComplete");
     return storedValue ? JSON.parse(storedValue) : true;
   });
@@ -114,7 +116,7 @@ function TaskOverview() {
   const [showMask, setShowMask] = useState(false);
   const [progress, setProgress] = useState(0);
   const [noTaskMessage, setNoTaskMessage] = useState("");
-  const [settingsDialogOpen, setSettingsDialogOpen] = useState(false); // Manage dialog open/close
+  const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [filterOptions, setFilterOptions] = useState({
     amc: false,
     internal: false,
@@ -123,19 +125,110 @@ function TaskOverview() {
     inactiveprojects: true,
   });
   const [showPendingTask, setShowPendingTask] = useState(false);
+  const [paginationInfo, setPaginationInfo] = useState({});
+  const [page, setPage] = useState(1);
 
-  var userData = getUserDataFromToken();
+  const userData = getUserDataFromToken();
 
   useEffect(() => {
-    // Check if user just logged in
     const justLoggedIn = sessionStorage.getItem("justLoggedIn");
     if (justLoggedIn) {
       setShowPendingTask(true);
-      sessionStorage.removeItem("justLoggedIn"); // Prevent it from opening again on refresh
+      sessionStorage.removeItem("justLoggedIn");
     }
   }, []);
 
+  const fetchProjects = useCallback(async (filters = filterOptions) => {
+    const superUserRoles = new Set(["Admin", "Team Leader"]);
+    const normalizedEmail = userData?.Type;
+    const isAdminUser = superUserRoles.has(normalizedEmail);
 
+    if (isAdminUser) {
+      filters.inactiveprojects = false;
+    }
+
+    setIsFunnelFilled(
+      filters.amc ||
+      filters.internal ||
+      filters.lessThanTenTasks ||
+      filters.hrProjects ||
+      filters.inactiveprojects
+    );
+
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/taskOverview?page=${page}&limit=12`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            token: localStorage.getItem("token"),
+            is_complete: "0",
+            amc: filters.amc,
+            internal: filters.internal,
+          }),
+        }
+      );
+
+      const contentType = response.headers.get("Content-Type");
+      const data = contentType && contentType.includes("application/json")
+        ? await response.json()
+        : await response.text();
+
+      if (data.message === "No Task Assign") {
+        setNoTaskMessage(data.message);
+        setProjects([]);
+      } else {
+        let filteredProjects = data?.projects;
+        const paginationInfo = data?.pagination;
+
+        console.log("pagination info", paginationInfo);
+        setPaginationInfo(paginationInfo);
+
+        if (filters.inactiveprojects) {
+          filteredProjects = filteredProjects.filter((project) => {
+            const maxDate = new Date(project.maxSubtaskDate);
+            const today = new Date();
+            const timeDiff = today.getTime() - maxDate.getTime();
+            const dayDiff = timeDiff / (1000 * 3600 * 24);
+            return dayDiff <= 7;
+          });
+        }
+
+        if (filters.hrProjects) {
+          filteredProjects = filteredProjects.filter((project) =>
+            project.projectName?.startsWith("HR ")
+          );
+        }
+
+        if (filters.aToZ) {
+          filteredProjects.sort((a, b) =>
+            a.projectName.localeCompare(b.projectName)
+          );
+        } else {
+          filteredProjects.sort((a, b) =>
+            a.projectSalesOrder.localeCompare(b.projectSalesOrder)
+          );
+        }
+
+        if (filters.lessThanTenTasks) {
+          filteredProjects = filteredProjects.filter(
+            (project) => project.tasks.length < 10 && project.tasks.length > 0
+          );
+        }
+
+        setProjects(filteredProjects);
+        setNoTaskMessage("");
+      }
+
+      setLoading(false);
+    } catch (error) {
+      console.error("Error:", error);
+      setLoading(false);
+    }
+  }, [page, filterOptions, userData?.Type]);
 
   useEffect(() => {
     fetchProjects();
@@ -153,30 +246,30 @@ function TaskOverview() {
     }, 7000);
 
     return () => {
-      clearInterval(timer); // Clean up the timer when component unmounts or when changing state
-      clearTimeout(timeout); // Clean up the timeout to prevent memory leaks
+      clearInterval(timer);
+      clearTimeout(timeout);
     };
-  }, []);
+  }, [fetchProjects]);
 
-  const handlefetchProjects = () => {
+  const handlefetchProjects = useCallback(() => {
     fetchProjects();
-  };
+  }, [fetchProjects]);
 
-  const toggleShowComplete = (e) => {
+  const toggleShowComplete = useCallback((e) => {
     e.stopPropagation();
     setShowComplete((prevShowComplete) => {
       const newValue = !prevShowComplete;
       localStorage.setItem("showCompletedTasks", JSON.stringify(newValue));
       return newValue;
     });
-  };
+  }, []);
 
-  const toggleShowTimeComplete = (projectId) => {
+  const toggleShowTimeComplete = useCallback((projectId) => {
     setProjectTimeDetails((prevState) => ({
       ...prevState,
       [projectId]: !prevState[projectId] || false,
     }));
-  };
+  }, []);
 
   useEffect(() => {
     const initialProjectTimeDetails = {};
@@ -192,14 +285,14 @@ function TaskOverview() {
 
   useEffect(() => {
     const newDates = [];
-    const baseDate = new Date(today); // Use the original Date object
-    baseDate.setUTCHours(0, 0, 0, 0); // Ensure UTC midnight
+    const baseDate = new Date(today);
+    baseDate.setUTCHours(0, 0, 0, 0);
 
     for (let i = 0; i < 7; i++) {
       const newDate = new Date(baseDate);
-      newDate.setUTCDate(baseDate.getUTCDate() + startDateIndex + i); // Use UTC functions
+      newDate.setUTCDate(baseDate.getUTCDate() + startDateIndex + i);
 
-      const formattedDate = newDate.toISOString().split("T")[0]; // YYYY-MM-DD
+      const formattedDate = newDate.toISOString().split("T")[0];
 
       newDates.push({
         date: newDate,
@@ -207,166 +300,62 @@ function TaskOverview() {
         dateString: newDate.toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
-          timeZone: "UTC", // Ensure UTC formatting
+          timeZone: "UTC",
         }),
-        day: daysOfWeek[newDate.getUTCDay()], // Use UTC day
-        isSunday: newDate.getUTCDay() === 0, // Check UTC Sunday
+        day: daysOfWeek[newDate.getUTCDay()],
+        isSunday: newDate.getUTCDay() === 0,
       });
     }
 
     setDates(newDates);
   }, [startDateIndex]);
 
-  const handleExpandTasks = (projectId) => {
+  const handleExpandTasks = useCallback((projectId) => {
     setExpandedProjects((prevState) => ({
       ...prevState,
       [projectId]: !prevState[projectId],
     }));
     updateTableWidth();
-  };
+  }, []);
 
-  const handleTodayClick = () => {
+  const handleTodayClick = useCallback(() => {
     showLoadingMask();
     setStartDate(today);
     const indexOffset = Math.floor((today - today) / (1000 * 60 * 60 * 24));
     setStartDateIndex(indexOffset);
-  };
+  }, []);
 
-  const handleDateChange = (selectedDate) => {
+  const handleDateChange = useCallback((selectedDate) => {
     showLoadingMask();
     setStartDate(selectedDate);
     const indexOffset = Math.floor(
       (selectedDate - today) / (1000 * 60 * 60 * 24)
     );
     setStartDateIndex(indexOffset);
-  };
+  }, []);
 
-  const handleNextDayClick = () => {
+  const handleNextDayClick = useCallback(() => {
     showLoadingMask();
     const nextIndex = startDateIndex + 7;
     setStartDateIndex(nextIndex);
-  };
+  }, [startDateIndex]);
 
-  const handlePreviousDayClick = () => {
+  const handlePreviousDayClick = useCallback(() => {
     showLoadingMask();
     const previousIndex = startDateIndex - 7;
     setStartDateIndex(previousIndex);
-  };
+  }, [startDateIndex]);
 
-  const handleOpenAddTaskModal = (projectName) => {
+  const handleOpenAddTaskModal = useCallback((projectName) => {
     setProjectName(projectName);
     setShowAddTaskModal(true);
-  };
+  }, []);
 
-  const handleCloseAddTaskModal = () => {
+  const handleCloseAddTaskModal = useCallback(() => {
     setShowAddTaskModal(false);
-  };
+  }, []);
 
-  const fetchProjects = async (
-    filters = {
-      amc: false,
-      internal: false,
-      lessThanTenTasks: false,
-      aToZ: false,
-      hrProjects: false,
-      inactiveprojects: true,
-    }
-  ) => {
-    const superUserRoles = new Set(["Admin", "Team Leader"]);
-
-    const normalizedEmail = userData?.Type;
-    const isAdminUser = superUserRoles.has(normalizedEmail);
-
-    if (isAdminUser) {
-      filters.inactiveprojects = false;
-    }
-
-    setIsFunnelFilled(
-      filters.amc ||
-        filters.internal ||
-        filters.lessThanTenTasks ||
-        filters.hrProjects ||
-        filters.inactiveprojects
-    );
-
-    try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            token: localStorage.getItem("token"),
-            is_complete: "0",
-            amc: filters.amc,
-            internal: filters.internal,
-          }),
-        }
-      );
-
-      const contentType = response.headers.get("Content-Type");
-      const data =
-        contentType && contentType.includes("application/json")
-          ? await response.json()
-          : await response.text();
-
-      if (data.message === "No Task Assign") {
-        setNoTaskMessage(data.message);
-        setProjects([]);
-      } else {
-        let filteredProjects = data;
-
-        // ✅ inactive Projects filter
-        if (filters.inactiveprojects) {
-          filteredProjects = filteredProjects.filter((project) => {
-            const maxDate = new Date(project.maxSubtaskDate);
-            const today = new Date();
-
-            const timeDiff = today.getTime() - maxDate.getTime();
-            const dayDiff = timeDiff / (1000 * 3600 * 24);
-            return dayDiff <= 7;
-          });
-        }
-
-        // ✅ HR Projects filter
-        if (filters.hrProjects) {
-          filteredProjects = filteredProjects.filter((project) =>
-            project.projectName?.startsWith("HR ")
-          );
-        }
-
-        // ✅ A-Z or Sales Order sorting
-        if (filters.aToZ) {
-          filteredProjects.sort((a, b) =>
-            a.projectName.localeCompare(b.projectName)
-          );
-        } else {
-          filteredProjects.sort((a, b) =>
-            a.projectSalesOrder.localeCompare(b.projectSalesOrder)
-          );
-        }
-
-        // ✅ Filter projects with less than 10 tasks
-        if (filters.lessThanTenTasks) {
-          filteredProjects = filteredProjects.filter(
-            (project) => project.tasks.length < 10 && project.tasks.length > 0
-          );
-        }
-
-        setProjects(filteredProjects);
-        setNoTaskMessage("");
-      }
-
-      setLoading(false);
-    } catch (error) {
-      console.error("Error:", error);
-      setLoading(false);
-    }
-  };
-
-  const handleOpenEditProjectDialog = (project) => {
+  const handleOpenEditProjectDialog = useCallback((project) => {
     setSelectedProject({
       salesOrder: project.projectSalesOrder,
       projectName: project.projectName,
@@ -374,14 +363,14 @@ function TaskOverview() {
       projectId: project.projectId,
     });
     setEditProjectDialogOpen(true);
-  };
+  }, []);
 
-  const handleCloseEditProjectDialog = () => {
+  const handleCloseEditProjectDialog = useCallback(() => {
     setEditProjectDialogOpen(false);
     setSelectedProject(null);
-  };
+  }, []);
 
-  const handleSaveEditProject = async (updatedProject) => {
+  const handleSaveEditProject = useCallback(async (updatedProject) => {
     try {
       const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/updateProject`,
@@ -394,15 +383,14 @@ function TaskOverview() {
       );
 
       if (response.data === "Success") {
-        // Update the projects state after saving
         setProjects((prevProjects) =>
           prevProjects.map((proj) =>
             proj.projectSalesOrder === updatedProject.salesOrder
               ? {
-                  ...proj,
-                  projectName: updatedProject.projectName,
-                  proj_status: updatedProject.projectStatus,
-                }
+                ...proj,
+                projectName: updatedProject.projectName,
+                proj_status: updatedProject.projectStatus,
+              }
               : proj
           )
         );
@@ -412,20 +400,20 @@ function TaskOverview() {
     } catch (error) {
       console.error("Error:", error);
     }
-  };
+  }, []);
 
-  const handleOpenDeleteProjectDialog = (projectId, projectName) => {
+  const handleOpenDeleteProjectDialog = useCallback((projectId, projectName) => {
     setSelectedProjectId(projectId);
     setDeleteProjectDialogOpen(true);
     setProjectName(projectName);
-  };
+  }, []);
 
-  const handleCloseDeleteProjectDialog = () => {
+  const handleCloseDeleteProjectDialog = useCallback(() => {
     setSelectedProjectId(null);
     setDeleteProjectDialogOpen(false);
-  };
+  }, []);
 
-  const LoadingMask = () => {
+  const LoadingMask = useCallback(() => {
     return (
       <div
         style={{
@@ -447,66 +435,68 @@ function TaskOverview() {
         Loading...
       </div>
     );
-  };
+  }, []);
 
-  const showLoadingMask = () => {
+  const showLoadingMask = useCallback(() => {
     setShowMask(true);
     setTimeout(() => {
       setShowMask(false);
     }, 1000);
-  };
+  }, []);
 
   const [tableWidth, setTableWidth] = useState(0);
   const tableRef = useRef(null);
   const taskDetailsRef = useRef(null);
 
-  const updateTableWidth = () => {
+  const updateTableWidth = useCallback(() => {
     if (tableRef.current) {
       setTableWidth(tableRef.current.getBoundingClientRect().width);
     }
     if (taskDetailsRef.current) {
       setTaskDetailsWidth(taskDetailsRef.current.getBoundingClientRect().width);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    // Set initial width
     updateTableWidth();
-
-    // Add resize event listener
     window.addEventListener("resize", updateTableWidth);
-
-    // Clean up event listener on component unmount
     return () => {
       window.removeEventListener("resize", updateTableWidth);
     };
+  }, [updateTableWidth]);
+
+  const handleOpenSettingsDialog = useCallback(() => {
+    setSettingsDialogOpen(true);
   }, []);
 
-  const handleOpenSettingsDialog = () => {
-    setSettingsDialogOpen(true);
-  };
-  const handleCloseSettingsDialog = () => {
+  const handleCloseSettingsDialog = useCallback(() => {
     setSettingsDialogOpen(false);
-  };
+  }, []);
 
-  const handleOpenFilterProjectDialog = () => {
+  const handleOpenFilterProjectDialog = useCallback(() => {
     setFilterProjectDialogOpen(true);
-  };
+  }, []);
 
-  const handleCloseFilterProjectDialog = () => {
+  const handleCloseFilterProjectDialog = useCallback(() => {
     setFilterProjectDialogOpen(false);
-  };
+  }, []);
 
-  const handleFilterSave = (newFilterOptions) => {
+  const handleFilterSave = useCallback((newFilterOptions) => {
     setLoading(true);
     setFilterOptions(newFilterOptions);
     fetchProjects(newFilterOptions);
-  };
+  }, [fetchProjects]);
 
-  const handleTaskSaved = () => {
+  const handleTaskSaved = useCallback(() => {
     // This function does nothing but prevents errors when passed as a prop
-  };
+  }, []);
 
+  const handlePageChange = useCallback((event, value) => {
+    setPage(value);
+  }, []);
+
+
+  console.log("pagination info is", paginationInfo);
   return (
     <div>
       {loading ? (
@@ -549,9 +539,9 @@ function TaskOverview() {
               dates={dates}
               onTaskSaved={handleTaskSaved}
               onSaveFetchProjects={handlefetchProjects}
-              settingsDialogOpen={settingsDialogOpen} // Pass open state to Navbar
-              onSettingsClose={handleCloseSettingsDialog} // Pass close handler to Navbar
-              onOpenSettingsDialog={handleOpenSettingsDialog} // Pass open handler to Navbar
+              settingsDialogOpen={settingsDialogOpen}
+              onSettingsClose={handleCloseSettingsDialog}
+              onOpenSettingsDialog={handleOpenSettingsDialog}
             />
           )}
           <table
@@ -583,7 +573,7 @@ function TaskOverview() {
                   Projects
                   <img
                     title="Filter & Sort projects"
-                    src={isFunnelFilled ? funnelFilled : funnel} // Use state to toggle the icon
+                    src={isFunnelFilled ? funnelFilled : funnel}
                     className="taskeye"
                     alt="Funnel Icon"
                     style={{
@@ -593,7 +583,7 @@ function TaskOverview() {
                       marginRight: "0.5rem",
                       cursor: "pointer",
                     }}
-                    onClick={handleOpenFilterProjectDialog} // Call the toggle function when the icon is clicked
+                    onClick={handleOpenFilterProjectDialog}
                   />
                 </th>
                 <th
@@ -630,10 +620,10 @@ function TaskOverview() {
                 </th>
                 {dates.map((date, index) => {
                   const currentDate = new Date(date.date);
-                  currentDate.setHours(0, 0, 0, 0); // Normalize currentDate for comparison
+                  currentDate.setHours(0, 0, 0, 0);
 
                   const isSunday = currentDate.getDay() === 0;
-                  const isToday = currentDate.getTime() === today.getTime(); // Check if it's today
+                  const isToday = currentDate.getTime() === today.getTime();
 
                   return (
                     <th
@@ -642,10 +632,10 @@ function TaskOverview() {
                       className={isSunday ? "th1th" : `th${date.day}`}
                       style={{
                         backgroundColor: isToday
-                          ? "rgba(4, 255, 0, 0.98)" // Apply orange for today's date
+                          ? "rgba(4, 255, 0, 0.98)"
                           : isSunday
-                          ? "red" // Apply red for Sundays
-                          : "", // Default background for other days
+                            ? "red"
+                            : "",
                         color: "white",
                         width: `${100 / dates.length}%`,
                         minWidth: "80px",
@@ -758,7 +748,6 @@ function TaskOverview() {
                       <>
                         {expandedProjects[project.projectId] ? (
                           project.tasks
-                            // Filter out tasks with approved value equal to 1 if showComplete is false
                             .filter(
                               (task) => showComplete || task.taskAproved !== 1
                             )
@@ -818,7 +807,7 @@ function TaskOverview() {
               open={showAddTaskModal}
               onClose={handleCloseAddTaskModal}
               projectName={projectName}
-              onSaveFetchProjects={handlefetchProjects} // Pass the default function
+              onSaveFetchProjects={handlefetchProjects}
               onTaskSaved={handleTaskSaved}
             />
           )}
@@ -852,9 +841,8 @@ function TaskOverview() {
           {showPendingTask && (
             <PendingTask onClose={() => setShowPendingTask(false)} />
           )}
-          <Footer />
 
-         {isDownloadModalOpen && (
+          {isDownloadModalOpen && (
             <DownloadLogsAllEmployeePerProjectModal
               isOpen={isDownloadModalOpen}
               projectName={projectName.projectName}
@@ -863,6 +851,24 @@ function TaskOverview() {
           )}
         </>
       )}
+
+
+
+      <div
+        style={{ display: "flex", justifyContent: "center" }}
+
+      >
+        <Pagination
+          count={paginationInfo.totalPages}
+          page={page}
+          onChange={handlePageChange}
+          variant="outlined"
+          color="primary"
+        />
+      </div>
+
+
+      <Footer />
     </div>
   );
 }
