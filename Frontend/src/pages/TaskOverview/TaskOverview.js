@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useDispatch } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -36,7 +35,6 @@ import { getUserDataFromToken } from "../../utils/tokenUtils";
 import PendingTask from "../../components/TaskOverview/PendingTask.js";
 import Pagination from '@mui/material/Pagination';
 import { Stack } from "@mui/material";
-import Box from "@mui/material";
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -123,6 +121,7 @@ function TaskOverview() {
     lessThanTenTasks: false,
     hrProjects: false,
     inactiveprojects: true,
+    aToZ: false,
   });
   const [showPendingTask, setShowPendingTask] = useState(false);
   const [paginationInfo, setPaginationInfo] = useState({});
@@ -138,14 +137,10 @@ function TaskOverview() {
     }
   }, []);
 
-  const fetchProjects = useCallback(async (filters = filterOptions) => {
+  const fetchProjects = useCallback(async (filters = filterOptions, currentPage = page) => {
     const superUserRoles = new Set(["Admin", "Team Leader"]);
     const normalizedEmail = userData?.Type;
     const isAdminUser = superUserRoles.has(normalizedEmail);
-
-    if (isAdminUser) {
-      filters.inactiveprojects = false;
-    }
 
     setIsFunnelFilled(
       filters.amc ||
@@ -156,83 +151,71 @@ function TaskOverview() {
     );
 
     try {
+      const requestBody = {
+        token: localStorage.getItem("token"),
+        is_complete: "0",
+        amc: filters.amc,
+        internal: filters.internal,
+        hrProjects: filters.hrProjects,
+        lessThanTenTasks: filters.lessThanTenTasks,
+        inactiveprojects: isAdminUser ? false : filters.inactiveprojects,
+        aToZ: filters.aToZ,
+        page: currentPage,
+        limit: 12
+      };
+
+      console.log("Sending filters to backend:", requestBody);
+
       const response = await fetch(
-        `${process.env.REACT_APP_API_BASE_URL}/taskOverview?page=${page}&limit=12`,
+        `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            token: localStorage.getItem("token"),
-            is_complete: "0",
-            amc: filters.amc,
-            internal: filters.internal,
-          }),
+          body: JSON.stringify(requestBody),
         }
       );
+
+
+      console.log("Response", response);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
       const contentType = response.headers.get("Content-Type");
       const data = contentType && contentType.includes("application/json")
         ? await response.json()
         : await response.text();
 
+      console.log("Data is", data);
+
       if (data.message === "No Task Assign") {
         setNoTaskMessage(data.message);
         setProjects([]);
+        setPaginationInfo({});
       } else {
-        let filteredProjects = data?.projects;
-        const paginationInfo = data?.pagination;
-
-        console.log("pagination info", paginationInfo);
-        setPaginationInfo(paginationInfo);
-
-        if (filters.inactiveprojects) {
-          filteredProjects = filteredProjects.filter((project) => {
-            const maxDate = new Date(project.maxSubtaskDate);
-            const today = new Date();
-            const timeDiff = today.getTime() - maxDate.getTime();
-            const dayDiff = timeDiff / (1000 * 3600 * 24);
-            return dayDiff <= 7;
-          });
-        }
-
-        if (filters.hrProjects) {
-          filteredProjects = filteredProjects.filter((project) =>
-            project.projectName?.startsWith("HR ")
-          );
-        }
-
-        if (filters.aToZ) {
-          filteredProjects.sort((a, b) =>
-            a.projectName.localeCompare(b.projectName)
-          );
-        } else {
-          filteredProjects.sort((a, b) =>
-            a.projectSalesOrder.localeCompare(b.projectSalesOrder)
-          );
-        }
-
-        if (filters.lessThanTenTasks) {
-          filteredProjects = filteredProjects.filter(
-            (project) => project.tasks.length < 10 && project.tasks.length > 0
-          );
-        }
-
-        setProjects(filteredProjects);
+        setProjects(data?.projects || []);
+        setPaginationInfo(data?.pagination || {});
         setNoTaskMessage("");
       }
-
-      setLoading(false);
     } catch (error) {
       console.error("Error:", error);
+      setNoTaskMessage("Error loading projects");
+      setProjects([]);
+      setPaginationInfo({});
+    } finally {
       setLoading(false);
     }
-  }, [page, filterOptions, userData?.Type]);
+  }, [userData?.Type]);
+
+  // Remove filterOptions from useEffect dependencies to prevent auto-filtering
+  useEffect(() => {
+    fetchProjects(filterOptions, page);
+  }, [page]); // Only fetch when page changes, not when filterOptions change
 
   useEffect(() => {
-    fetchProjects();
-
+    // Only run the loading animation on initial component mount
     const timer = setInterval(() => {
       setProgress((prevProgress) => {
         const nextProgress = prevProgress + 10;
@@ -249,11 +232,11 @@ function TaskOverview() {
       clearInterval(timer);
       clearTimeout(timeout);
     };
-  }, [fetchProjects]);
+  }, []);
 
   const handlefetchProjects = useCallback(() => {
-    fetchProjects();
-  }, [fetchProjects]);
+    fetchProjects(filterOptions, page);
+  }, [fetchProjects, filterOptions, page]);
 
   const toggleShowComplete = useCallback((e) => {
     e.stopPropagation();
@@ -481,10 +464,13 @@ function TaskOverview() {
     setFilterProjectDialogOpen(false);
   }, []);
 
+  // Updated handleFilterSave - this is the key change
   const handleFilterSave = useCallback((newFilterOptions) => {
-    setLoading(true);
+    setPage(1); // Reset to first page when filters change
+    setLoading(true); // Show loader when filters change
     setFilterOptions(newFilterOptions);
-    fetchProjects(newFilterOptions);
+    // Directly call fetchProjects with the new filters - only when Save is clicked
+    fetchProjects(newFilterOptions, 1);
   }, [fetchProjects]);
 
   const handleTaskSaved = useCallback(() => {
@@ -495,8 +481,8 @@ function TaskOverview() {
     setPage(value);
   }, []);
 
+  console.log(" final loading is", loading);
 
-  console.log("pagination info is", paginationInfo);
   return (
     <div>
       {loading ? (
@@ -852,21 +838,18 @@ function TaskOverview() {
         </>
       )}
 
-
-
-      <div
-        style={{ display: "flex", justifyContent: "center" }}
-
-      >
-        <Pagination
-          count={paginationInfo.totalPages}
-          page={page}
-          onChange={handlePageChange}
-          variant="outlined"
-          color="primary"
-        />
-      </div>
-
+      {/* Fixed pagination - use paginationInfo from backend */}
+      {paginationInfo?.totalPages > 1 && (
+        <div style={{ display: "flex", justifyContent: "center", margin: "20px 0" }}>
+          <Pagination
+            count={paginationInfo.totalPages}
+            page={page}
+            onChange={handlePageChange}
+            variant="outlined"
+            color="primary"
+          />
+        </div>
+      )}
 
       <Footer />
     </div>
