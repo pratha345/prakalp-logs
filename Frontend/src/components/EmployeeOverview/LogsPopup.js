@@ -360,12 +360,13 @@ const LogsPopup = ({ open, handleClose, employee }) => {
     >
       <DialogTitle
         style={{
-          padding: "0",
+          padding: "3px",
           textAlign: "left",
           fontFamily: "Nunito",
           color: "#4e73df",
           fontWeight: "500",
           fontSize: "2rem", // Responsive font size
+          marginLeft:'10px'
         }}
       >
         {employee && employee.Name}
