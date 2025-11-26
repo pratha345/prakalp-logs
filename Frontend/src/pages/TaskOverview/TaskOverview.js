@@ -85,7 +85,7 @@ function TaskOverview() {
 
   const handleDownloadModalClose = useCallback(() => {
     dispatch(closeDownloadLogsModal());
-  };
+  }, []);
 
   useEffect(() => {
     if (!localStorage.getItem("token")) {
