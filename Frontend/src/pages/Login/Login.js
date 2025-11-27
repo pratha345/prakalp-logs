@@ -79,7 +79,6 @@ function Login() {
       // Encode password to base64
       const encodedPassword = Buffer.from(password).toString("base64");
 
-
       const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/getLogin`,
         {
@@ -91,17 +90,29 @@ function Login() {
 
       // Handle responses
       if (response.data.message === "Success") {
+
         const userData = response.data.result;
 
+        const roles = response.data.roles;
+
+ 
+
         // Extract projsorting values from userData
-        const projsorting = userData[0].projsorting?.split(" ").map(Number) || [];
-        const projsorting2 = userData[0].projsorting2?.split(" ").map(Number) || [];
-        const projsorting_pv = userData[0].projsorting_pv?.split(" ").map(Number) || [];       // Create the filterState object
+        const projsorting =
+          userData[0].projsorting?.split(" ").map(Number) || [];
+        const projsorting2 =
+          userData[0].projsorting2?.split(" ").map(Number) || [];
+        const projsorting_pv =
+          userData[0].projsorting_pv?.split(" ").map(Number) || []; // Create the filterState object
         const filterState = {
           pv: projsorting,
           ev: projsorting_pv, // Assuming "ev" uses the same as "projsorting"
           pv2: projsorting2,
         };
+
+
+        localStorage.setItem("rolesPresent", JSON.stringify(roles));
+
 
         // Save filterState in localStorage
         localStorage.setItem("filterState", JSON.stringify(filterState));
@@ -301,6 +312,8 @@ function Login() {
                             </label>
                           </div>
                         </div>
+
+                        
                         <div>
                           <button
                             id="loginbtn"

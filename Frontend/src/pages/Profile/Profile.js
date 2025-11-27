@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Chip } from "@mui/material";
 import {
   faHouse,
   faCircleUser,
@@ -12,8 +13,9 @@ import { useNavigate, Link } from "react-router-dom";
 import Footer from "../../components/Footer";
 import "./Profile.css";
 import axios from "axios";
-import { decryptToken, getUserDataFromToken } from "../../utils/tokenUtils";
+import { decryptToken, getUserDataFromToken, generateToken } from "../../utils/tokenUtils";
 import { toast } from "react-toastify";
+import { Buffer } from "buffer";
 import LogoutPopup from "../../components/Navbar/Dropdown/Logout/LogoutPopup";
 
 const Profile = () => {
@@ -29,13 +31,91 @@ const Profile = () => {
   const [emailuse, setEmailuse] = useState(null);
   const [initialData, setInitialData] = useState({});
   const [logoutPopupOpen, setLogoutPopupOpen] = useState(false);
-  const [office, setOffice] = useState(
-    JSON.parse(localStorage.getItem("user"))?.offices
-  );
+  const [office, setOffice] = useState(false);
+  const [rolesPresent, setRolesPresent] = useState("");
   const [type, setType] = useState("");
+  const [rememberMe, setRememberMe] = useState(false); // Add rememberMe state
   const userData = getUserDataFromToken();
 
-  const saveProfile = () => {
+  const chipColors = [
+    "#1E1E1E", // dark neutral
+    "#F2F2F2", // light gray
+    "#E0E7FF", // soft blue
+    "#DCFCE7", // pale green
+    "#FEF3C7", // warm cream
+    "#FDE2E4", // blush pink
+  ];
+
+  useEffect(() => {
+    //initial data
+    const userRolesLocalStorage =
+      JSON.parse(localStorage.getItem("rolesPresent")) || [];
+
+    // console.log("userRolesLocalStorage", userRolesLocalStorage);
+    setRolesPresent(userRolesLocalStorage);
+  }, []);
+
+   const generateToken = (userData) => {
+      const userDataString = JSON.stringify(userData);
+      const token = Buffer.from(userDataString).toString("base64");
+      localStorage.setItem("token", token);
+    };
+  
+
+  const fetchUserDataAndGenerateToken = async () => {
+    try {
+      const encodedPassword = Buffer.from(password).toString("base64");
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/getLogin`,
+        {
+          email,
+          pass: encodedPassword, // Send the encoded password to the backend
+          rememberMe: rememberMe.toString(), // Convert rememberMe boolean to string
+        }
+      );
+
+      if (response.data.message === "Success") {
+        const userData = response.data.result;
+        
+        generateToken(userData);
+      
+        loadProfileData();
+        
+      } else {
+        toast.error("Failed to fetch updated user data");
+      }
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      toast.error("Error refreshing user data after update");
+    }
+  };
+
+  const loadProfileData = () => {
+    const token = localStorage.getItem("token");
+    const decodedData = decryptToken(token);
+    if (decodedData) {
+      const userData = decodedData;
+      setOffice(userData.Offices);
+      setName(userData.Name);
+      setEmail(userData.Email);
+      setPassword(atob(userData.Password));
+      setConfirmPassword(atob(userData.Password));
+      setLocation(userData.Location);
+      setEmailuse(userData.loginusinggmail);
+      setType(userData.Type);
+
+      // Store initial data
+      setInitialData({
+        name: userData.Name,
+        email: userData.Email,
+        password: atob(userData.Password),
+        location: userData.Location,
+        office: userData.Offices,
+      });
+    }
+  };
+
+  const saveProfile = async () => {
     const token = localStorage.getItem("token");
     const decodedData = JSON.parse(atob(token));
 
@@ -79,11 +159,13 @@ const Profile = () => {
         return;
       }
 
+
       // Check if data has changed
       if (
         initialData.name === name &&
         initialData.email === email &&
         initialData.location === location &&
+        initialData.office === office &&
         (emailuse === 1 || initialData.password === password)
       ) {
         toast.error("User already exists");
@@ -99,60 +181,48 @@ const Profile = () => {
         Email: email,
         Password: finalPassword,
         location: location,
+        Offices: office,
       };
 
-      // Send POST request to update user
-      axios
-        .post(`${process.env.REACT_APP_API_BASE_URL}/updateUser`, payload, {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        })
-        .then((response) => {
-          if (response.data === "Success") {
-            toast.success("User profile updated successfully !");
-            setTimeout(() => {
-              localStorage.removeItem("token");
-              localStorage.removeItem("filterState");
-              if (localStorage.getItem("filterStateAdmin")) {
-                localStorage.removeItem("filterStateAdmin");
-              }
-              window.location.href =
-                "https://prakalp2.mydashboard.site/index.php";
-            }, 1500);
+      console.table(payload);
+
+      try {
+        // Send POST request to update user
+        const response = await axios.post(
+          `${process.env.REACT_APP_API_BASE_URL}/updateUser`, 
+          payload, 
+          {
+            headers: {
+              "Content-Type": "application/json",
+            },
           }
-          if (response.data === "User exists") {
-            toast.error("User already exists !");
-          }
-        })
-        .catch((error) => {
-          console.error("Error:", error); // Handle error
-        });
+        );
+
+        if (response.data === "Success") {
+          toast.success("User profile updated successfully!");
+          
+          // Fetch updated data and generate new token
+          await fetchUserDataAndGenerateToken();
+          
+          // Remove the automatic logout and redirect
+          // localStorage.removeItem("token");
+          // localStorage.removeItem("filterState");
+          // if (localStorage.getItem("filterStateAdmin")) {
+          //   localStorage.removeItem("filterStateAdmin");
+          // }
+        }
+        if (response.data === "User exists") {
+          toast.error("User already exists !");
+        }
+      } catch (error) {
+        console.error("Error:", error);
+        toast.error("Error updating profile");
+      }
     }
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const decodedData = decryptToken(token);
-
-    if (decodedData) {
-      const userData = decodedData;
-      setName(userData.Name);
-      setEmail(userData.Email);
-      setPassword(atob(userData.Password));
-      setConfirmPassword(atob(userData.Password));
-      setLocation(userData.Location);
-      setEmailuse(userData.loginusinggmail);
-      setType(userData.Type);
-
-      // Store initial data
-      setInitialData({
-        name: userData.Name,
-        email: userData.Email,
-        password: atob(userData.Password),
-        location: userData.Location,
-      });
-    }
+    loadProfileData();
   }, []);
 
   const handleProfileButtonClick = () => {
@@ -302,9 +372,69 @@ const Profile = () => {
                     style={{ display: "none" }}
                   ></small>
                 </div>
+
+                <div className="mt-2">
+                  <label
+                    htmlFor="roleInput"
+                    className="form-control-label text-dark"
+                  >
+                    Role
+                  </label>
+                  <div className="input-group">
+                    <input
+                      type="text"
+                      className="form-control form-control-user"
+                      id="roleInput"
+                      value={type}
+                      disabled
+                      placeholder="Role"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-2">
+                  <label
+                    htmlFor="officeInput"
+                    className="form-control-label text-dark"
+                  >
+                    Office
+                  </label>
+                  <div className="input-group">
+                    <input
+                      type="text"
+                      className="form-control form-control-user"
+                      id="officeInput"
+                      value={office}
+                      placeholder="Office"
+                      disabled={type !== "Admin" && type !== "Team Leader"}
+                      onChange={(e) => setOffice(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-2">
+                  <label
+                    htmlFor="locationInput"
+                    className="form-control-label text-dark"
+                  >
+                    Location
+                  </label>
+                  <div className="input-group">
+                    <input
+                      type="text"
+                      className="form-control form-control-user"
+                      id="locationInput"
+                      value={location}
+                      placeholder="Location"
+                      disabled={type !== "Admin" && type !== "Team Leader"}
+                      onChange={(e) => setLocation(e.target.value)}
+                    />
+                  </div>
+                </div>
+
                 {emailuse === 0 && (
                   <>
-                    <div className="form-group">
+                    <div className="form-group mt-2">
                       <label
                         htmlFor="profileInputPassword"
                         className="form-control-label text-dark"
@@ -364,40 +494,52 @@ const Profile = () => {
                   </>
                 )}
 
-                <div className="">
-                  <label
-                    htmlFor="officeInput"
-                    className="form-control-label text-dark"
-                    onChange={(e) => setType(e.target.value)}
-                  >
-                    Role
-                  </label>
-                  <div className="input-group">
-                    <input
-                      type="text"
-                      className="form-control form-control-user"
-                      id="officeInput"
-                      value={type}
-                      disabled
-                      placeholder="Role"
-                    />
+                <div>
+                  <div>
+                    <label
+                      style={{
+                        display: "block",
+                        fontWeight: "600",
+                        color: "#333",
+                        marginBottom: "6px",
+                      }}
+                    >
+                      Roles present in protovec
+                    </label>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px", // space between chips
+                      }}
+                    >
+                      {rolesPresent?.length > 0 ? (
+                        rolesPresent.map((role, index) => {
+                          // Pick a random color for each chip
+                          const randomColor =
+                            chipColors[
+                              Math.floor(Math.random() * chipColors.length)
+                            ];
+
+                          return (
+                            <Chip
+                              key={index}
+                              label={role.Type || role}
+                              color={randomColor}
+                              variant="filled" // looks better for colored chips
+                            />
+                          );
+                        })
+                      ) : (
+                        <span style={{ color: "#777", fontSize: "14px" }}>
+                          No roles found
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="profile-location mt-3">
-                  <select
-                    className="form-select border border-primary rounded p-1"
-                    aria-label="Default select example"
-                    id="dropLocation"
-                    style={{ marginBottom: "1rem" }}
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                  >
-                    <option value="Select Location">Select Location</option>
-                    <option value="Mumbai">Mumbai</option>
-                    <option value="Ratnagiri">Ratnagiri</option>
-                  </select>
-                </div>
                 <div className="modal-footer">
                   <button
                     type="button"

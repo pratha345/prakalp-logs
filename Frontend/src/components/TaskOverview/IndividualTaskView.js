@@ -71,7 +71,7 @@ const IndividualTaskView = ({
     location.pathname === "/employeeOverview" ? "employee" : "task";
 
   const handleAssignTaskModal = () => {
-    console.log("🔥🔥🔥 Handle Assign Task Modal Opened");
+    // console.log("🔥🔥🔥 Handle Assign Task Modal Opened");
     setAssignTaskDialogOpen(true);
   };
 

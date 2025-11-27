@@ -238,48 +238,46 @@ exports.register = (req, res) => {
 exports.getLogin = (req, res) => {
   const { email, pass, rememberMe } = req.body;
 
-  console.log("Email:", email);
-
-  const selectlogin = `SELECT 
-        Logincrd.id, 
-        Logincrd.Name, 
-        Logincrd.Nickname, 
-        Logincrd.Email, 
-        Logincrd.Password, 
-        Logincrd.Type, 
-        Logincrd.Location, 
-        Logincrd.loginusinggmail, 
-        Logincrd.disableemp, 
-        Logincrd.projsorting, 
-        Logincrd.projsorting2, 
-        Logincrd.projsorting_pv, 
-        GROUP_CONCAT(CONCAT(EmpAcess.AcessTo, ' : ', EmpAcess.acesstype) ORDER BY EmpAcess.id DESC SEPARATOR ', ') AS accessdetails 
-    FROM 
-        Logincrd 
+  const selectlogin = `
+    SELECT 
+      Logincrd.id, 
+      Logincrd.Name, 
+      Logincrd.Nickname, 
+      Logincrd.Email, 
+      Logincrd.Password, 
+      Logincrd.Type, 
+      Logincrd.Offices,
+      Logincrd.Location, 
+      Logincrd.loginusinggmail, 
+      Logincrd.disableemp, 
+      Logincrd.projsorting, 
+      Logincrd.projsorting2, 
+      Logincrd.projsorting_pv, 
+      GROUP_CONCAT(CONCAT(EmpAcess.AcessTo, ' : ', EmpAcess.acesstype) ORDER BY EmpAcess.id DESC SEPARATOR ', ') AS accessdetails 
+    FROM Logincrd 
     LEFT JOIN (
-        SELECT Empid, AcessTo, acesstype, id 
-        FROM EmpAcess 
-        WHERE Empid = (
-            SELECT id 
-            FROM Logincrd 
-            WHERE Email = ? AND Password = ?
-        )
-        ORDER BY id DESC 
-        LIMIT 3
+      SELECT Empid, AcessTo, acesstype, id 
+      FROM EmpAcess 
+      WHERE Empid = (
+        SELECT id 
+        FROM Logincrd 
+        WHERE Email = ? AND Password = ?
+      )
+      ORDER BY id DESC 
+      LIMIT 3
     ) AS EmpAcess ON EmpAcess.Empid = Logincrd.id 
-    WHERE 
-        Logincrd.Email = ? 
-        AND Logincrd.Password = ? 
-    GROUP BY 
-        Logincrd.id 
-    ORDER BY 
-        Logincrd.id DESC 
-    LIMIT 1`;
+    WHERE Logincrd.Email = ? AND Logincrd.Password = ? 
+    GROUP BY Logincrd.id 
+    ORDER BY Logincrd.id DESC 
+    LIMIT 1
+  `;
+
+  const allRoles = "SELECT DISTINCT(Type) FROM logincrd";
 
   db.query(selectlogin, [email, pass, email, pass], (err, result) => {
     if (err) {
       console.error(err);
-      return res.status(500).send("Error");
+      return res.status(500).send("Error: Database query failed");
     }
 
     if (result.length === 0) {
@@ -291,7 +289,7 @@ exports.getLogin = (req, res) => {
       return res.send({ message: "This account is disabled" });
     }
 
-    // Handle "remember me" functionality
+    // Handle "remember me" cookies
     if (rememberMe === "true") {
       res.cookie("username", email, {
         maxAge: 30 * 24 * 3600 * 1000,
@@ -306,13 +304,26 @@ exports.getLogin = (req, res) => {
       res.clearCookie("password");
     }
 
-    // Send success response with the result
-    res.send({ message: "Success", result: result });
+    // ✅ Run the roles query correctly
+    db.query(allRoles, (err, rolesResult) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).send("Error fetching roles");
+      }
+
+      return res.send({
+        message: "Success",
+        result: result,
+        roles: rolesResult,
+      });
+    });
   });
 };
 
 exports.updateUser = (req, res) => {
-  const { id, name, Email, Password, location } = req.body;
+  const { id, name, Email, Password, location, Offices } = req.body;
+
+  console.table({id, name, Email, Password, location, Offices});
   const passwordBase64 = Buffer.from(Password).toString("base64");
 
   const checkQuery = `SELECT * FROM Logincrd WHERE id=?`;
@@ -329,16 +340,17 @@ exports.updateUser = (req, res) => {
         user.Name === name &&
         user.Email === Email &&
         user.Password === passwordBase64 &&
-        user.Location === location
+        user.Location === location &&
+        user.Offices === Offices
       ) {
         res.status(400).send("User already exists");
         return;
       }
 
-      const updateQuery = `UPDATE Logincrd SET Name=?, Email=?, Password=?, Location=? WHERE id=?`;
+      const updateQuery = `UPDATE Logincrd SET Name=?, Email=?, Password=?, Location=?, Offices = ? WHERE id=?`;
       db.query(
         updateQuery,
-        [name, Email, passwordBase64, location, id],
+        [name, Email, passwordBase64, location,Offices, id],
         (err, result) => {
           if (err) {
             console.error("Error updating user:", err);
