@@ -263,8 +263,8 @@ exports.taskOverview = (req, res) => {
   const limit = parseInt(req.body.limit) || 12;
   const offset = (page - 1) * limit;
 
-  // console.log("Pagination - page:", page, "limit:", limit, "offset:", offset);
-  // console.log("Filters - hrProjects:", hrProjects, "lessThanTenTasks:", lessThanTenTasks, "inactiveprojects:", inactiveprojects, "aToZ:", aToZ);
+  console.log("Pagination - page:", page, "limit:", limit, "offset:", offset);
+  console.log("Filters - hrProjects:", hrProjects, "lessThanTenTasks:", lessThanTenTasks, "inactiveprojects:", inactiveprojects, "aToZ:", aToZ);
 
   if (!token) {
     return res.status(400).send("Token is required");
