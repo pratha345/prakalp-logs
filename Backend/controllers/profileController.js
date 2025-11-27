@@ -272,7 +272,7 @@ exports.getLogin = (req, res) => {
     LIMIT 1
   `;
 
-  const allRoles = "SELECT DISTINCT(Type) FROM logincrd";
+  const allRoles = "SELECT DISTINCT(Type) FROM Logincrd";
 
   db.query(selectlogin, [email, pass, email, pass], (err, result) => {
     if (err) {
