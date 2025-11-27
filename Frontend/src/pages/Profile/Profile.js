@@ -51,7 +51,7 @@ const Profile = () => {
     const userRolesLocalStorage =
       JSON.parse(localStorage.getItem("rolesPresent")) || [];
 
-    console.log("userRolesLocalStorage", userRolesLocalStorage);
+    // console.log("userRolesLocalStorage", userRolesLocalStorage);
     setRolesPresent(userRolesLocalStorage);
   }, []);
 

@@ -165,7 +165,7 @@ function TaskOverview() {
         limit: 12
       };
 
-      console.log("Sending filters to backend:", requestBody);
+      // console.log("Sending filters to backend:", requestBody);
 
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
@@ -179,7 +179,7 @@ function TaskOverview() {
       );
 
 
-      console.log("Response", response);
+      // console.log("Response", response);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -189,7 +189,7 @@ function TaskOverview() {
         ? await response.json()
         : await response.text();
 
-      console.log("Data is", data);
+      // console.log("Data is", data);
 
       if (data.message === "No Task Assign") {
         setNoTaskMessage(data.message);
@@ -482,7 +482,7 @@ function TaskOverview() {
     setPage(value);
   }, []);
 
-  console.log(" final loading is", loading);
+  // console.log(" final loading is", loading);
 
   return (
     <div>

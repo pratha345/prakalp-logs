@@ -263,8 +263,8 @@ exports.taskOverview = (req, res) => {
   const limit = parseInt(req.body.limit) || 12;
   const offset = (page - 1) * limit;
 
-  console.log("Pagination - page:", page, "limit:", limit, "offset:", offset);
-  console.log("Filters - hrProjects:", hrProjects, "lessThanTenTasks:", lessThanTenTasks, "inactiveprojects:", inactiveprojects, "aToZ:", aToZ);
+  // console.log("Pagination - page:", page, "limit:", limit, "offset:", offset);
+  // console.log("Filters - hrProjects:", hrProjects, "lessThanTenTasks:", lessThanTenTasks, "inactiveprojects:", inactiveprojects, "aToZ:", aToZ);
 
   if (!token) {
     return res.status(400).send("Token is required");
@@ -360,7 +360,7 @@ OR te.AssignedTo_emp = ?`;
       // HR Projects filter
       if (hrProjects) {
 
-        console.log("1");
+        // console.log("1");
         projectFilter.push("p.ProjectName LIKE 'HR %'");
       }
 
@@ -584,9 +584,6 @@ OR te.AssignedTo_emp = ?`;
         selectProjectQuery += ` LIMIT ? OFFSET ?`;
         projectFilterParams.push(limit, offset);
 
-        console.log("Final Query:", selectProjectQuery);
-        console.log("Query Params:", projectFilterParams);
-        console.log("🔥🔥🔥🔥🔥🔥");
         db.query(
           selectProjectQuery,
           projectFilterParams,
@@ -722,7 +719,7 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                   count++;
                   if (count === projectResults.length) {
                     // Send response with pagination info
-                    console.log("Returning", response.length, "projects");
+                    // console.log("Returning", response.length, "projects");
                     res.json({
                       projects: response,
                       pagination: {
