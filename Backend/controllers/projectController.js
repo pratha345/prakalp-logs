@@ -640,12 +640,12 @@ exports.updateProject = async (req, res) => {
   const status = projstatus.planning
     ? 1
     : projstatus.execution
-    ? 2
-    : projstatus.lastLap
-    ? 3
-    : projstatus.complete
-    ? 4
-    : 0;
+      ? 2
+      : projstatus.lastLap
+        ? 3
+        : projstatus.complete
+          ? 4
+          : 0;
 
   // Check if the sales order exists in other projects
   const query = "SELECT * FROM `projects` WHERE `sales_order` = ?";
@@ -1480,3 +1480,64 @@ exports.totalHrs = (req, res) => {
       });
   });
 };
+
+
+
+exports.searchProjects = async (req, res) => {
+  try {
+    const { employeeId } = req.params;
+
+    // const {filter} = req.params;
+
+    const filter = ""
+
+
+    if (!employeeId) {
+      return res.status(400).json({
+        success: "fail",
+        message: "Employee ID is required",
+      });
+    }
+
+    const query = `
+      SELECT DISTINCT 
+                    sales_order as projectSalesOrder, projectName 
+             FROM projects
+      
+      `;
+      
+    db.query(query, [employeeId], (err, results) => {
+      if (err) {
+        console.error("Error occurred while searching projects:", err);
+        return res.status(500).json({
+          success: "fail",
+          message: "Database error",
+        });
+      }
+
+      const projectLength = results.length;
+
+
+      if (projectLength < 0) {
+        return res.status(404).json({
+          success: "fail",
+          message: "No Resource Found",
+          projectLength
+        })
+      }
+
+      return res.status(200).json({
+        success: "success",
+        projects: results,
+        projectLength
+      });
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: "fail",
+      message: "Error Searching Projects",
+    });
+  }
+
+}
