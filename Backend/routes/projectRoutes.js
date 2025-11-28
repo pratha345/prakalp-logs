@@ -12,6 +12,8 @@ router.post('/createCopyProject', projectController.createCopyProject);
 router.post('/updateProjectSorting',projectController.updateProjectSorting);
 router.get('/projectOverview',projectController.projectOverview);
 router.get('/totalHrs',projectController.totalHrs);
+router.get("/searchProjects/employee/:employeeId", projectController.searchProjects);
+
 //router.get('/YTSWIPhrs',projectController.YTSWIPhrs);
 // router.get('/CMP',projectController.CMP);
 

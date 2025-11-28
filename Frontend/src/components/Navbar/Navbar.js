@@ -20,9 +20,11 @@ import { TextField } from '@mui/material';
 import LiveHelpIcon from '@mui/icons-material/LiveHelp';
 import Doc from '../../assets/Documentation/Prakalp.pdf';
 import AssignMultipleTaskDialog from './Dropdown/AssignMultipleTaskDialog';
+import SearchBar from './SearchBar/SearchBar';
+import { Search } from '@mui/icons-material';
 
-function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved }) {
 
+function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved, searchData, setSearchProject }) {
 
   const [showMenuDropdown, setShowMenuDropdown] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
@@ -47,6 +49,59 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
     handleDateChange(today);    // Trigger onDateChange for parent component
     onTodayClick();             // Call parent `onTodayClick` if needed for additional logic
   };
+  const projectList = [
+    {
+      projectSalesOrder: "ORD-001",
+      projectName: "Website Redesign",
+      status: "In Progress"
+    },
+    {
+      projectSalesOrder: "ORD-002",
+      projectName: "Mobile App Development",
+      status: "Completed"
+    },
+    {
+      projectSalesOrder: "ORD-003",
+      projectName: "E-commerce Platform",
+      status: "Planning"
+    },
+    {
+      projectSalesOrder: "ORD-004",
+      projectName: "CRM System Implementation",
+      status: "In Progress"
+    },
+    {
+      projectSalesOrder: "ORD-005",
+      projectName: "Data Analytics Dashboard",
+      status: "Completed"
+    },
+    {
+      projectSalesOrder: "ORD-006",
+      projectName: "Cloud Migration Project",
+      status: "Planning"
+    },
+    {
+      projectSalesOrder: "ORD-007",
+      projectName: "API Integration Service",
+      status: "In Progress"
+    },
+    {
+      projectSalesOrder: "ORD-008",
+      projectName: "Security Audit",
+      status: "Completed"
+    },
+    {
+      projectSalesOrder: "ORD-009",
+      projectName: "UI/UX Design System",
+      status: "Planning"
+    },
+    {
+      projectSalesOrder: "ORD-010",
+      projectName: "DevOps Pipeline Setup",
+      status: "In Progress"
+    }
+  ];
+
 
   const dispatch = useDispatch();
 
@@ -180,6 +235,7 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
           <Link style={{ fontSize: '1.3rem', color: '#f8f9fc', textDecoration: 'none' }}>
             {location.pathname === "/project" ? "Overview - Project" : location.pathname === "/task" ? "Overview - Task" : location.pathname === "/employeeOverview" ? "Overview - Employee" : "Prakalp"}
           </Link>
+
         </div>
         <button
           className="bento-toggle"
@@ -190,6 +246,10 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
             style={{ fontSize: '1.6rem', color: 'white' }}
           />
         </button>
+        {
+          location.pathname === "/employeeOverview" ? undefined :
+            <SearchBar data={searchData} setSearchProject={setSearchProject} />
+        }
 
         {showMobileMenu && (
           <div className="mobile-menu">
