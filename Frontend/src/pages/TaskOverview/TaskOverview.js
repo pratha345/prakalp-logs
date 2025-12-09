@@ -181,7 +181,7 @@ function TaskOverview() {
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
-
+      }
       const contentType = response.headers.get("Content-Type");
       const data = contentType && contentType.includes("application/json")
         ? await response.json()
@@ -202,6 +202,8 @@ function TaskOverview() {
         setPaginationInfo(data?.pagination || {});
         setNoTaskMessage("");
       }
+    
+  
     } catch (error) {
       console.error("Error:", error);
       setNoTaskMessage("Error loading projects");
