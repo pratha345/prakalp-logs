@@ -263,6 +263,8 @@ exports.taskOverview = (req, res) => {
   const limit = parseInt(req.body.limit) || 12;
   const offset = (page - 1) * limit;
 
+  const project_name = req.body.project_name;
+
   if (!token) {
     return res.status(400).send("Token is required");
   }
@@ -361,10 +363,22 @@ OR te.AssignedTo_emp = ?`;
         projectFilter.push("p.ProjectName LIKE 'HR %'");
       }
 
+
+
+      if (project_name) {
+        projectFilter.push(
+          `(p.ProjectName LIKE '%${project_name}%' OR p.sales_order LIKE '%${project_name}%')`
+        );
+      }
+
+
+
+
       let filterClause = "";
       if (projectFilter.length > 0) {
         filterClause = projectFilter.length > 0 ? `(${projectFilter.join(" OR ")})` : "";
       }
+
 
       // Build count query to get total number of projects
       if (U_type === "Admin" || U_type === "Team Leader") {
@@ -717,6 +731,7 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                   if (count === projectResults.length) {
                     // Send response with pagination info
                     // console.log("Returning", response.length, "projects");
+
                     res.json({
                       projects: response,
                       pagination: {

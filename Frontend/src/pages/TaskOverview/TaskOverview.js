@@ -35,6 +35,7 @@ import { getUserDataFromToken } from "../../utils/tokenUtils";
 import PendingTask from "../../components/TaskOverview/PendingTask.js";
 import Pagination from '@mui/material/Pagination';
 import { Stack } from "@mui/material";
+import SearchBar from "../../components/Navbar/SearchBar/SearchBar.js";
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -127,6 +128,7 @@ function TaskOverview() {
   const [showPendingTask, setShowPendingTask] = useState(false);
   const [paginationInfo, setPaginationInfo] = useState({});
   const [page, setPage] = useState(1);
+  const [searchProject, setSearchProject] = useState("");
 
   const userData = getUserDataFromToken();
 
@@ -162,10 +164,9 @@ function TaskOverview() {
         inactiveprojects: isAdminUser ? false : filters.inactiveprojects,
         aToZ: filters.aToZ,
         page: currentPage,
-        limit: 12
+        limit: 12,
+        project_name: searchProject
       };
-
-      // console.log("Sending filters to backend:", requestBody);
 
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
@@ -178,28 +179,31 @@ function TaskOverview() {
         }
       );
 
-
-      // console.log("Response", response);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-
       const contentType = response.headers.get("Content-Type");
       const data = contentType && contentType.includes("application/json")
         ? await response.json()
         : await response.text();
 
-      // console.log("Data is", data);
+
 
       if (data.message === "No Task Assign") {
         setNoTaskMessage(data.message);
         setProjects([]);
         setPaginationInfo({});
       } else {
+
         setProjects(data?.projects || []);
+
+        // setSearchProjects(filteredData);
+
         setPaginationInfo(data?.pagination || {});
         setNoTaskMessage("");
       }
+    
+  
     } catch (error) {
       console.error("Error:", error);
       setNoTaskMessage("Error loading projects");
@@ -208,7 +212,7 @@ function TaskOverview() {
     } finally {
       setLoading(false);
     }
-  }, [userData?.Type]);
+  }, [userData?.Type, searchProject]);
 
   // Remove filterOptions from useEffect dependencies to prevent auto-filtering
   useEffect(() => {
@@ -254,6 +258,13 @@ function TaskOverview() {
       [projectId]: !prevState[projectId] || false,
     }));
   }, []);
+
+
+  useEffect(() => {
+    setLoading(true);
+    fetchProjects();
+    setLoading(false);
+  }, [searchProject])
 
   useEffect(() => {
     const initialProjectTimeDetails = {};
@@ -483,7 +494,6 @@ function TaskOverview() {
   }, []);
 
   // console.log(" final loading is", loading);
-
   return (
     <div>
       {loading ? (
@@ -520,6 +530,8 @@ function TaskOverview() {
           {showMask && <LoadingMask />}
           {dates.length > 0 && (
             <Navbar
+              setSearchProject={setSearchProject}
+              searchData={projects}
               onTodayClick={handleTodayClick}
               onDateChange={handleDateChange}
               startDate={startDate}
@@ -655,7 +667,7 @@ function TaskOverview() {
                 </tr>
               ) : (
                 projects.length > 0 &&
-                projects.map((project, index) => (
+                projects?.map((project, index) => (
                   <tr key={index}>
                     <td
                       className="text-left"
@@ -851,7 +863,6 @@ function TaskOverview() {
           />
         </div>
       )}
-
       <Footer />
     </div>
   );
