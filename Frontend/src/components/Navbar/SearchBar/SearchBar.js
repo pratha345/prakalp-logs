@@ -41,10 +41,9 @@ const SearchBar = ({ placeholder = "Search Projects...", setSearchProject }) => 
     // Fetch once immediately on mount
     fetchProjects();
 
-    // Fetch every 10 seconds
     const interval = setInterval(() => {
       fetchProjects();
-    }, 20000); // 10000ms = 10 sec
+    }, 3000);
 
     // Cleanup interval on unmount
     return () => clearInterval(interval);
