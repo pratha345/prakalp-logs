@@ -68,7 +68,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
     const userData2 = getUserDataFromToken();
 
     const fetchProjects = async () => {
-        
+
         const userData = getUserDataFromToken();
         try {
             const filterState = JSON.parse(localStorage.getItem(

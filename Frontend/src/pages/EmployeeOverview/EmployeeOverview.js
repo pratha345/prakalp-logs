@@ -232,7 +232,7 @@ function EmployeeOverview() {
     try {
       setLoading(true); // Start loading
       const response = await fetch(
-        `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
+        `${process.env.REACT_APP_API_BASE_URL}/taskOverview1`,
         {
           method: "POST",
           headers: {
@@ -380,13 +380,13 @@ function EmployeeOverview() {
     fetchEmployees();
   };
   const memoizedEmployees = useMemo(() => employees, [employees]);
-const handleSort = () => {
-  const sorted = [...employees].sort((a, b) =>
-    sortAsc ? a.TL.localeCompare(b.TL) : b.TL.localeCompare(a.TL)
-  );
-  setEmployees(sorted);
-  setSortAsc(!sortAsc);
-};
+  const handleSort = () => {
+    const sorted = [...employees].sort((a, b) =>
+      sortAsc ? a.TL.localeCompare(b.TL) : b.TL.localeCompare(a.TL)
+    );
+    setEmployees(sorted);
+    setSortAsc(!sortAsc);
+  };
 
   const handleDownloadLogs = (employee) => {
     setSelectedEmployee(employee);
@@ -413,15 +413,15 @@ const handleSort = () => {
           onSaveFetchProjects={handlefetchProjects}
           settingsDialogOpen={settingsDialogOpen} // Pass open state to Navbar
           onSettingsClose={handleCloseSettingsDialog} // Pass close handler to Navbar
-          onOpenSettingsDialog={handleOpenSettingsDialog} 
+          onOpenSettingsDialog={handleOpenSettingsDialog}
           onSettingsApply={handleSettingsApply}
         />
       )}
       <table className="table table-bordered text-dark" width="100%" cellSpacing="0" style={{ marginTop: '38px', fontFamily: "Nunito", tableLayout: 'fixed' }}>
         <thead className="text-white" id="theader" style={{ fontSize: '13px' }}>
           <tr className="text-center small" style={{ position: 'sticky', top: '2.45rem', zIndex: '5' }}>
-            <th style={{ width: '13%', verticalAlign: 'revert', color: 'white',cursor:'pointer' }}  onClick={handleSort}>Employee Name
-               <span>{sortAsc === 'asc' ? ' ▲' : ' ▼'}</span>
+            <th style={{ width: '13%', verticalAlign: 'revert', color: 'white', cursor: 'pointer' }} onClick={handleSort}>Employee Name
+              <span>{sortAsc === 'asc' ? ' ▲' : ' ▼'}</span>
             </th>
             <th ref={projectRef} style={{ width: '16%', verticalAlign: 'revert', color: 'white' }}>Projects</th>
             <th ref={taskDetailsRef} style={{ width: '16.5%', verticalAlign: 'revert', color: 'white', position: 'relative' }}>
@@ -444,14 +444,14 @@ const handleSort = () => {
               return (
                 <th
                   ref={index === 0 ? dateRef : null}
-                  key={index+1}
+                  key={index + 1}
                   className={isSunday ? "th1th" : `th${date.day}`}
                   style={{
                     backgroundColor: isSunday
                       ? "red"
                       : isToday
-                      ? "rgba(4, 255, 0, 0.98)"
-                      : "", // Set orange for today
+                        ? "rgba(4, 255, 0, 0.98)"
+                        : "", // Set orange for today
                     color: "white",
                   }}
                 >
@@ -468,107 +468,67 @@ const handleSort = () => {
           </tr>
         </thead>
         <tbody className="projectviewtbody">
-          {memoizedEmployees.map((employee,i) => (
-              <tr className="text-center small" key={employee.id || `emp-${i}`}>
-                <td className="p-1">
-                  <div>
-                    {projectsCount[employee.id] > 0 && (
-                      <FontAwesomeIcon
-                        className="text-primary"
-                        icon={showExpand[employee.id] ? faMinus : faPlus} // Replace with appropriate icon
-                        style={{
-                          float: "left",
-                          cursor: "pointer",
-                          paddingTop: "0.2rem",
-                          paddingLeft: "0.3rem",
-                        }}
-                        onClick={() => handleExpandTasks(employee.id)}
-                      />
-                    )}
-                    {!showExpand[employee.id] &&
-                      (() => {
-                        const isAdminOrTeamLeader =
-                          userdata.Type === "Admin" ||
-                          userdata.Type === "Team Leader";
+          {memoizedEmployees.map((employee, i) => (
+            <tr className="text-center small" key={employee.id || `emp-${i}`}>
+              <td className="p-1">
+                <div>
+                  {projectsCount[employee.id] > 0 && (
+                    <FontAwesomeIcon
+                      className="text-primary"
+                      icon={showExpand[employee.id] ? faMinus : faPlus} // Replace with appropriate icon
+                      style={{
+                        float: "left",
+                        cursor: "pointer",
+                        paddingTop: "0.2rem",
+                        paddingLeft: "0.3rem",
+                      }}
+                      onClick={() => handleExpandTasks(employee.id)}
+                    />
+                  )}
+                  {!showExpand[employee.id] &&
+                    (() => {
+                      const isAdminOrTeamLeader =
+                        userdata.Type === "Admin" ||
+                        userdata.Type === "Team Leader";
 
-                        return (
-                          <>
-                            {employee.disableemp === 1 ? (
-                              <img
-                                className="font-weight-bold"
-                                src={Disableemp}
+                      return (
+                        <>
+                          {employee.disableemp === 1 ? (
+                            <img
+                              className="font-weight-bold"
+                              src={Disableemp}
+                              style={{
+                                float: "right",
+                                cursor: "pointer",
+                                width: "18px",
+                                marginRight: "0.4rem",
+                              }}
+                              onClick={() =>
+                                handleOpenEnableEmployeeDialog(employee.id)
+                              }
+                              alt="Disabled Employee"
+                            />
+                          ) : (
+                            isAdminOrTeamLeader && (
+                              <FontAwesomeIcon
+                                icon={faTrashAlt}
+                                className="text-danger"
                                 style={{
                                   float: "right",
                                   cursor: "pointer",
-                                  width: "18px",
-                                  marginRight: "0.4rem",
+                                  paddingTop: "0.2rem",
+                                  paddingRight: "0.5rem",
                                 }}
                                 onClick={() =>
-                                  handleOpenEnableEmployeeDialog(employee.id)
+                                  handleOpenDeleteEmployeeDialog(employee.id)
                                 }
-                                alt="Disabled Employee"
                               />
-                            ) : (
-                              isAdminOrTeamLeader && (
-                                <FontAwesomeIcon
-                                  icon={faTrashAlt}
-                                  className="text-danger"
-                                  style={{
-                                    float: "right",
-                                    cursor: "pointer",
-                                    paddingTop: "0.2rem",
-                                    paddingRight: "0.5rem",
-                                  }}
-                                  onClick={() =>
-                                    handleOpenDeleteEmployeeDialog(employee.id)
-                                  }
-                                />
-                              )
-                            )}
+                            )
+                          )}
 
-                            {isAdminOrTeamLeader && (
-                              <FontAwesomeIcon
-                                icon={faPencilAlt}
-                                className="text-primary"
-                                style={{
-                                  float: "right",
-                                  cursor: "pointer",
-                                  paddingTop: "0.2rem",
-                                  paddingRight: "0.5rem",
-                                }}
-                                onClick={() => {
-                                  setSelectedEmployee(employee); // Store selected employee data
-                                  setEditEmployeeOpen(true); // Open EditEmployee dialog
-                                }}
-                              />
-                            )}
-
-                            {isAdminOrTeamLeader && (
-                              <button
-                                type="button"
-                                className="text-primary"
-                                style={{
-                                  background: "none",
-                                  border: "none",
-                                  padding: 0,
-                                  float: "right",
-                                  cursor: "pointer",
-                                  paddingTop: "0.2rem",
-                                  paddingRight: "0.5rem",
-                                }}
-                                title="Download Logs"
-                                onClick={() => handleDownloadLogs(employee)}
-                                aria-label="Download Logs"
-                              >
-                                <FontAwesomeIcon
-                                  icon={faDownload}
-                                  className="text-success"
-                                />
-                              </button>
-                            )}
-
+                          {isAdminOrTeamLeader && (
                             <FontAwesomeIcon
-                              icon={faCircleInfo}
+                              icon={faPencilAlt}
                               className="text-primary"
                               style={{
                                 float: "right",
@@ -576,52 +536,92 @@ const handleSort = () => {
                                 paddingTop: "0.2rem",
                                 paddingRight: "0.5rem",
                               }}
-                              onClick={() => handleOpenLogsDialog(employee)}
+                              onClick={() => {
+                                setSelectedEmployee(employee); // Store selected employee data
+                                setEditEmployeeOpen(true); // Open EditEmployee dialog
+                              }}
                             />
-                          </>
-                        );
-                      })()}
-                    <br />
-                    <div
-                      id="selempdrop"
-                      label="Select Employee"
-                      value={selectedEmployee}
-                      onChange={(e) => setSelectedEmployee(e.target.value)}
+                          )}
+
+                          {isAdminOrTeamLeader && (
+                            <button
+                              type="button"
+                              className="text-primary"
+                              style={{
+                                background: "none",
+                                border: "none",
+                                padding: 0,
+                                float: "right",
+                                cursor: "pointer",
+                                paddingTop: "0.2rem",
+                                paddingRight: "0.5rem",
+                              }}
+                              title="Download Logs"
+                              onClick={() => handleDownloadLogs(employee)}
+                              aria-label="Download Logs"
+                            >
+                              <FontAwesomeIcon
+                                icon={faDownload}
+                                className="text-success"
+                              />
+                            </button>
+                          )}
+
+                          <FontAwesomeIcon
+                            icon={faCircleInfo}
+                            className="text-primary"
+                            style={{
+                              float: "right",
+                              cursor: "pointer",
+                              paddingTop: "0.2rem",
+                              paddingRight: "0.5rem",
+                            }}
+                            onClick={() => handleOpenLogsDialog(employee)}
+                          />
+                        </>
+                      );
+                    })()}
+                  <br />
+                  <div
+                    id="selempdrop"
+                    label="Select Employee"
+                    value={selectedEmployee}
+                    onChange={(e) => setSelectedEmployee(e.target.value)}
+                  >
+                    <span
+                      key={employee.id}
+                      value={employee.Name}
+                      style={{ fontSize: "14px" }}
                     >
-                      <span
-                        key={employee.id}
-                        value={employee.Name}
-                        style={{ fontSize: "14px" }}
-                      >
-                        {employee.Name}
-                      </span>
-                    </div>
+                      {employee.Name}
+                    </span>
                   </div>
-                  <div>
-                     <span style={{ fontSize: '14px',fontWeight:'bold',color:'#1e7ee4' }}>
-                       {employee.TL ? employee.TL + ' Team' : ''} 
-                      </span>
-                  </div>
-                </td>
-                {showExpand[employee.id] ? (
-                  <IndividualTableCellsView
-                    seconds2hrmin={seconds2hrmin}
-                    employee={employee}
-                    isComplete={showComplete}
-                    dates={dates}
-                    columnWidths={columnWidths}
-                    fetchProjects={fetchProjects}
-                  />
-                ) : (
-                  <AggregateTableCellsView
-                    onProjectsCountUpdate={onProjectsCountUpdate}
-                    seconds2hrmin={seconds2hrmin}
-                    employee={employee}
-                    isComplete={showComplete}
-                    dates={dates}
-                  />
-                )}
-              </tr>
+                </div>
+                <div>
+                  <span style={{ fontSize: '14px', fontWeight: 'bold', color: '#1e7ee4' }}>
+                    {employee.TL ? employee.TL + ' Team' : ''}
+                  </span>
+                </div>
+              </td>
+              {showExpand[employee.id] ? (
+                <IndividualTableCellsView
+                  seconds2hrmin={seconds2hrmin}
+                  employee={employee}
+                  isComplete={showComplete}
+                  dates={dates}
+                  columnWidths={columnWidths}
+                  fetchProjects={fetchProjects}
+                />
+              ) : (
+                <AggregateTableCellsView
+                  onProjectsCountUpdate={onProjectsCountUpdate}
+                  seconds2hrmin={seconds2hrmin}
+                  employee={employee}
+                  isComplete={showComplete}
+                  dates={dates}
+                />
+              )}
+            </tr>
           ))}
         </tbody>
       </table>
