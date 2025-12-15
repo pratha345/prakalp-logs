@@ -64,7 +64,7 @@ const EditTaskTeamLeadVersion = ({ open, handleClose, projectDetails }) => {
   };
 
   const handleSave = async () => {
-  
+
     const taskData = {
       projectName,
       taskName,
@@ -89,11 +89,11 @@ const EditTaskTeamLeadVersion = ({ open, handleClose, projectDetails }) => {
   };
 
   const handleApprove = () => {
-    setApprovalStatus(1); 
+    setApprovalStatus(1);
   };
 
   const handleDisapprove = () => {
-    setApprovalStatus(0); 
+    setApprovalStatus(0);
   };
 
   return (

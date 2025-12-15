@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import axios from "axios";
-import { Buffer } from "buffer";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
@@ -24,7 +23,18 @@ function AggregateTaskDetailsView({
     taken: 0,
   });
 
-  const fetchTaskDetails = async (assignBy, projectName) => {
+  const user = useMemo(() => getUserDataFromToken(), []);
+
+  // same UI — just helper is outside return so ESLint stops crying
+  const seconds2hrmin = useCallback((ss) => {
+    if (!ss) return ` `;
+    const h = Math.floor(ss / 3600);
+    const m = Math.floor((ss % 3600) / 60);
+
+    return `${String(h).padStart(2, "0")} : ${String(m).padStart(2, "0")}`;
+  }, []);
+
+  const fetchTaskDetails = useCallback(async (assignBy, projectName) => {
     try {
       const response = await axios.get(
         `${process.env.REACT_APP_API_BASE_URL}/empOverviewTaskDtlsIndAggView`,
@@ -36,76 +46,79 @@ function AggregateTaskDetailsView({
     } catch (error) {
       console.error("Error fetching task details:", error);
     }
-  };
+  }, []);
 
-  const fetchProjectTimeDetails = async (
-    projectName,
-    userId,
-    assignRole,
-    startDate
-  ) => {
-    try {
-      const response = await axios.get(
-        `${process.env.REACT_APP_API_BASE_URL}/empOverviewIndAggPATimes`,
-        {
-          params: {
-            projectName,
-            userId,
-            assignRole,
-            startDate,
-            sourcePage: "Employee",
-          },
-        }
-      );
+  const fetchProjectTimeDetails = useCallback(
+    async (projectName, userId, assignRole, startDate) => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_API_BASE_URL}/empOverviewIndAggPATimes`,
+          {
+            params: {
+              projectName,
+              userId,
+              assignRole,
+              startDate,
+              sourcePage: "Employee",
+            },
+          }
+        );
 
-      const updatedProjectTimeDetails = {
-        planned: {},
-        actual: {},
-        projectName: response.data.data[0]?.projectName || "",
-      };
-      response.data.data.forEach((row) => {
-        updatedProjectTimeDetails.planned[row.taskDate] = row.planned || 0;
-        updatedProjectTimeDetails.actual[row.taskDate] = row.actual || 0;
-      });
+        const updated = {
+          planned: {},
+          actual: {},
+          projectName: response.data.data[0]?.projectName || "",
+        };
 
-      setProjectTimeDetails((prevState) => ({
-        ...prevState,
-        [project.projectId]: updatedProjectTimeDetails,
-      }));
-    } catch (error) {
-      console.error("Error fetching employee time details:", error);
-    }
-  };
+        response.data.data.forEach((row) => {
+          updated.planned[row.taskDate] = row.planned || 0;
+          updated.actual[row.taskDate] = row.actual || 0;
+        });
 
-  const seconds2hrmin = (ss) => {
-    if (ss == 0) {
-      return ` `;
-    }
-    const h = Math.floor(ss / 3600); // Total hours
-    const m = Math.floor((ss % 3600) / 60); // Remaining minutes
-
-    const formattedH = h < 10 ? "0" + h : h;
-    const formattedM = m < 10 ? "0" + m : m;
-
-    return `${formattedH} : ${formattedM}`;
-  };
-
-  const decrypToken = getUserDataFromToken();
+        setProjectTimeDetails((prev) => ({
+          ...prev,
+          [project.projectId]: updated,
+        }));
+      } catch (error) {
+        console.error("Error fetching employee time details:", error);
+      }
+    },
+    [project.projectId]
+  );
 
   useEffect(() => {
+    if (!project.projectId || dates.length === 0) return;
+
     const assignBy = employee.id;
     const assignRole = employee.Type;
     const projectName = project.projectName;
     const startDate = dates[0]?.ymdDate;
 
-    // Fetch project time details when project or dates change
-    if (project.projectId && dates.length > 0) {
-      fetchTaskDetails(assignBy, projectName);
-      fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
-    }
-  }, [project, dates, employee, fetchProjectTimeDetails, fetchTaskDetails]);
-  
-  function getTaskStatusColor(requiredTime, takenTime) {
+    fetchTaskDetails(assignBy, projectName);
+    fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
+  }, [
+    project.projectId,
+    project.projectName,
+    dates,
+    employee.id,
+    employee.Type,
+    fetchTaskDetails,
+    fetchProjectTimeDetails,
+  ]);
+
+  const handleOpenAddTaskDialog = () => setAddTaskDialogOpen(true);
+  const handleCloseAddTaskDialog = () => setAddTaskDialogOpen(false);
+
+const handleTaskSaved = () => {
+    const assignBy = user.id;
+    const assignRole = user.Type;
+    const projectName = project.projectName;
+    const startDate = dates[0]?.ymdDate;
+
+    fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
+  };
+
+  const getTaskStatusColor = (requiredTime, takenTime) => {
     if (requiredTime < takenTime) {
       return "bg-danger border border-danger";
     } else if (takenTime === 0) {
@@ -113,28 +126,11 @@ function AggregateTaskDetailsView({
     } else {
       return "bg-success border border-success";
     }
-  }
-
-  const handleOpenAddTaskDialog = () => {
-    setAddTaskDialogOpen(true);
-  };
-
-  const handleCloseAddTaskDialog = () => {
-    setAddTaskDialogOpen(false);
-  };
-
-  const handleTaskSaved = () => {
-    const assignBy = decrypToken.id;
-    const assignRole = decrypToken.Type;
-    const projectName = project.projectName;
-    const startDate = dates[0]?.ymdDate;
-
-    // Fetch the updated time details after the task is saved
-    fetchProjectTimeDetails(projectName, assignBy, assignRole, startDate);
   };
 
   return (
     <div style={{ width: "100%" }}>
+      {/* MAIN CARD */}
       <td
         style={{
           minWidth: `${columnWidths.taskDetailsWidth * 0.93}px`,
@@ -173,6 +169,7 @@ function AggregateTaskDetailsView({
               </a>
             </div>
           </div>
+
           <div className="card-body text-left p-1">
             {localShowTimeDetails && (
               <>
@@ -187,6 +184,8 @@ function AggregateTaskDetailsView({
           </div>
         </div>
       </td>
+
+      {/* P / A Labels */}
       <td
         style={{
           padding: "0",
@@ -228,6 +227,8 @@ function AggregateTaskDetailsView({
           </div>
         </div>
       </td>
+
+      {/* DATE ROWS */}
       {dates.map((date, i) => (
         <td
           key={i}
@@ -238,6 +239,7 @@ function AggregateTaskDetailsView({
             overflow: "hidden",
           }}
         >
+          {/* PLANNED */}
           <div
             title="Create New Task"
             style={{
@@ -258,6 +260,8 @@ function AggregateTaskDetailsView({
               projectTimeDetails[project.projectId]?.planned[date.ymdDate] || 0
             )}
           </div>
+
+          {/* ACTUAL */}
           <div
             style={{
               paddingTop: "0.2rem",
@@ -278,15 +282,13 @@ function AggregateTaskDetailsView({
         </td>
       ))}
 
-      {
-        <AddTaskModal
-          projectName={project.projectName}
-          open={addTaskDialogOpen}
-          onClose={handleCloseAddTaskDialog}
-          onSaveFetchProjects={fetchProjects}
-          onTaskSaved={handleTaskSaved}
-        />
-      }
+      <AddTaskModal
+        projectName={project.projectName}
+        open={addTaskDialogOpen}
+        onClose={handleCloseAddTaskDialog}
+        onSaveFetchProjects={fetchProjects}
+        onTaskSaved={handleTaskSaved}
+      />
     </div>
   );
 }
