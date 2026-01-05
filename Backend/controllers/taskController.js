@@ -2956,7 +2956,7 @@ exports.logsDownload = (req, res) => {
       ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) + 
              MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 + 
              SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
-    FROM Taskemp tea
+    FROM Taskemp te
     JOIN Task t ON te.taskid = t.id
     JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
     WHERE te.tasktimeemp >= CONCAT(?, ' 00:00:00') 
