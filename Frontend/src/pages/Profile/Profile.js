@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Chip } from "@mui/material";
+import { Chip, Button, IconButton, Tooltip, Modal, Box, Typography } from "@mui/material";
 import {
   faHouse,
   faCircleUser,
@@ -8,6 +8,12 @@ import {
   faRightFromBracket,
   faEye,
   faEyeSlash,
+  faEdit,
+  faSave,
+  faTimes,
+  faPlus,
+  faTrash,
+  faXmark
 } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate, Link } from "react-router-dom";
 import Footer from "../../components/Footer";
@@ -17,6 +23,7 @@ import { decryptToken, getUserDataFromToken, generateToken } from "../../utils/t
 import { toast } from "react-toastify";
 import { Buffer } from "buffer";
 import LogoutPopup from "../../components/Navbar/Dropdown/Logout/LogoutPopup";
+import AdminManagementModal from "./AdminManagementModal";
 
 const Profile = () => {
   const [activeButton, setActiveButton] = useState(null);
@@ -31,80 +38,161 @@ const Profile = () => {
   const [emailuse, setEmailuse] = useState(null);
   const [initialData, setInitialData] = useState({});
   const [logoutPopupOpen, setLogoutPopupOpen] = useState(false);
-  const [office, setOffice] = useState(false);
-  const [rolesPresent, setRolesPresent] = useState("");
+  const [office, setOffice] = useState("");
+  const [rolesPresent, setRolesPresent] = useState([]);
   const [type, setType] = useState("");
-  const [rememberMe, setRememberMe] = useState(false); // Add rememberMe state
+  const [rememberMe, setRememberMe] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
+  const [roles, setRoles] = useState([]);
+
+  // Admin management states
+  const [allOffices, setAllOffices] = useState([]);
+  const [allLocations, setAllLocations] = useState([]);
+  const [allRoles, setAllRoles] = useState([]);
+  const [newOffice, setNewOffice] = useState("");
+  const [newLocation, setNewLocation] = useState("");
+  const [newRole, setNewRole] = useState("");
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+
+  const [employees, setEmployees] = useState([]);
+  const [sortedEmployees, setSortedEmployees] = useState([]);
   const userData = getUserDataFromToken();
 
+  const [offices, setOffices] = useState([]);
+  const [locations, setLocations] = useState([]);
+
   const chipColors = [
-    "#1E1E1E", // dark neutral
-    "#F2F2F2", // light gray
-    "#E0E7FF", // soft blue
-    "#DCFCE7", // pale green
-    "#FEF3C7", // warm cream
-    "#FDE2E4", // blush pink
+    "#F2F2F2",
+    "#E0E7FF",
+    "#DCFCE7",
+    "#FEF3C7",
+    "#FDE2E4",
   ];
 
   useEffect(() => {
-    //initial data
-    const userRolesLocalStorage =
-      JSON.parse(localStorage.getItem("rolesPresent")) || [];
+    // Check if user is Admin
+    const token = localStorage.getItem("token");
+    if (token) {
+      try {
+        const decodedData = decryptToken(token);
+        console.log("decodedData", decodedData);
 
-    // console.log("userRolesLocalStorage", userRolesLocalStorage);
+        if (decodedData && decodedData.Type === "Admin") {
+          setIsAdmin(true);
+        }
+      } catch (error) {
+        console.error("Error decoding token:", error);
+      }
+    }
+
+    // Load user roles from localStorage
+    const userRolesLocalStorage = JSON.parse(localStorage.getItem("rolesPresent")) || [];
     setRolesPresent(userRolesLocalStorage);
+
+    // Load initial profile data
+    loadProfileData();
+
+    // Load admin data if user is admin
+    if (isAdmin) {
+      loadAdminData();
+    }
   }, []);
 
-   const generateToken = (userData) => {
-      const userDataString = JSON.stringify(userData);
-      const token = Buffer.from(userDataString).toString("base64");
-      localStorage.setItem("token", token);
-    };
-  
+  useEffect(() => {
+    const fetchOfficesLocation = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_API_BASE_URL}/offices`
+        );
 
-  const fetchUserDataAndGenerateToken = async () => {
-    try {
-      const encodedPassword = Buffer.from(password).toString("base64");
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_BASE_URL}/getLogin`,
-        {
-          email,
-          pass: encodedPassword, // Send the encoded password to the backend
-          rememberMe: rememberMe.toString(), // Convert rememberMe boolean to string
-        }
-      );
-
-      if (response.data.message === "Success") {
-        const userData = response.data.result;
-        
-        generateToken(userData);
-      
-        loadProfileData();
-        
-      } else {
-        toast.error("Failed to fetch updated user data");
+        setLocations(response.data.data.names);
+        setOffices(response.data.data.nicknames);
+      } catch (error) {
+        console.error(error);
       }
-    } catch (error) {
-      console.error("Error fetching user data:", error);
-      toast.error("Error refreshing user data after update");
+    };
+
+    fetchOfficesLocation();
+  }, []);
+
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_API_BASE_URL}/roles`
+        );
+
+        setRoles(response.data.data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
+  useEffect(() => {
+    const fetchEmployeesResponse = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_API_BASE_URL}/profile/employees`
+        );
+
+        if (response.status === 200) {
+          const formattedEmployees = response.data.results.map(emp => ({
+            id: emp.id || emp.Id || emp.UserID || Math.random().toString(36).substr(2, 9),
+            Name: emp.Name || '',
+            Email: emp.Email || '',
+            Password: emp.Password || '',
+            Location: emp.Location || '',
+            Offices: emp.Offices || '',
+            Type: emp.Type || emp.Role || '',
+            loginusinggmail: emp.loginusinggmail || 0
+          }));
+
+          setEmployees(formattedEmployees);
+          setSortedEmployees(formattedEmployees);
+        }
+      } catch (error) {
+        console.error("Error fetching employees:", error);
+      }
+    };
+
+    fetchEmployeesResponse();
+  }, []);
+
+  useEffect(() => {
+    if (employees.length > 0) {
+      const sorted = [...employees].sort((a, b) => {
+        const nameA = a.Name.toLowerCase();
+        const nameB = b.Name.toLowerCase();
+        if (nameA < nameB) return -1;
+        if (nameA > nameB) return 1;
+        return 0;
+      });
+      setSortedEmployees(sorted);
     }
-  };
+  }, [employees]);
+
 
   const loadProfileData = () => {
     const token = localStorage.getItem("token");
     const decodedData = decryptToken(token);
     if (decodedData) {
       const userData = decodedData;
-      setOffice(userData.Offices);
-      setName(userData.Name);
-      setEmail(userData.Email);
-      setPassword(atob(userData.Password));
-      setConfirmPassword(atob(userData.Password));
-      setLocation(userData.Location);
-      setEmailuse(userData.loginusinggmail);
-      setType(userData.Type);
+      console.log("userData", userData);
+      setOffice(userData.Offices || "");
+      setName(userData.Name || "");
+      setEmail(userData.Email || "");
+      setPassword(atob(userData.Password) || "");
+      setConfirmPassword(atob(userData.Password) || "");
+      setLocation(userData.Location || "");
+      setEmailuse(userData.loginusinggmail || 0);
+      setType(userData.Type || "");
+      setSelectedEmployeeId(userData.id || null);
 
-      // Store initial data
       setInitialData({
         name: userData.Name,
         email: userData.Email,
@@ -115,82 +203,148 @@ const Profile = () => {
     }
   };
 
+  const handleEmployeeChange = (employeeName) => {
+    const selectedEmployee = employees.find(emp => emp.Name === employeeName);
+
+    if (selectedEmployee) {
+      setName(selectedEmployee.Name || "");
+      setEmail(selectedEmployee.Email || "");
+      setLocation(selectedEmployee.Location || "");
+      setOffice(selectedEmployee.Offices || "");
+      setType(selectedEmployee.Type || "");
+      setSelectedEmployeeId(selectedEmployee.id);
+
+      const currentUserEmail = userData?.Email;
+      const isOwnProfile = selectedEmployee.Email === currentUserEmail;
+
+      if (isOwnProfile) {
+        try {
+          const decodedPassword = atob(selectedEmployee.Password || "");
+          setPassword(decodedPassword);
+          setConfirmPassword(decodedPassword);
+        } catch (error) {
+          console.error("Error decoding password:", error);
+          setPassword("");
+          setConfirmPassword("");
+        }
+      } else {
+        setPassword("********");
+        setConfirmPassword("********");
+      }
+
+      setEmailuse(selectedEmployee.loginusinggmail || 0);
+
+      setInitialData({
+        name: selectedEmployee.Name,
+        email: selectedEmployee.Email,
+        location: selectedEmployee.Location,
+        office: selectedEmployee.Offices,
+      });
+    }
+  };
+
+  const isOwnProfile = () => {
+    const token = localStorage.getItem("token");
+    if (!token) return false;
+
+    try {
+      const decodedData = decryptToken(token);
+      return decodedData && decodedData.Email === email;
+    } catch (error) {
+      console.error("Error checking profile ownership:", error);
+      return false;
+    }
+  };
+
+  const handleEditToggle = () => {
+    if (isEditMode) {
+      const token = localStorage.getItem("token");
+      const decodedData = decryptToken(token);
+      if (decodedData && decodedData.Email !== email) {
+        loadProfileData();
+      }
+    }
+    setIsEditMode(!isEditMode);
+  };
+
   const saveProfile = async () => {
+    if (!isEditMode) {
+      setIsEditMode(true);
+      return;
+    }
+
     const token = localStorage.getItem("token");
     const decodedData = JSON.parse(atob(token));
 
     if (decodedData && decodedData.length > 0) {
       const userData = decodedData[0];
       const userId = userData.id;
+      const currentUserEmail = userData.Email;
+      const isOwnProfile = email === currentUserEmail;
 
-      setType(userData.Type);
       const EmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       const PassRegex = /^(?=.*[A-Z])(?=.*[@$!%*?&.])[A-Za-z\d@$!%*?&.]{8,}$/;
       const emailDomain = email.split("@")[1];
 
-      if (
-        name === "" ||
-        email === "" ||
-        (emailuse === 0 && (password === "" || confirmPassword === ""))
-      ) {
-        toast.error("Please enter all fields.");
+      if (name === "" || email === "") {
+        toast.error("Please enter all required fields.");
         return;
       }
       if (!EmailRegex.test(email)) {
-        toast.error("Please Enter Valid Email Format<br> eg.Abc@protovec.com");
+        toast.error("Please Enter Valid Email Format (e.g., Abc@protovec.com)");
         return;
       }
-      if (emailuse === 0 && !PassRegex.test(password)) {
-        toast.error(
-          "Password format mismatch. Expected form eg. Abcd@123 <br>1. Atleast one capital letter. <br>2. Password must contain a special character (@, $, !, &, etc).<br>3. Password length must be greater than 8 characters."
-        );
-        return;
+
+      if (isOwnProfile && emailuse === 0) {
+        if (!PassRegex.test(password)) {
+          toast.error(
+            "Password must contain at least 8 characters, one uppercase letter, and one special character."
+          );
+          return;
+        }
+        if (confirmPassword !== password) {
+          toast.error("Password and confirm password do not match.");
+          return;
+        }
       }
-      if (emailuse === 0 && confirmPassword !== password) {
-        toast.error("Password and confirm password fields did not match.");
-        return;
-      }
-      if (location === "Select Location") {
+
+      if (location === "" || location === "Select Location") {
         toast.error("Please select a location.");
         return;
       }
+      if (office === "" || office === "Select Office") {
+        toast.error("Please select an office.");
+        return;
+      }
       if (emailDomain !== "protovec.com") {
-        toast.error("Please Enter Company Provided Email");
+        toast.error("Please use company email (@protovec.com)");
         return;
       }
 
-
-      // Check if data has changed
-      if (
-        initialData.name === name &&
-        initialData.email === email &&
-        initialData.location === location &&
-        initialData.office === office &&
-        (emailuse === 1 || initialData.password === password)
-      ) {
-        toast.error("User already exists");
-        return;
-      }
-
-      // Use the provided password or the decoded password from token
-      const finalPassword = emailuse === 0 ? password : atob(userData.Password);
+      const updateUserId = selectedEmployeeId || userId;
 
       const payload = {
-        id: userId,
+        id: updateUserId,
         name: name,
         Email: email,
-        Password: finalPassword,
         location: location,
         Offices: office,
+        Password: password
       };
 
-      console.table(payload);
+
+      if (isAdmin && !isOwnProfile && type) {
+        payload.Type = type;
+      }
+
+      if (isOwnProfile && emailuse === 0 && password !== "********") {
+        payload.Password = password;
+      }
 
       try {
-        // Send POST request to update user
         const response = await axios.post(
-          `${process.env.REACT_APP_API_BASE_URL}/updateUser`, 
-          payload, 
+          `${process.env.REACT_APP_API_BASE_URL}/updateUser`,
+          payload,
           {
             headers: {
               "Content-Type": "application/json",
@@ -199,31 +353,95 @@ const Profile = () => {
         );
 
         if (response.data === "Success") {
-          toast.success("User profile updated successfully!");
-          
-          // Fetch updated data and generate new token
-          await fetchUserDataAndGenerateToken();
-          
-          // Remove the automatic logout and redirect
-          // localStorage.removeItem("token");
-          // localStorage.removeItem("filterState");
-          // if (localStorage.getItem("filterStateAdmin")) {
-          //   localStorage.removeItem("filterStateAdmin");
-          // }
-        }
-        if (response.data === "User exists") {
-          toast.error("User already exists !");
+          toast.success("Profile updated successfully!");
+          setIsEditMode(false);
+
+          if (isOwnProfile) {
+            loadProfileData();
+          } else {
+            await fetchEmployeesResponse();
+            if (isAdmin) {
+              await loadAdminData();
+            }
+          }
+        } else if (response.data === "User exists") {
+          toast.error("User already exists!");
         }
       } catch (error) {
-        console.error("Error:", error);
-        toast.error("Error updating profile");
+        if (error.response?.status === 400) {
+          toast.warning("Kindly Update the details");
+        } else {
+          toast.error("Something went wrong");
+          console.error("Update error:", error);
+        }
       }
     }
   };
 
-  useEffect(() => {
-    loadProfileData();
-  }, []);
+  const fetchEmployeesResponse = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_API_BASE_URL}/profile/employees`
+      );
+
+      if (response.status === 200) {
+        const formattedEmployees = response.data.results.map(emp => ({
+          id: emp.id || emp.Id || emp.UserID || Math.random().toString(36).substr(2, 9),
+          Name: emp.Name || '',
+          Email: emp.Email || '',
+          Password: emp.Password || '',
+          Location: emp.Location || '',
+          Offices: emp.Offices || '',
+          Type: emp.Type || emp.Role || '',
+          loginusinggmail: emp.loginusinggmail || 0
+        }));
+
+        const sorted = formattedEmployees.sort((a, b) => {
+          const nameA = a.Name.toLowerCase();
+          const nameB = b.Name.toLowerCase();
+          if (nameA < nameB) return -1;
+          if (nameA > nameB) return 1;
+          return 0;
+        });
+
+        setEmployees(sorted);
+        setSortedEmployees(sorted);
+      }
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+    }
+  };
+
+  const loadAdminData = async () => {
+    try {
+      const officesResponse = await axios.get(
+        `${process.env.REACT_APP_API_BASE_URL}/profile/getAllOffices`
+      );
+      if (officesResponse.data) {
+        setAllOffices(officesResponse.data);
+      }
+
+      const locationsResponse = await axios.get(
+        `${process.env.REACT_APP_API_BASE_URL}/profile/getAllLocations`
+      );
+      if (locationsResponse.data) {
+        setAllLocations(locationsResponse.data);
+      }
+
+      const rolesResponse = await axios.get(
+        `${process.env.REACT_APP_API_BASE_URL}/profile/getAllRoles`
+      );
+      if (rolesResponse.data) {
+        setAllRoles(rolesResponse.data);
+      }
+    } catch (error) {
+      console.error("Error loading admin data:", error);
+    }
+  };
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
 
   const handleProfileButtonClick = () => {
     setShowProfileDropdown(!showProfileDropdown);
@@ -236,11 +454,6 @@ const Profile = () => {
     }
   };
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
-  const passwordIcon = showPassword ? faEyeSlash : faEye;
-
   const handleOpenlogoutPopup = () => {
     setLogoutPopupOpen(true);
   };
@@ -248,6 +461,144 @@ const Profile = () => {
   const handleCloselogoutPopup = () => {
     setLogoutPopupOpen(false);
   };
+
+  const handleOpenAdminPanel = async () => {
+    await loadAdminData();
+    setShowAdminPanel(true);
+  };
+
+  const addOffice = async () => {
+    if (!newOffice.trim()) {
+      toast.error("Please enter office name");
+      return;
+    }
+
+    try {
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/profile/addOffice`,
+        { officeName: newOffice }
+      );
+      if (response.data.success) {
+        toast.success("Office added successfully");
+        setNewOffice("");
+        loadAdminData();
+      } else {
+        toast.error("Failed to add office");
+      }
+    } catch (error) {
+      console.error("Error adding office:", error);
+      toast.error("Error adding office");
+    }
+  };
+
+  const addLocation = async () => {
+    if (!newLocation.trim()) {
+      toast.error("Please enter location name");
+      return;
+    }
+
+    try {
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/profile/addLocation`,
+        { locationName: newLocation }
+      );
+      if (response.data.success) {
+        toast.success("Location added successfully");
+        setNewLocation("");
+        loadAdminData();
+      } else {
+        toast.error("Failed to add location");
+      }
+    } catch (error) {
+      console.error("Error adding location:", error);
+      toast.error("Error adding location");
+    }
+  };
+
+  const addRole = async () => {
+    if (!newRole.trim()) {
+      toast.error("Please enter role name");
+      return;
+    }
+
+    try {
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/profile/addRole`,
+        { roleName: newRole }
+      );
+      if (response.data.success) {
+        toast.success("Role added successfully");
+        setNewRole("");
+        loadAdminData();
+      } else {
+        toast.error("Failed to add role");
+      }
+    } catch (error) {
+      console.error("Error adding role:", error);
+      toast.error("Error adding role");
+    }
+  };
+
+  const deleteOffice = async (officeId) => {
+    if (window.confirm("Are you sure you want to delete this office?")) {
+      try {
+        const response = await axios.delete(
+          `${process.env.REACT_APP_API_BASE_URL}/profile/deleteOffice/${officeId}`
+        );
+        if (response.data.success) {
+          toast.success("Office deleted successfully");
+          loadAdminData();
+        } else {
+          toast.error("Failed to delete office");
+        }
+      } catch (error) {
+        console.error("Error deleting office:", error);
+        toast.error("Error deleting office");
+      }
+    }
+  };
+
+  const deleteLocation = async (locationId) => {
+    if (window.confirm("Are you sure you want to delete this location?")) {
+      try {
+        const response = await axios.delete(
+          `${process.env.REACT_APP_API_BASE_URL}/profile/deleteLocation/${locationId}`
+        );
+        if (response.data.success) {
+          toast.success("Location deleted successfully");
+          loadAdminData();
+        } else {
+          toast.error("Failed to delete location");
+        }
+      } catch (error) {
+        console.error("Error deleting location:", error);
+        toast.error("Error deleting location");
+      }
+    }
+  };
+
+  const deleteRole = async (roleId) => {
+    if (window.confirm("Are you sure you want to delete this role?")) {
+      try {
+        const response = await axios.delete(
+          `${process.env.REACT_APP_API_BASE_URL}/profile/deleteRole/${roleId}`
+        );
+        if (response.data.success) {
+          toast.success("Role deleted successfully");
+          loadAdminData();
+        } else {
+          toast.error("Failed to delete role");
+        }
+      } catch (error) {
+        console.error("Error deleting role:", error);
+        toast.error("Error deleting role");
+      }
+    }
+  };
+
+  const passwordIcon = showPassword ? faEyeSlash : faEye;
+
+  console.log("isAdmin", isAdmin);
 
   return (
     <div>
@@ -325,229 +676,310 @@ const Profile = () => {
 
       <div className="container-fluid mt-4">
         <div className="row">
-          <div className="col col-md-6 offset-md-3">
-            <div className="card shadow">
-              <div className="card-body card-block">
+          <div className="col col-md-8 offset-md-2">
+            <div className="card shadow mb-4">
+              <div className="card-header d-flex justify-content-between align-items-center">
+                <h5 className="mb-0">Profile Information</h5>
                 <div>
-                  <label
-                    htmlFor="name"
-                    className="form-control-label text-dark"
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    size="small"
+                    onClick={handleEditToggle}
+                    startIcon={<FontAwesomeIcon icon={isEditMode ? faTimes : faEdit} />}
+                    style={{ marginRight: '10px' }}
                   >
-                    Name
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    placeholder="Enter your name"
-                    className="form-control"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    style={{ marginBottom: "1rem" }}
-                  />
-                  <small
-                    className="form-text text-danger Empnamemsg"
-                    id="Empnamemsgname"
-                    style={{ display: "none" }}
-                  ></small>
+                    {isEditMode ? 'Cancel Edit' : 'Edit Profile'}
+                  </Button>
+                  {isAdmin && (
+                    <Button
+                      variant="contained"
+                      color="secondary"
+                      size="small"
+                      onClick={handleOpenAdminPanel}
+                    >
+                      Open Admin Panel
+                    </Button>
+                  )}
                 </div>
-                <div className="profile-for-memail mt-2">
-                  <label
-                    htmlFor="Email"
-                    className="form-control-label text-dark"
-                  >
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    id="Email"
-                    placeholder="Abc@protovec.com"
-                    className="form-control"
-                    value={email}
-                    disabled
-                    style={{ marginBottom: "1rem" }}
-                  />
-                  <small
-                    className="form-text text-danger Empnamemsg"
-                    id="EmpnamemsgEmail"
-                    style={{ display: "none" }}
-                  ></small>
-                </div>
-
-                <div className="mt-2">
-                  <label
-                    htmlFor="roleInput"
-                    className="form-control-label text-dark"
-                  >
-                    Role
-                  </label>
-                  <div className="input-group">
-                    <input
-                      type="text"
-                      className="form-control form-control-user"
-                      id="roleInput"
-                      value={type}
-                      disabled
-                      placeholder="Role"
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-2">
-                  <label
-                    htmlFor="officeInput"
-                    className="form-control-label text-dark"
-                  >
-                    Office
-                  </label>
-                  <div className="input-group">
-                    <input
-                      type="text"
-                      className="form-control form-control-user"
-                      id="officeInput"
-                      value={office}
-                      placeholder="Office"
-                      disabled={type !== "Admin" && type !== "Team Leader"}
-                      onChange={(e) => setOffice(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-2">
-                  <label
-                    htmlFor="locationInput"
-                    className="form-control-label text-dark"
-                  >
-                    Location
-                  </label>
-                  <div className="input-group">
-                    <input
-                      type="text"
-                      className="form-control form-control-user"
-                      id="locationInput"
-                      value={location}
-                      placeholder="Location"
-                      disabled={type !== "Admin" && type !== "Team Leader"}
-                      onChange={(e) => setLocation(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {emailuse === 0 && (
-                  <>
-                    <div className="form-group mt-2">
-                      <label
-                        htmlFor="profileInputPassword"
-                        className="form-control-label text-dark"
-                      >
-                        Password
+              </div>
+              <div className="card-body">
+                <div className="row">
+                  <div className="col-md-6">
+                    <div className="form-group">
+                      <label className="form-control-label text-dark">
+                        Name
                       </label>
-                      <div className="input-group">
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          className="form-control form-control-user"
-                          id="profileInputPassword"
-                          placeholder="Password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                        />
-                        <div
-                          className="input-group-prepend"
-                          id="profileInputPrepend"
+                      {isAdmin ? (
+                        <select
+                          className="form-control"
+                          value={name}
+                          onChange={(e) => handleEmployeeChange(e.target.value)}
+                          disabled={!isEditMode}
+                          style={{ marginBottom: "1rem" }}
                         >
-                          <span
-                            className="profile-input-group-text"
-                            id="profileInputEye"
-                            onClick={togglePasswordVisibility}
-                          >
-                            <FontAwesomeIcon icon={passwordIcon} />
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <small
-                      className="form-text text-danger Empnamemsg"
-                      id="Empnamemsgpass"
-                      style={{ display: "none" }}
-                    ></small>
-                    <div className="form-group" id="profileRepeatPasswordGroup">
-                      <label
-                        htmlFor="profileRepeatPassword"
-                        className="form-control-label text-dark"
-                        id="profileRepeatPasswordLabel"
-                      >
-                        Confirm Password
-                      </label>
-                      <input
-                        type="password"
-                        className="form-control form-control-user"
-                        id="profileRepeatPassword"
-                        placeholder="Repeat Password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                      />
-                    </div>
-                    <small
-                      className="form-text text-danger Empnamemsg"
-                      id="Empnamemsgcpass"
-                      style={{ display: "none" }}
-                    ></small>
-                  </>
-                )}
-
-                <div>
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontWeight: "600",
-                        color: "#333",
-                        marginBottom: "6px",
-                      }}
-                    >
-                      Roles present in protovec
-                    </label>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "8px", // space between chips
-                      }}
-                    >
-                      {rolesPresent?.length > 0 ? (
-                        rolesPresent.map((role, index) => {
-                          // Pick a random color for each chip
-                          const randomColor =
-                            chipColors[
-                              Math.floor(Math.random() * chipColors.length)
-                            ];
-
-                          return (
-                            <Chip
-                              key={index}
-                              label={role.Type || role}
-                              color={randomColor}
-                              variant="filled" // looks better for colored chips
-                            />
-                          );
-                        })
+                          <option value="">Select Employee</option>
+                          {sortedEmployees?.map((emp) => (
+                            <option key={emp.id} value={emp.Name}>
+                              {emp.Name}
+                            </option>
+                          ))}
+                        </select>
                       ) : (
-                        <span style={{ color: "#777", fontSize: "14px" }}>
-                          No roles found
-                        </span>
+                        <input
+                          type="text"
+                          placeholder="Enter your name"
+                          className="form-control"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          disabled={!isEditMode}
+                          style={{ marginBottom: "1rem" }}
+                        />
                       )}
                     </div>
+
+                    <div className="">
+                      <label className="form-control-label text-dark">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="Abc@protovec.com"
+                        className="form-control"
+                        value={email}
+                        disabled
+                        style={{ marginBottom: "1rem" }}
+                      />
+                    </div>
+
+                    <div className="">
+                      <label className="form-control-label text-dark">
+                        Role
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={type}
+                        disabled
+                        placeholder="Role"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-md-6">
+                    {/* Office Field - Admin can edit when in edit mode */}
+                    <div className="">
+                      <label className="form-control-label text-dark">
+                        Office
+                      </label>
+                      {isEditMode && isAdmin ? (
+                        <select
+                          className="form-control"
+                          value={office}
+                          onChange={(e) => setOffice(e.target.value)}
+                          style={{ marginBottom: "1rem" }}
+                        >
+                          <option value="">Select Office</option>
+                          {offices?.map((officeOption) => (
+                            <option key={officeOption.nickname} value={officeOption.nickname}>
+                              {officeOption.nickname}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          className="form-control"
+                          value={office}
+                          disabled
+                          placeholder="Office"
+                          style={{ marginBottom: "1rem" }}
+                        />
+                      )}
+                    </div>
+
+                    {/* Location Field - Admin can edit when in edit mode */}
+                    <div>
+                      <label className="form-control-label text-dark">
+                        Location
+                      </label>
+                      {isEditMode && isAdmin ? (
+                        <select
+                          className="form-control"
+                          value={location}
+                          onChange={(e) => setLocation(e.target.value)}
+                          style={{ marginBottom: "1rem" }}
+                        >
+                          <option value="">Select Location</option>
+                          {locations?.map((locationOption) => (
+                            <option key={locationOption.name} value={locationOption.name}>
+                              {locationOption.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          className="form-control"
+                          value={location}
+                          disabled
+                          placeholder="Location"
+                          style={{ marginBottom: "1rem" }}
+                        />
+                      )}
+                    </div>
+
+                    {emailuse === 0 && (
+                      <>
+                        <div>
+                          <label className="form-control-label text-dark">
+                            Password
+                          </label>
+                          <div className="input-group">
+                            <input
+                              type={showPassword ? "text" : "password"}
+                              className="form-control"
+                              placeholder="Password"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              disabled={!isEditMode || !isOwnProfile()}
+                              style={{
+                                backgroundColor: !isOwnProfile() ? '#e9ecef' : 'white'
+                              }}
+                            />
+                            <div className="input-group-append">
+                              <button
+                                className="btn btn-outline-secondary"
+                                type="button"
+                                onClick={togglePasswordVisibility}
+                                disabled={!isEditMode || !isOwnProfile()}
+                              >
+                                <FontAwesomeIcon icon={passwordIcon} />
+                              </button>
+                            </div>
+                          </div>
+                          {isAdmin && !isOwnProfile() && (
+                            <small className="text-muted">
+                              You can only edit your own password. Admins cannot change other users' passwords.
+                            </small>
+                          )}
+                        </div>
+
+                        <div className="">
+                          <label className="form-control-label text-dark">
+                            Confirm Password
+                          </label>
+                          <input
+                            type="password"
+                            className="form-control"
+                            placeholder="Repeat Password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            disabled={!isEditMode || !isOwnProfile()}
+                            style={{
+                              backgroundColor: !isOwnProfile() ? '#e9ecef' : 'white'
+                            }}
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <div className="modal-footer">
+                <div className=" mt-3">
+                  <label className="form-control-label text-dark">
+                    Available Roles
+                  </label>
+                  <div className="d-flex flex-wrap gap-2">
+                    {roles?.length > 0 ? (
+                      roles.map((role) => {
+                        const colorIndex = role.id % chipColors.length;
+                        const chipColor = chipColors[colorIndex];
+
+                        return (
+                          <Chip
+                            key={role.id}
+                            label={role.name}
+                            style={{ backgroundColor: chipColor }}
+                            size="small"
+                            sx={{
+                              backgroundColor: chipColor,
+                              mr: 1,
+                              mb: 1
+                            }}
+                          />
+                        );
+                      })
+                    ) : (
+                      <span className="text-muted">No roles assigned</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3">
+                  <label className="form-control-label text-dark">
+                    Available Locations
+                  </label>
+                  <div className="d-flex flex-wrap gap-2">
+                    {locations?.length > 0 ? (
+                      locations.map((office, index) => {
+                        const chipColor = chipColors[index % chipColors.length];
+                        return (
+                          <Chip
+                            key={office.name}
+                            label={office.name}
+                            size="small"
+                            sx={{
+                              backgroundColor: chipColor,
+                              mr: 1,
+                              mb: 1
+                            }}
+                          />
+                        );
+                      })
+                    ) : (
+                      <span className="text-muted">No offices assigned</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3">
+                  <label className="form-control-label text-dark">
+                    Available Offices
+                  </label>
+                  <div className="d-flex flex-wrap gap-2">
+                    {offices?.length > 0 ? (
+                      offices.map((office, index) => {
+                        const chipColor = chipColors[index % chipColors.length];
+                        return (
+                          <Chip
+                            key={office.nickname}
+                            label={office.nickname}
+                            style={{ backgroundColor: chipColor }}
+                            size="small"
+                            sx={{
+                              backgroundColor: chipColor,
+                              mr: 1,
+                              mb: 1
+                            }}
+                          />
+                        );
+                      })
+                    ) : (
+                      <span className="text-muted">No offices assigned</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="text-center mt-4">
                   <button
                     type="button"
-                    id="save"
                     onClick={saveProfile}
-                    className="btn btn-success"
+                    className={`btn ${isEditMode ? 'btn-success' : 'btn-primary'}`}
+                    style={{ minWidth: '150px' }}
                   >
-                    Save
+                    <FontAwesomeIcon icon={isEditMode ? faSave : faEdit} />
+                    &nbsp; {isEditMode ? 'Save Changes' : 'Edit Profile'}
                   </button>
                 </div>
               </div>
@@ -555,6 +987,13 @@ const Profile = () => {
           </div>
         </div>
       </div>
+
+      <AdminManagementModal
+        showAdminPanel={showAdminPanel}
+        setShowAdminPanel={setShowAdminPanel}
+        allOffices={allOffices}
+        allRoles={allRoles}
+      />
       {logoutPopupOpen && (
         <LogoutPopup
           open={logoutPopupOpen}

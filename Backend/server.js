@@ -1,6 +1,6 @@
 require('dotenv').config(); 
 const app = require('./app');
-const port = 3001;
+const port = 3002;
 const ipAddr = process.env.IP_ADDR;
 
 app.listen(port, ipAddr, () => {

@@ -7,11 +7,11 @@ const db = mysql.createPool({
   user: process.env.DB_USER,        
   password: process.env.DB_PASSWORD, 
   database: process.env.DB_NAME,     
-  waitForConnections: true,          // Wait for connections if none are available
-  connectionLimit: 10,               // Maximum number of connections in the pool
-  queueLimit: 0,                     // No limit for queued connection requests
-  connectTimeout: 10000,             // Timeout for initial connection attempt (10 seconds)
-  enableKeepAlive: true,             // Enable TCP keep-alive to prevent idle disconnection
+  waitForConnections: true,       
+  connectionLimit: 10,               
+  queueLimit: 0,                    
+  connectTimeout: 10000,           
+  enableKeepAlive: true,             
 });
 
 

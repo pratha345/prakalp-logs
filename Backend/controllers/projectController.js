@@ -1505,7 +1505,7 @@ exports.searchProjects = async (req, res) => {
              FROM projects
       
       `;
-      
+
     db.query(query, [employeeId], (err, results) => {
       if (err) {
         console.error("Error occurred while searching projects:", err);

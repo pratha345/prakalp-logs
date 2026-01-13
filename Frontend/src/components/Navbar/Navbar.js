@@ -27,6 +27,7 @@ import { Search } from '@mui/icons-material';
 function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved, searchData, setSearchProject }) {
 
   const [showMenuDropdown, setShowMenuDropdown] = useState(false);
+  const [openSearchBar, setOpenSearchBar] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [addProjectDialogOpen, setAddProjectDialogOpen] = useState(false);
   const [assignTaskDialogOpen, setAssignTaskDialogOpen] = useState(false);
@@ -248,7 +249,7 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
         </button>
         {
           location.pathname === "/employeeOverview" ? undefined :
-            <SearchBar data={searchData} setSearchProject={setSearchProject} />
+            <SearchBar data={searchData} setSearchProject={setSearchProject} openSearchBar = {openSearchBar} setOpenSearchBar={setOpenSearchBar} />
         }
 
         {showMobileMenu && (

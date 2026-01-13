@@ -493,7 +493,6 @@ function TaskOverview() {
     setPage(value);
   }, []);
 
-  // console.log(" final loading is", loading);
   return (
     <div>
       {loading ? (

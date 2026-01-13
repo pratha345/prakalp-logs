@@ -17,9 +17,9 @@ function LogoutPopup({ open, handleClose }) {
     ];
 
     keysToRemove.forEach(key => localStorage.removeItem(key));
-
-
-    window.location.href = process.env.REACT_APP_LOGOUT_URL;
+    navigate(
+      "/"
+    )
   };
 
   return (

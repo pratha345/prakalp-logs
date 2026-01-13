@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+
 const profileController = require('../controllers/profileController');
 
 router.post('/register', profileController.register);
@@ -17,5 +18,11 @@ router.get('/getAllEmployees', profileController.getAllEmployees);
 router.post('/allEmployeeOverview', profileController.allEmployeeOverview);
 router.post('/enableEmployee', profileController.enableEmployee);
 router.get("/getLogsData", profileController.getLogsData);
+router.post("/profile/addLocation", profileController.addLocation);
+router.get("/profile/employees", profileController.profileEmployees);
+router.get("/profile/offices", profileController.profileLocationOffices)
+router.post("/profile/create-office-and-role", profileController.createOfficeAndRole);
+router.get("/offices", profileController.getAllOffices);
+router.get("/roles", profileController.getAllRoles);
 
 module.exports = router;
