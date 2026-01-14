@@ -325,6 +325,8 @@ exports.getLogin = (req, res) => {
 exports.updateUser = (req, res) => {
   const { id, name, Email, Password, location, Offices, Type } = req.body;
 
+
+
   const checkQuery = `SELECT * FROM Logincrd WHERE id=?`;
 
   db.query(checkQuery, [id], (err, results) => {
@@ -1195,47 +1197,28 @@ exports.createOfficeAndRole = (request, response) => {
 };
 
 exports.getAllOffices = (req, res) => {
-  try {
-    const nameQuery = `SELECT DISTINCT name FROM offices`;
-    const nicknameQuery = `SELECT DISTINCT nickname FROM offices`;
+  const query = `SELECT * FROM offices`;
 
-    db.query(nameQuery, (err, nameResults) => {
-      if (err) {
-        return res.status(400).json({
-          success: "fail",
-          error: "Failed to fetch office names",
-        });
-      }
-
-      db.query(nicknameQuery, (err, nicknameResults) => {
-        if (err) {
-          return res.status(400).json({
-            success: "fail",
-            error: "Failed to fetch nicknames",
-          });
-        }
-
-        return res.status(200).json({
-          success: "success",
-          data: {
-            names: nameResults,
-            nicknames: nicknameResults,
-          },
-        });
+  db.query(query, (err, results) => {
+    if (err) {
+      return res.status(400).json({
+        success: "fail",
+        error: "Failed to fetch offices",
       });
+    }
+
+    return res.status(200).json({
+      success: "success",
+      results
     });
-  } catch (error) {
-    return res.status(500).json({
-      success: "fail",
-      error: "Internal Server Error",
-    });
-  }
+  });
 };
+
 
 exports.getAllRoles = (request, response) => {
   try {
     const rolesQuery = `SELECT * FROM roles`;
-    
+
     db.query(rolesQuery, (error, results) => {
       if (error) {
         console.error("Error getting roles");
@@ -1245,7 +1228,7 @@ exports.getAllRoles = (request, response) => {
         });
 
       }
-      
+
       return response.status(200).json({
         success: "success",
         data: results
