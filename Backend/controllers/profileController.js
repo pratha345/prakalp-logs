@@ -323,55 +323,35 @@ exports.getLogin = (req, res) => {
 };
 
 exports.updateUser = (req, res) => {
-
-  const { id, name, Email, Password, location, Offices } = req.body;
-
-  const passwordBase64 = Buffer.from(Password).toString("base64");
+  const { id, name, Email, Password, location, Offices, Type } = req.body;
 
   const checkQuery = `SELECT * FROM Logincrd WHERE id=?`;
+
   db.query(checkQuery, [id], (err, results) => {
-    if (err) {
-      console.error("Error executing query:", err);
-      res.status(500).send("Error");
-      return;
+    if (err) return res.status(500).send("Error");
+    if (results.length === 0) return res.status(404).send("User not found");
+
+    let updateFields = `Name=?, Email=?, Location=?, Offices=?, Type=?`;
+    let values = [name, Email, location, Offices, Type];
+
+    // only update password if provided
+    if (Password && Password.trim() !== "") {
+      const passwordBase64 = Buffer.from(Password).toString("base64");
+      updateFields += `, Password=?`;
+      values.push(passwordBase64);
     }
 
-    if (results.length > 0) {
-      const user = results[0];
+    values.push(id);
 
-      if (
-        user.Name === name &&
-        user.Email === Email &&
-        user.Password === passwordBase64 &&
-        user.Location == location &&
-        user.Offices === Offices
-      ) {
-        res.status(400).send("User already exists");
-        return;
-      }
+    const updateQuery = `UPDATE Logincrd SET ${updateFields} WHERE id=?`;
 
-
-      const updateQuery = `UPDATE Logincrd SET Name=?, Email=?, Password=?, Location=?, Offices = ? WHERE id=?`;
-      db.query(
-        updateQuery,
-        [name, Email, passwordBase64, location, Offices, id],
-        (err, result) => {
-          if (err) {
-            console.error("Error updating user:", err);
-            res.status(500).send("Error");
-            return;
-          }
-
-          res.status(200).send("Success");
-        }
-      );
-
-
-    } else {
-      res.status(404).send("User not found");
-    }
+    db.query(updateQuery, values, (err) => {
+      if (err) return res.status(500).send("Error");
+      res.status(200).send("Success");
+    });
   });
 };
+
 
 exports.getProfile = (req, res) => {
   const { U_id } = req.body;
@@ -1038,7 +1018,7 @@ exports.profileLocationOffices = async (request, response) => {
 
     db.query(selectOfficeQuery, (error, results) => {
       if (error) {
-        return res.status(404).json({
+        return response.status(404).json({
           success: "fail",
           message: "Failed to fetch offices"
         })

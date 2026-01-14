@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import { useState } from "react";
 import {
   Modal,
   Box,
@@ -6,13 +6,13 @@ import {
   IconButton,
   Button,
   TextField,
-  Autocomplete,
+  Chip,
+  Stack,
   Tabs,
   Tab,
 } from "@mui/material";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faXmark, faTrash } from "@fortawesome/free-solid-svg-icons";
-import { useEffect } from "react";
+import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import axios from "axios";
 import { toast } from "react-toastify";
 
@@ -34,81 +34,70 @@ const modalStyle = {
 const AdminManagementModal = ({
   showAdminPanel,
   setShowAdminPanel,
-  allOffices,
-  deleteOffice,
-  allRoles,
+  locations,
+  setLocations,
+  offices,
+  setOffices,
+  roles,
+  setRoles
 }) => {
   const [newLocation, setNewLocation] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const [newOffice, setNewOffice] = useState("");
   const [newRole, setNewRole] = useState("");
-  const [offices, setOffices] = useState([]);
-  const [locations, setLocations] = useState([]);
-  const [hasLocationInput, setHasLocationInput] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [activeTab, setActiveTab] = useState(0); // 0: Office, 1: Role
+  const [activeTab, setActiveTab] = useState(0);
 
-  const filteredOffices = useMemo(() => {
-    if (!selectedLocation) return [];
-    return allOffices.filter(
-      (office) => office.locationId === selectedLocation.id
-    );
-  }, [allOffices, selectedLocation]);
+  // Ensure locations is always an array of objects with name property
+  const normalizedLocations = Array.isArray(locations)
+    ? locations.map(loc => typeof loc === 'string' ? { name: loc } : loc)
+    : [];
 
   const handleCloseAdminPanel = () => {
     setNewOffice("");
     setNewLocation("");
     setNewRole("");
-    setSelectedLocation('');
+    setSelectedLocation(null);
     setShowAdminPanel(false);
     setActiveTab(0);
   };
 
-  useEffect(() => {
-    const fetchOffices = async () => {
-      try {
-        const response = await axios.get(
-          `${process.env.REACT_APP_API_BASE_URL}/profile/offices`
-        );
+  // Handle chip selection
+  const handleChipSelect = (location) => {
+    if (selectedLocation?.name === location.name) {
+      // Deselect if same chip is clicked
+      setSelectedLocation(null);
+      setNewLocation(""); // Clear input field when deselecting
+    } else {
+      setSelectedLocation(location);
+      setNewLocation(location.name); // Display selected location in input field
+    }
+  };
 
-        if (response.status === 200) {
-          const data = response.data.results;
-          const uniqueNicknames = [...new Set(data?.map(o => o.nickname.trim()))];
-          const uniqueLocations = [...new Set(data?.map(element => element.name.trim()))];
-
-          setOffices(uniqueNicknames);
-          setLocations(uniqueLocations);
-        }
-      } catch (error) {
-        console.error("Error fetching offices:", error);
-      }
-    };
-
-    fetchOffices();
-  }, []);
-
-  // Handle location input change
-  const handleLocationInputChange = (e) => {
+  // Handle custom location input change
+  const handleCustomLocationChange = (e) => {
     const value = e.target.value;
     setNewLocation(value);
-    setHasLocationInput(value.trim().length > 0);
 
-    // If user starts typing in location input, clear dropdown selection
-    if (value.trim().length > 0 && selectedLocation) {
+    // Check if the typed value matches any existing location
+    const matchingLocation = normalizedLocations.find(
+      location => location.name.toLowerCase() === value.trim().toLowerCase()
+    );
+
+    if (matchingLocation) {
+      // If typing matches an existing location, select it
+      setSelectedLocation(matchingLocation);
+    } else {
+      // If not matching or empty, clear selection
       setSelectedLocation(null);
     }
   };
 
-  // Handle dropdown selection
-  const handleDropdownSelect = (event, newValue) => {
-    setSelectedLocation(newValue);
-
-    // If a value is selected from dropdown, clear the location input
-    if (newValue) {
-      setNewLocation("");
-      setHasLocationInput(false);
-    }
-  };
+  // Check if the input value matches any existing location
+  const isExistingLocation = newLocation.trim() !== "" &&
+    normalizedLocations.some(location =>
+      location.name.toLowerCase() === newLocation.trim().toLowerCase()
+    );
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
@@ -121,7 +110,9 @@ const AdminManagementModal = ({
     try {
       if (activeTab === 0) {
         // Office tab submission
-        if (!selectedLocation && !newLocation.trim()) {
+        const locationToUse = newLocation.trim();
+
+        if (!locationToUse) {
           toast.error("Please select or enter a location first");
           setIsSubmitting(false);
           return;
@@ -133,9 +124,8 @@ const AdminManagementModal = ({
           return;
         }
 
-        const locationValue = selectedLocation || newLocation.trim();
         const apiData = {
-          location: typeof locationValue === 'string' ? locationValue : locationValue.name,
+          location: locationToUse,
           office: newOffice.trim(),
         };
 
@@ -145,15 +135,39 @@ const AdminManagementModal = ({
         );
 
         if (response.status === 200) {
-          const message = response.data?.message ||
-            response.data?.msg ||
-            response.message ||
-            "Office added successfully!";
-          toast.success(message);
+          const { location, office } = apiData;
+
+          // Check if location already exists (case insensitive)
+          const locationExists = normalizedLocations.some(
+            loc => loc.name.toLowerCase() === location.toLowerCase()
+          );
+
+          // Add location if new
+          if (!locationExists) {
+            setLocations(prev => {
+              const newLocations = [...prev];
+              // Handle both string and object formats
+              if (newLocations.length > 0 && typeof newLocations[0] === 'string') {
+                newLocations.push(location);
+              } else {
+                newLocations.push({ name: location });
+              }
+              return newLocations;
+            });
+          }
+
+          const officeExists = offices.some(
+            o => (typeof o === 'string' ? o.toLowerCase() : o.nickname.toLowerCase()) === newOffice.trim().toLowerCase()
+          );
+
+          if (!officeExists) {
+            setOffices(prev => [...prev, { nickname: newOffice.trim() }]);
+          }
+
+          toast.success("Office added successfully!");
           setNewOffice("");
           setNewLocation("");
           setSelectedLocation(null);
-          setHasLocationInput(false);
         }
 
       } else if (activeTab === 1) {
@@ -164,10 +178,11 @@ const AdminManagementModal = ({
           return;
         }
 
-        // Check if role already exists
-        const roleExists = allRoles.some(role =>
-          role.name.toLowerCase() === newRole.trim().toLowerCase()
-        );
+        // Check if role already exists (case insensitive)
+        const roleExists = roles.some(role => {
+          const roleName = typeof role === 'string' ? role : role.name;
+          return roleName.toLowerCase() === newRole.trim().toLowerCase();
+        });
 
         if (roleExists) {
           toast.error("This role already exists. Please enter a unique role name.");
@@ -185,11 +200,12 @@ const AdminManagementModal = ({
         );
 
         if (response.status === 200) {
-          const message = response.data?.message ||
-            response.data?.msg ||
-            response.message ||
-            "Role added successfully!";
-          toast.success(message);
+          setRoles(prev => [
+            ...prev,
+            { id: Date.now(), name: newRole.trim() }
+          ]);
+
+          toast.success("Role added successfully!");
           setNewRole("");
         }
       }
@@ -208,111 +224,117 @@ const AdminManagementModal = ({
 
   const renderOfficeTab = () => (
     <div className="mb-4">
-      <Typography variant="h6" gutterBottom>Add Office to Location</Typography>
+      <Typography
+        variant="h6"
+        gutterBottom
+        sx={{ textAlign: 'center', fontWeight: 'semi-bold' }}
+      >
+        Add Office to Location
+      </Typography>
 
       <div className="mb-3">
-        <label className="form-label fw-bold">Select or Enter Location</label>
+        <div className="mb-4">
+          <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
+            Enter Location
+          </Typography>
 
-        <div className="mb-3">
-          <label className="form-label">Enter New Location</label>
-          <input
-            type="text"
-            className="form-control"
-            placeholder="Enter new location name"
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Type a location name or select from below"
             value={newLocation}
-            onChange={handleLocationInputChange}
-            disabled={!!selectedLocation || isSubmitting}
+            onChange={handleCustomLocationChange}
+            disabled={isSubmitting}
+            error={isExistingLocation && !selectedLocation}
+            helperText={isExistingLocation && !selectedLocation ?
+              "This location already exists. Please select it from the chips below or use a different name." :
+              ""}
+            sx={{ mb: 2 }}
           />
-          <small className="text-muted">Enter a new location if it doesn't exist in the dropdown</small>
-        </div>
 
-        <div className="mb-3">
-          <label className="form-label">Or Select Existing Location</label>
-          <Autocomplete
-            options={locations}
-            value={selectedLocation}
-            getOptionLabel={(option) => option || ""}
-            onChange={handleDropdownSelect}
-            disabled={hasLocationInput || isSubmitting}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                placeholder={hasLocationInput ?
-                  "Clear location input to enable selection" :
-                  "Search / Select Location"}
-                size="small"
-                fullWidth
-              />
-            )}
-          />
-          <small className="text-muted">Select from existing locations</small>
+          {normalizedLocations.length > 0 && (
+            <>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Existing Locations (Click to select):
+              </Typography>
+              <Stack direction="row" spacing={0} sx={{ mb: 1, flexWrap: 'wrap', gap: 1 }}>
+                {normalizedLocations.map((location, index) => (
+                  <Chip
+                    key={index}
+                    label={location.name}
+                    onClick={() => handleChipSelect(location)}
+                    color={selectedLocation?.name === location.name ? "primary" : "default"}
+                    variant={selectedLocation?.name === location.name ? "filled" : "outlined"}
+                    disabled={isSubmitting}
+                    sx={{
+                      cursor: 'pointer',
+                      '&:hover': {
+                        backgroundColor: selectedLocation?.name === location.name ?
+                          'primary.main' : 'action.hover'
+                      }
+                    }}
+                  />
+                ))}
+              </Stack>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="mb-4">
-        <label className="form-label fw-bold">Office Name</label>
-        <input
-          type="text"
-          className="form-control mb-3"
+      <div>
+        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
+          Office Name
+        </Typography>
+        <TextField
+          fullWidth
+          size="small"
           placeholder="Enter office name"
           value={newOffice}
           onChange={(e) => setNewOffice(e.target.value)}
           disabled={isSubmitting}
+          sx={{ mb: 1 }}
         />
+
         <Button
           type="submit"
           variant="contained"
-          disabled={isSubmitting || !newOffice.trim() || (!selectedLocation && !newLocation.trim())}
+          disabled={
+            isSubmitting ||
+            !newOffice.trim() ||
+            !newLocation.trim() ||
+            (isExistingLocation && !selectedLocation)
+          }
           fullWidth
-          sx={{ mt: 2 }}
+          size="large"
         >
           {isSubmitting ? "Adding..." : "Add Office"}
         </Button>
       </div>
-
-      {selectedLocation && (
-        <div className="mt-4">
-          <Typography variant="h6" gutterBottom>
-            Offices in {selectedLocation.name}
-          </Typography>
-          {filteredOffices.length === 0 ? (
-            <Typography color="text.secondary">No offices in this location yet</Typography>
-          ) : (
-            filteredOffices.map((office) => (
-              <div
-                key={office.id}
-                className="d-flex justify-content-between align-items-center mb-2 p-2 border rounded"
-              >
-                <span>{office.name}</span>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-danger"
-                  onClick={() => deleteOffice(office.id)}
-                  disabled={isSubmitting}
-                >
-                  <FontAwesomeIcon icon={faTrash} />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      )}
     </div>
   );
 
   const renderRoleTab = () => (
     <div className="mb-4">
-      <Typography variant="h6" gutterBottom>Add New Role</Typography>
+      <Typography
+        variant="h6"
+        gutterBottom
+        sx={{ textAlign: 'center', fontWeight: 'bold' }}
+      >
+        Add New Role
+      </Typography>
 
       <div className="mb-4">
-        <label className="form-label fw-bold">Role Name</label>
-        <input
-          type="text"
-          className="form-control mb-2"
+        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
+          Role Name
+        </Typography>
+        <TextField
+          fullWidth
+          size="small"
           placeholder="Enter role name (e.g., Admin, Manager, Staff)"
           value={newRole}
           onChange={(e) => setNewRole(e.target.value)}
           disabled={isSubmitting}
+          sx={{ mb: 1 }}
         />
         <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
           Role must be unique
@@ -327,27 +349,36 @@ const AdminManagementModal = ({
           {isSubmitting ? "Adding..." : "Add Role"}
         </Button>
       </div>
-
-
     </div>
   );
-
-
-
-  console.log("locations are", locations);
 
   return (
     <Modal open={showAdminPanel} onClose={handleCloseAdminPanel}>
       <Box sx={modalStyle}>
-        <div className="d-flex justify-content-between align-items-center mb-4">
-          <Typography variant="h5">Admin Management</Typography>
-          <IconButton onClick={handleCloseAdminPanel}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', mb: 0, position: 'relative' }}>
+          <Typography
+            variant="h4"
+            sx={{
+              textAlign: 'center',
+              flex: 1,
+            }}
+          >
+            Admin Management
+          </Typography>
+          <IconButton
+            onClick={handleCloseAdminPanel}
+            sx={{
+              position: 'absolute',
+              right: 0,
+              top: '50%',
+              transform: 'translateY(-50%)'
+            }}
+          >
             <FontAwesomeIcon icon={faXmark} />
           </IconButton>
-        </div>
+        </Box>
 
-        {/* TABS */}
-        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
           <Tabs
             value={activeTab}
             onChange={handleTabChange}
