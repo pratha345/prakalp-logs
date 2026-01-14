@@ -71,7 +71,6 @@ const IndividualTaskView = ({
     location.pathname === "/employeeOverview" ? "employee" : "task";
 
   const handleAssignTaskModal = () => {
-    // console.log("🔥🔥🔥 Handle Assign Task Modal Opened");
     setAssignTaskDialogOpen(true);
   };
 
@@ -205,7 +204,7 @@ const IndividualTaskView = ({
     setAssignProject(project.projectName);
     setAssignTask(task.taskId);
     setAssignEmpName(empid);
-    
+
     // Use the provided currentDate if available, otherwise use tasktimeemp or first date
     if (currentDate) {
       setAssignDate(formatDate(currentDate));
@@ -214,7 +213,7 @@ const IndividualTaskView = ({
     } else {
       setAssignDate(formatDate(dates[0].date));
     }
-    
+
     setAssignActivity(Activity);
     setAssignTime(timingId);
   };
@@ -473,7 +472,7 @@ const IndividualTaskView = ({
                       // Get the first timing entry for this date and task
                       const timingsForThisDate = taskTimings[i]?.filter((timing) => timing.taskid === task.taskId) || [];
                       const firstTiming = timingsForThisDate[0];
-                      
+
                       if (firstTiming) {
                         // If timing exists, open dialog with existing assignment data
                         handleOpenAssignTaskDialog(

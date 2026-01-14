@@ -13,23 +13,27 @@ import {
 
 const REACT_APP_API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
-const SearchBar = ({ placeholder = "Search Projects...", setSearchProject }) => {
+const SearchBar = ({
+  placeholder = "Search Projects...",
+  setSearchProject,
+  openSearchBar,
+  setOpenSearchBar
+}) => {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
-  const [isOpen, setIsOpen] = useState(false);
-  const searchRef = useRef(null);
   const [projects, setProjects] = useState([]);
+  const [manuallyClosed, setManuallyClosed] = useState(false); // Track manual close
 
+  const searchRef = useRef(null);
   const employeeId = 88;
 
-
+  // Fetch projects
   useEffect(() => {
     const fetchProjects = async () => {
       try {
         const response = await axios.get(
           `${REACT_APP_API_BASE_URL}/searchProjects/employee/${employeeId}`
         );
-
         if (response.status === 200) {
           setProjects(response.data.projects || []);
         }
@@ -38,57 +42,50 @@ const SearchBar = ({ placeholder = "Search Projects...", setSearchProject }) => 
       }
     };
 
-    // Fetch once immediately on mount
     fetchProjects();
+    const interval = setInterval(fetchProjects, 3000);
 
-    const interval = setInterval(() => {
-      fetchProjects();
-    }, 3000);
-
-    // Cleanup interval on unmount
     return () => clearInterval(interval);
   }, []);
 
-
-
-  // Use useMemo to optimize filtered data calculation
+  // Prepare data for Fuse
   const filteredData = useMemo(() => {
-    const result = projects?.map(project => ({
+    return projects.map((project) => ({
       projectName: project.projectName,
       projectSalesOrder: project.projectSalesOrder
-    })) || [];
-
-
-
-
-
-    return result;
+    }));
   }, [projects]);
-  // Use useMemo for Fuse instance to prevent recreation on every render
+
   const fuse = useMemo(() => {
     return new Fuse(filteredData, {
       keys: ["projectName", "projectSalesOrder"],
-      threshold: 0.3,
+      threshold: 0.3
     });
-  }, [filteredData]); // Recreate only when filteredData changes
+  }, [filteredData]);
 
+  // Search effect
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
-      setIsOpen(false);
+      setOpenSearchBar(false);
+      setManuallyClosed(false); // reset manual close when input cleared
       return;
     }
 
     const output = fuse.search(query).map((r) => r.item);
     setResults(output);
-    setIsOpen(output.length > 0);
-  }, [query, fuse]); // Add fuse to dependencies
 
-  // Close suggestions when clicking outside
+    if (!manuallyClosed) {
+      setOpenSearchBar(output.length > 0);
+    }
+  }, [query, fuse, manuallyClosed, setOpenSearchBar]);
+
+  // Close suggestions on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
-        setIsOpen(false);
+        setOpenSearchBar(false);
+        setManuallyClosed(true);
       }
     };
 
@@ -96,46 +93,43 @@ const SearchBar = ({ placeholder = "Search Projects...", setSearchProject }) => 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, [setOpenSearchBar]);
 
+  // Input handlers
   const handleInputChange = (e) => {
     setQuery(e.target.value);
+    setManuallyClosed(false); // allow suggestions to open again
   };
 
   const handleSuggestionClick = (item) => {
     setQuery(item.projectName);
-    setIsOpen(false);
-
+    setOpenSearchBar(false);
     setSearchProject(item.projectName);
-
-
   };
 
   const handleClear = () => {
     setQuery("");
     setResults([]);
-    setIsOpen(false);
+    setSearchProject(query);
+    setOpenSearchBar(false);
+    setManuallyClosed(false);
 
   };
 
   const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      setIsOpen(false); // Close suggestion box
-
+    if (e.key === "Enter") {
+      setOpenSearchBar(false);
       setSearchProject(query);
       if (results.length > 0) {
         setQuery(results[0].projectName);
       }
-
     }
-
-    // Close suggestions on Escape key
-    if (e.key === 'Escape') {
-      setIsOpen(false);
+    if (e.key === "Escape") {
+      setOpenSearchBar(false);
+      setManuallyClosed(true);
+      setSearchProject(query);
     }
   };
-
-
 
   return (
     <Container ref={searchRef}>
@@ -148,14 +142,12 @@ const SearchBar = ({ placeholder = "Search Projects...", setSearchProject }) => 
           placeholder={placeholder}
           hasValue={query.length > 0}
         />
-        {query && (
-          <ClearIcon onClick={handleClear} />
-        )}
+        {query && <ClearIcon onClick={handleClear} />}
       </InputWrapper>
 
-      {isOpen && (
+      {openSearchBar && results.length > 0 && (
         <SuggestionsBox>
-          {results.map((item, index) => (
+          {results.map((item) => (
             <SuggestionItem
               key={item.projectSalesOrder}
               onClick={() => handleSuggestionClick(item)}

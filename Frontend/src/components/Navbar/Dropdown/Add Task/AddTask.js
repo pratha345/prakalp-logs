@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import {
   Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputAdornment, FormControlLabel, InputLabel, MenuItem, Select,
-  TextField,
+  TextField, ListItemText,
 } from '@mui/material';
 import './AddTask.css'
 import axios from 'axios';
@@ -28,159 +28,163 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
   const [employees, setEmployees] = useState([]);
   const [sendEmail, setSendEmail] = useState(false);
   const [taskDetails, setTaskDetails] = useState('');
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
+  const [selectedEmployees, setSelectedEmployees] = useState([]); // array of ids
+
+
 
   const handleClose = () => {
     onClose();
   };
 
   // const handleSave = async () => {
-  //   // Validation checks
-  //   if (selectedProject === '') {
-  //     toast.error('Select at least one project');
-  //     return;
-  //   }
-  //   if (hours === 0 && minutes === 0) {
-  //     toast.error('Please enter time required to complete the task');
-  //     return;
-  //   }
-  //   if (hours > 99 || minutes > 59) {
-  //     toast.error('Hours limit must be less than 100 and minutes limit must be less than 60');
-  //     return;
-  //   }
-  //   if (!selectedEmployee.id) {
-  //     toast.error('Select an employee');
-  //     return;
-  //   }
-  //   if (taskName === '') {
-  //     toast.error('Please enter task name');
-  //     return;
-  //   } 
-  //   if (taskDetails === '') {
-  //     toast.error('Please enter task Description');
-  //     return;
-  //   }
-  //   if ((!hours && !minutes)) {
-  //       toast.error("Required Time is mandatory.");
-  //       return;
-  //     }
-  //   if ((!hrAssign && !minAssign)) {
-  //       toast.error("Planned Time is required.");
-  //       return;
-  //     }
-  
-  //   try {
-  //     const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
-  //       ProjectName: selectedProject,
-  //       TaskName: taskName,
-  //       Empemail: selectedEmployee.Email,
-  //       AssignTo: selectedEmployee.id,
-  //       islasttask: lastTask ? 1 : 0,
-  //       taskdetails: taskDetails,
-  //       hr: hours,
-  //       min: minutes,
-  //       assignDate: assignDate,
-  //       hrAssign: hrAssign,
-  //       minAssign: minAssign,
-  //       sendEmail,
-  //       token: localStorage.getItem('token'),
-  //     }); 
+  // // Validation checks
+  // if (selectedProject === '') {
+  // toast.error('Select at least one project');
+  // return;
+  // }
+  // if (hours === 0 && minutes === 0) {
+  // toast.error('Please enter time required to complete the task');
+  // return;
+  // }
+  // if (hours > 99 || minutes > 59) {
+  // toast.error('Hours limit must be less than 100 and minutes limit must be less than 60');
+  // return;
+  // }
+  // if (!selectedEmployee.id) {
+  // toast.error('Select an employee');
+  // return;
+  // }
+  // if (taskName === '') {
+  // toast.error('Please enter task name');
+  // return;
+  // }
+  // if (taskDetails === '') {
+  // toast.error('Please enter task Description');
+  // return;
+  // }
+  // if ((!hours && !minutes)) {
+  // toast.error("Required Time is mandatory.");
+  // return;
+  // }
+  // if ((!hrAssign && !minAssign)) {
+  // toast.error("Planned Time is required.");
+  // return;
+  // }
 
-  
-  //     if (response.data === 'Success') {
-  //       onSaveFetchProjects();
-  //       onTaskSaved();
-  //       toast.success('Task added successfully!');
-  //       setTimeout(onClose, 2500);
-  //     } else if (response.data === 'Last Task exist') {
-  //       toast.warning('Already Last Task exist');
-  //     }
+  // try {
+  // const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
+  // ProjectName: selectedProject,
+  // TaskName: taskName,
+  // Empemail: selectedEmployee.Email,
+  // AssignTo: selectedEmployee.id,
+  // islasttask: lastTask ? 1 : 0,
+  // taskdetails: taskDetails,
+  // hr: hours,
+  // min: minutes,
+  // assignDate: assignDate,
+  // hrAssign: hrAssign,
+  // minAssign: minAssign,
+  // sendEmail,
+  // token: localStorage.getItem('token'),
+  // });
 
-  //   } catch (error) {
-  //     console.error('Error saving task:', error);
-  //     toast.error('Error saving task');
-  //   }  finally {
-  //     setTaskName('');
-  //     setLastTask(false);
-  //     setHours(0);
-  //     setMinutes(0);
-  //     setMinAssign(0);
-  //     setAssignDate(new Date().toISOString().substr(0, 10));
-  //     setHrAssign(0);
-  //     setSelectedProject(projectName || '');
-  //     setSelectedEmployee('');
-  //     setTaskDetails('');
-  //     setSendEmail(false);
-  //   }
+
+  // if (response.data === 'Success') {
+  // onSaveFetchProjects();
+  // onTaskSaved();
+  // toast.success('Task added successfully!');
+  // setTimeout(onClose, 2500);
+  // } else if (response.data === 'Last Task exist') {
+  // toast.warning('Already Last Task exist');
+  // }
+
+  // } catch (error) {
+  // console.error('Error saving task:', error);
+  // toast.error('Error saving task');
+  // } finally {
+  // setTaskName('');
+  // setLastTask(false);
+  // setHours(0);
+  // setMinutes(0);
+  // setMinAssign(0);
+  // setAssignDate(new Date().toISOString().substr(0, 10));
+  // setHrAssign(0);
+  // setSelectedProject(projectName || '');
+  // setSelectedEmployee('');
+  // setTaskDetails('');
+  // setSendEmail(false);
+  // }
 
   // };
   const handleSave = async () => {
     if (selectedProject === '') {
-        toast.error('Select at least one project');
-        return;
+      toast.error('Select at least one project');
+      return;
     }
     if (taskName === '') {
-        toast.error('Please enter task name');
-        return;
-    } 
+      toast.error('Please enter task name');
+      return;
+    }
     if (taskDetails === '') {
-        toast.error('Please enter task description');
-        return;
+      toast.error('Please enter task description');
+      return;
     }
     if (hours === 0 && minutes === 0) {
-        toast.error('Please enter time required to complete the task');
-        return;
+      toast.error('Please enter time required to complete the task');
+      return;
     }
     if (hours > 99 || minutes > 59) {
-        toast.error('Hours must be < 100 and minutes must be < 60');
-        return;
+      toast.error('Hours must be < 100 and minutes must be < 60');
+      return;
     }
-    if (!selectedEmployee.id) {
-        toast.error('Select an employee');
-        return;
-    }
-    if ((!hrAssign && !minAssign)) {
-        toast.error("Planned Time is required.");
-        return;
-    }
+
+ 
+
+
 
     try {
-        const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
-            ProjectName: selectedProject,
-            TaskName: taskName,
-            Empemail: selectedEmployee.Email,
-            AssignTo: selectedEmployee.id,
-            islasttask: lastTask ? 1 : 0,
-            taskdetails: taskDetails,
-            hr: hours,
-            min: minutes,
-            assignDate,
-            hrAssign,
-            minAssign,
-            sendEmail,
-            token: localStorage.getItem('token'),
-        });
 
-        if (response.data === 'Success') {
-            onSaveFetchProjects();
-            onTaskSaved();
-            toast.success('Task added successfully!');
-        } else if (response.data === 'Last Task exist') {
-            toast.warning('Already Last Task exists');
-        }
+      const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
+        ProjectName: selectedProject,
+        TaskName: taskName,
+        Empemail: selectedEmployee.Email,
+        AssignTo: selectedEmployee.id,
+        islasttask: lastTask ? 1 : 0,
+        taskdetails: taskDetails,
+        hr: hours,
+        min: minutes,
+        assignDate,
+        hrAssign,
+        minAssign,
+        sendEmail,
+        token: localStorage.getItem('token'),
+        selectedEmployees: selectedEmployees
+      });
+
+
+
+      if (response.data === 'Success') {
+        onSaveFetchProjects();
+        onTaskSaved();
+        toast.success('Task added successfully!');
+      } else if (response.data === 'Last Task exist') {
+        toast.warning('Already Last Task exists');
+      }
 
     } catch (error) {
-        if (error.response && error.response.status === 400) {
-            toast.warning(error.response.data.message); // Show duplicate task warning
-        } else {
-            toast.error('Error saving task');
-        }
-        console.error('Error saving task:', error);
+      if (error.response && error.response.status === 400) {
+        toast.warning(error.response.data.message); // Show duplicate task warning
+      } else {
+        toast.error('Error saving task');
+      }
+      console.error('Error saving task:', error);
     } finally {
-        resetForm();
+      resetForm();
     }
-};
+  };
 
-const resetForm = () => {
+  const resetForm = () => {
     setTaskName('');
     setLastTask(false);
     setHours(0);
@@ -192,7 +196,7 @@ const resetForm = () => {
     setSelectedEmployee('');
     setTaskDetails('');
     setSendEmail(false);
-};
+  };
 
   useEffect(() => {
     fetchProjects();
@@ -208,19 +212,23 @@ const resetForm = () => {
     }
   };
 
-  //Select Employee api 
+  //Select Employee api
   const fetchEmployees = async () => {
     try {
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/empDropdown`, {
         token: localStorage.getItem('token'),
       });
       setSelectedEmployee('');
-      setEmployees(response.data);
+
+      setEmployees([
+        ...response?.data
+      ]);
+
     } catch (error) {
       console.error('Error fetching employees:', error);
     }
   };
-  
+
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
 
   useEffect(() => {
@@ -228,6 +236,33 @@ const resetForm = () => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+
+  const handleEmployeeChange = (e) => {
+    const value = e.target.value;
+    const hasAll = value.includes(-1);
+    const isAllSelected =
+      selectedEmployeeIds.length === employees.length - 1;
+
+    // Clicked "All"
+    if (hasAll) {
+      if (isAllSelected) {
+        // Uncheck All → clear everything
+        setSelectedEmployeeIds([]);
+      } else {
+        // Check All → select everyone
+        const allIds = employees
+          .filter(emp => emp.id !== -1)
+          .map(emp => emp.id);
+
+        setSelectedEmployeeIds(allIds);
+      }
+      return;
+    }
+
+    setSelectedEmployeeIds(value);
+  };
+
 
   return (
     <ThemeProvider theme={theme}>
@@ -280,28 +315,130 @@ const resetForm = () => {
               </Select>
             </FormControl>
 
-            <FormControl style={{ minWidth: '45%', flex: 1 }}>
-              <InputLabel>Select Employee</InputLabel>
+
+            <Select
+              id="selempdrop"
+              multiple
+              size="small"
+              value={selectedEmployees}
+              label="Select Employees"
+              onChange={(e) => {
+                const value = e.target.value;
+
+                // SELECT ALL CLICKED
+                if (value.includes(-1)) {
+                  if (selectedEmployees.length === employees.length) {
+                    setSelectedEmployees([]);
+                  } else {
+                    setSelectedEmployees(employees);
+                  }
+                  return;
+                }
+
+                setSelectedEmployees(value);
+              }}
+              renderValue={(selected) =>
+                employees.length > 1 && selected.length === employees.length
+                  ? "All Employees"
+                  : selected.map((emp) => emp.Name).join(", ")
+              }
+              style={{ fontFamily: "Nunito", width: "100%" }}
+              MenuProps={{
+                PaperProps: { style: { maxHeight: 400, width: "15rem" } },
+              }}
+            >
+              {/* Select All (only if more than one employee) */}
+              {employees.length > 1 && (
+                <MenuItem value={-1} dense>
+                  <Checkbox checked={selectedEmployees.length === employees.length} />
+                  <ListItemText primary="Select All" />
+                </MenuItem>
+              )}
+
+              {employees.map((employee) => (
+                <MenuItem key={employee.id} value={employee} dense>
+                  {/* Checkbox only if more than one employee */}
+                  {employees.length > 1 && (
+                    <Checkbox
+                      checked={selectedEmployees.some(
+                        (emp) => emp.id === employee.id
+                      )}
+                    />
+                  )}
+                  <ListItemText primary={employee.Name} />
+                </MenuItem>
+              ))}
+            </Select>
+
+
+
+
+            {/* <FormControl style={{ minWidth: "45%", flex: 1 }}>
+              <InputLabel>Select Employees</InputLabel>
+
               <Select
                 id="selempdrop"
-                label="Select Employee"
+                multiple
                 size="small"
-                value={selectedEmployee?.id || ''}
+                value={selectedEmployees}
+                label="Select Employees"
                 onChange={(e) => {
-                  const employeeId = e.target.value;
-                  const selectedEmp = employees.find((emp) => emp.id === employeeId);
-                  setSelectedEmployee(selectedEmp);
+                  const selectedIds = e.target.value;
+                  setSelectedEmployees(selectedIds);
                 }}
-                style={{ fontFamily: 'Nunito', width: '100%' }}
-                MenuProps={{ PaperProps: { style: { maxHeight: 400, width: '15rem' } } }}
+                renderValue={(selected) =>
+                  employees
+                    .filter((emp) => selected.includes(emp.id))
+                    .map((emp) => emp.Name)
+                    .join(", ")
+                }
+                style={{ fontFamily: "Nunito", width: "100%" }}
+                MenuProps={{
+                  PaperProps: { style: { maxHeight: 400, width: "15rem" } },
+                }}
               >
                 {employees.map((employee) => (
                   <MenuItem key={employee.id} value={employee.id} dense>
+                    <Checkbox checked={selectedEmployees.includes(employee.id)} />
+                    <ListItemText primary={employee.Name} />
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl> */}
+
+            {/* <FormControl style={{ minWidth: "45%", flex: 1 }}>
+              <InputLabel>Select Employee</InputLabel>
+
+              <Select
+                multiple
+                size="small"
+                value={selectedEmployeeIds}
+                onChange={handleEmployeeChange}
+                renderValue={(selected) => {
+                  if (selected.length === 0) return <em>Select employees</em>;
+                  if (selected.length === employees.length - 1)
+                    return "All employees selected";
+                  return `${selected.length} employee(s) selected`;
+                }}
+              >
+                {employees.map((employee) => (
+                  <MenuItem key={employee.id} value={employee.id} dense>
+                    <Checkbox
+                      checked={
+                        employee.id === -1
+                          ? selectedEmployeeIds.length === employees.length - 1
+                          : selectedEmployeeIds.includes(employee.id)
+                      }
+                    />
                     {employee.Name}
                   </MenuItem>
                 ))}
               </Select>
-            </FormControl>
+            </FormControl> */}
+
+
+
+
           </div>
 
           <InputLabel
@@ -390,7 +527,7 @@ const resetForm = () => {
             />
           </div>
 
-          {selectedEmployee && (
+          {selectedEmployees.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
               <div style={{ flex: '1 1 40%' }}>
                 <InputLabel

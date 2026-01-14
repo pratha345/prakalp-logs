@@ -333,7 +333,6 @@ function EmployeeOverview() {
       })
       .then((response) => {
         if (Array.isArray(response.data)) {
-          console.log(response.data)
           setEmployees(response.data);
         } else {
           console.error("Error: Expected an array but got", response.data);

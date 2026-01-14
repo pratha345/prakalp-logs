@@ -3,6 +3,9 @@ const db = require("../config/db");
 const decryptToken = require("../middleware/decryptToken");
 const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
+const { resolveSoa } = require("dns");
+const { error } = require("console");
+const { type } = require("os");
 require("dotenv").config();
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID); // Use your actual Google Client ID
@@ -58,7 +61,6 @@ exports.googlelogin = async (req, res) => {
 
 exports.register = (req, res) => {
   const { email, fname, lname, slectedval, passwd } = req.body;
-  console.log("req.body : ", req);
   const password = Buffer.from(passwd).toString("base64"); // Encrypting password
 
   const selectQuery = "SELECT * FROM Logincrd WHERE Email=? OR Password=?";
@@ -321,50 +323,35 @@ exports.getLogin = (req, res) => {
 };
 
 exports.updateUser = (req, res) => {
-  const { id, name, Email, Password, location, Offices } = req.body;
-
-  console.table({id, name, Email, Password, location, Offices});
-  const passwordBase64 = Buffer.from(Password).toString("base64");
+  const { id, name, Email, Password, location, Offices, Type } = req.body;
 
   const checkQuery = `SELECT * FROM Logincrd WHERE id=?`;
+
   db.query(checkQuery, [id], (err, results) => {
-    if (err) {
-      console.error("Error executing query:", err);
-      res.status(500).send("Error");
-      return;
+    if (err) return res.status(500).send("Error");
+    if (results.length === 0) return res.status(404).send("User not found");
+
+    let updateFields = `Name=?, Email=?, Location=?, Offices=?, Type=?`;
+    let values = [name, Email, location, Offices, Type];
+
+    // only update password if provided
+    if (Password && Password.trim() !== "") {
+      const passwordBase64 = Buffer.from(Password).toString("base64");
+      updateFields += `, Password=?`;
+      values.push(passwordBase64);
     }
 
-    if (results.length > 0) {
-      const user = results[0];
-      if (
-        user.Name === name &&
-        user.Email === Email &&
-        user.Password === passwordBase64 &&
-        user.Location === location &&
-        user.Offices === Offices
-      ) {
-        res.status(400).send("User already exists");
-        return;
-      }
+    values.push(id);
 
-      const updateQuery = `UPDATE Logincrd SET Name=?, Email=?, Password=?, Location=?, Offices = ? WHERE id=?`;
-      db.query(
-        updateQuery,
-        [name, Email, passwordBase64, location,Offices, id],
-        (err, result) => {
-          if (err) {
-            console.error("Error updating user:", err);
-            res.status(500).send("Error");
-            return;
-          }
-          res.status(200).send("Success");
-        }
-      );
-    } else {
-      res.status(404).send("User not found");
-    }
+    const updateQuery = `UPDATE Logincrd SET ${updateFields} WHERE id=?`;
+
+    db.query(updateQuery, values, (err) => {
+      if (err) return res.status(500).send("Error");
+      res.status(200).send("Success");
+    });
   });
 };
+
 
 exports.getProfile = (req, res) => {
   const { U_id } = req.body;
@@ -959,5 +946,316 @@ exports.getLogsData = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+
+exports.addLocation = async (req, res) => {
+  try {
+
+    const { locationName } = req.body;
+
+    const query = 'INSERT INTO offices VALUES ()'
+
+    if (!locationName) {
+      return res.status(404).json({
+        success: "fail",
+        message: "Invalid parameters"
+      })
+    }
+
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false, message: "Internal Server Error"
+    })
+  }
+}
+
+
+exports.profileEmployees = async (req, res) => {
+  try {
+
+    const profileEmployeesQuery = `
+    SELECT 
+        *
+    FROM logincrd 
+    WHERE is_active_employee = 1 ORDER BY Name ASC;
+    `
+
+    db.query(profileEmployeesQuery, (error, results) => {
+
+      if (error) {
+        return res.status(404).json({
+          success: "fail",
+          message: "Resource not found"
+        })
+      }
+
+      return res.status(200).json({
+        success: "success",
+        message: "Successfully fetch the employees profile",
+        results
+      })
+
+    })
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error"
+    })
+  }
+}
+
+
+exports.profileLocationOffices = async (request, response) => {
+  try {
+
+    const selectOfficeQuery = `
+    SELECT * FROM offices
+    `
+
+    db.query(selectOfficeQuery, (error, results) => {
+      if (error) {
+        return response.status(404).json({
+          success: "fail",
+          message: "Failed to fetch offices"
+        })
+      }
+
+      return response.status(200).json({
+        success: "success",
+        message: "Successfully fetched the offices",
+        results
+      })
+
+    })
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error"
+    })
+  }
+}
+
+exports.createOfficeAndRole = (request, response) => {
+  try {
+    const { location, office, role } = request.body;
+
+
+    const hasRole =
+      typeof role === "string" && role.trim() !== "";
+    const hasOffice =
+      typeof office === "string" && office.trim() !== "";
+    const hasLocation =
+      typeof location === "string" && location.trim() !== "";
+
+
+
+    // ❌ Invalid combinations
+    if (
+      (!hasRole && !hasOffice && !hasLocation) || // nothing provided
+      (hasOffice && !hasLocation) ||               // office without location
+      (!hasOffice && hasLocation)                  // location without office
+    ) {
+
+      return response.status(400).json({
+        success: "fail",
+        message: "Invalid input. Empty values are not allowed."
+      });
+    }
+
+    // ✅ CASE 1: ONLY ROLE
+    if (hasRole && !hasOffice && !hasLocation) {
+      const createRoleQuery =
+        "INSERT INTO roles (name) VALUES (?)";
+
+      return db.query(
+        createRoleQuery,
+        [role.trim()],
+        (error) => {
+          if (error) {
+            if (error.code === "ER_DUP_ENTRY") {
+              return response.status(409).json({
+                success: "fail",
+                error: `Role ${role} already present`
+              });
+            }
+
+            return response.status(500).json({
+              success: "fail",
+              message: "Database error"
+            });
+          }
+
+          return response.status(200).json({
+            success: "success",
+            message: "Role created successfully"
+          });
+        }
+      );
+    }
+
+    // ✅ CASE 2: OFFICE + LOCATION (NO ROLE)
+    if (!hasRole && hasOffice && hasLocation) {
+      const createOfficeQuery = `
+        INSERT INTO offices (name, nickname)
+        VALUES (?, ?)
+      `;
+
+      return db.query(
+        createOfficeQuery,
+        [location.trim(), office.trim()],
+        (error) => {
+          if (error) {
+            if (error.code === "ER_DUP_ENTRY") {
+              return response.status(409).json({
+                success: "fail",
+                error: `Office ${office} and location ${location} already present`
+              });
+            }
+
+            return response.status(500).json({
+              success: "fail",
+              message: "Database error"
+            });
+          }
+
+          return response.status(200).json({
+            success: "success",
+            message: "Office created successfully"
+          });
+        }
+      );
+    }
+
+    // ✅ CASE 3: ROLE + OFFICE + LOCATION
+    const createOfficeQuery = `
+      INSERT INTO offices (name, nickname)
+      VALUES (?, ?)
+    `;
+
+    db.query(
+      createOfficeQuery,
+      [location.trim(), office.trim()],
+      (error) => {
+        if (error) {
+          if (error.code === "ER_DUP_ENTRY") {
+            return response.status(409).json({
+              success: "fail",
+              error: ` Office ${office} and location ${location} already present`
+            });
+          }
+
+          return response.status(500).json({
+            success: "fail",
+            message: "Database error"
+          });
+        }
+
+        const createRoleQuery =
+          "INSERT INTO roles (name) VALUES (?)";
+
+        db.query(
+          createRoleQuery,
+          [role.trim()],
+          (error) => {
+            if (error) {
+              if (error.code === "ER_DUP_ENTRY") {
+                return response.status(409).json({
+                  success: "fail",
+                  error: `Role ${role} already present`
+                });
+              }
+
+              return response.status(500).json({
+                success: "fail",
+                message: "Database error"
+              });
+            }
+
+            return response.status(200).json({
+              success: "success",
+              message: "Office and role created successfully"
+            });
+          }
+        );
+      }
+    );
+
+  } catch (error) {
+    console.error("Error is", error);
+    return response.status(500).json({
+      success: "fail",
+      message: "Internal Server Error"
+    });
+  }
+};
+
+exports.getAllOffices = (req, res) => {
+  try {
+    const nameQuery = `SELECT DISTINCT name FROM offices`;
+    const nicknameQuery = `SELECT DISTINCT nickname FROM offices`;
+
+    db.query(nameQuery, (err, nameResults) => {
+      if (err) {
+        return res.status(400).json({
+          success: "fail",
+          error: "Failed to fetch office names",
+        });
+      }
+
+      db.query(nicknameQuery, (err, nicknameResults) => {
+        if (err) {
+          return res.status(400).json({
+            success: "fail",
+            error: "Failed to fetch nicknames",
+          });
+        }
+
+        return res.status(200).json({
+          success: "success",
+          data: {
+            names: nameResults,
+            nicknames: nicknameResults,
+          },
+        });
+      });
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: "fail",
+      error: "Internal Server Error",
+    });
+  }
+};
+
+exports.getAllRoles = (request, response) => {
+  try {
+    const rolesQuery = `SELECT * FROM roles`;
+    
+    db.query(rolesQuery, (error, results) => {
+      if (error) {
+        console.error("Error getting roles");
+        return response.status(400).json({
+          success: "fail",
+          error: "Failed to fetch roles"
+        });
+
+      }
+      
+      return response.status(200).json({
+        success: "success",
+        data: results
+      });
+    });
+  } catch (error) {
+    console.error("Error:", error);
+    return response.status(500).json({
+      success: "fail",
+      error: "Internal Server Error"
+    });
   }
 };
