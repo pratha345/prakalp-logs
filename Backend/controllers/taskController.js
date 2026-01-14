@@ -3088,33 +3088,33 @@ const { assign } = require("nodemailer/lib/shared");
 exports.logsDownload = (req, res) => {
     const { fromDate, toDate, format } = req.query; // Changed from req.body to req.query
 
-    if (!fromDate || !toDate) {
-        return res
-            .status(400)
-            .json({ message: "From Date and To Date are required" });
-    }
-    // Optimized query with indexing on tasktimeemp
-    const query = `
-SELECT
-DATE(te.tasktimeemp) AS Date,
-lc.Name AS Employee,
-t.projectName AS Project,
-t.TaskName AS Task,
-te.Activity,
-te.tasklog AS Logs,
-ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) +
-MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 +
-SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required,
-ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) +
-MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 +
-SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
-FROM Taskemp tea
-JOIN Task t ON te.taskid = t.id
-JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
-WHERE te.tasktimeemp >= CONCAT(?, ' 00:00:00')
-AND te.tasktimeemp <= CONCAT(?, ' 23:59:59')
-ORDER BY Employee ASC, Date ASC;
-`;
+  if (!fromDate || !toDate) {
+    return res
+      .status(400)
+      .json({ message: "From Date and To Date are required" });
+  }
+  // Optimized query with indexing on tasktimeemp
+  const query = `
+    SELECT 
+      DATE(te.tasktimeemp) AS Date,
+      lc.Name AS Employee,
+      t.projectName AS Project,
+      t.TaskName AS Task,
+      te.Activity,
+      te.tasklog AS Logs,
+      ROUND((HOUR(SEC_TO_TIME(te.timetocomplete_emp)) + 
+             MINUTE(SEC_TO_TIME(te.timetocomplete_emp)) / 60 + 
+             SECOND(SEC_TO_TIME(te.timetocomplete_emp)) / 3600), 2) AS Required,
+      ROUND((HOUR(SEC_TO_TIME(te.actualtimetocomplete_emp)) + 
+             MINUTE(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 60 + 
+             SECOND(SEC_TO_TIME(te.actualtimetocomplete_emp)) / 3600), 2) AS Actual
+    FROM Taskemp te
+    JOIN Task t ON te.taskid = t.id
+    JOIN Logincrd lc ON te.AssignedTo_emp = lc.id
+    WHERE te.tasktimeemp >= CONCAT(?, ' 00:00:00') 
+    AND te.tasktimeemp <= CONCAT(?, ' 23:59:59')
+    ORDER BY Employee ASC, Date ASC;
+  `;
 
     db.query(query, [fromDate, toDate], async (error, results) => {
         if (error) {
