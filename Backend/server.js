@@ -1,4 +1,4 @@
-require('dotenv').config({ path: "./.env.local" });
+require('dotenv').config();
 const app = require('./app');
 const port = 3002;
 const ipAddr = process.env.IP_ADDR;
