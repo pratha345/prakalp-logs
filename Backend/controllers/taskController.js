@@ -880,8 +880,18 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
 
                                     count++;
                                     if (count === projectResults.length) {
-                                        // Send response with pagination info
-                                        // console.log("Returning", response.length, "projects");
+
+
+                                        if (aToZ === true) {
+                                            response.sort((a, b) => a.projectName.localeCompare(b.projectName));
+                                        }
+
+                                        if (aToZ === false) {
+                                            response.sort((a, b) =>
+                                                b.projectSalesOrder.localeCompare(a.projectSalesOrder)
+                                            );
+                                        }
+
 
                                         res.json({
                                             projects: response,
@@ -3083,18 +3093,17 @@ ORDER BY te.tasktimeemp DESC;
 };
 //Logs Download
 const ExcelJS = require("exceljs");
-const { assign } = require("nodemailer/lib/shared");
 
 exports.logsDownload = (req, res) => {
     const { fromDate, toDate, format } = req.query; // Changed from req.body to req.query
 
-  if (!fromDate || !toDate) {
-    return res
-      .status(400)
-      .json({ message: "From Date and To Date are required" });
-  }
-  // Optimized query with indexing on tasktimeemp
-  const query = `
+    if (!fromDate || !toDate) {
+        return res
+            .status(400)
+            .json({ message: "From Date and To Date are required" });
+    }
+    // Optimized query with indexing on tasktimeemp
+    const query = `
     SELECT 
       DATE(te.tasktimeemp) AS Date,
       lc.Name AS Employee,
