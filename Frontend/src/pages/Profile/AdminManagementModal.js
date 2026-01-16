@@ -32,6 +32,7 @@ const modalStyle = {
 };
 
 const AdminManagementModal = ({
+  setLocationsAndOffices,
   showAdminPanel,
   setShowAdminPanel,
   locations,
@@ -137,38 +138,21 @@ const AdminManagementModal = ({
         if (response.status === 200) {
           const { location, office } = apiData;
 
-          // Check if location already exists (case insensitive)
-          const locationExists = normalizedLocations.some(
-            loc => loc.name.toLowerCase() === location.toLowerCase()
-          );
-
-          // Add location if new
-          if (!locationExists) {
-            setLocations(prev => {
-              const newLocations = [...prev];
-              // Handle both string and object formats
-              if (newLocations.length > 0 && typeof newLocations[0] === 'string') {
-                newLocations.push(location);
-              } else {
-                newLocations.push({ name: location });
-              }
-              return newLocations;
-            });
-          }
-
-          const officeExists = offices.some(
-            o => (typeof o === 'string' ? o.toLowerCase() : o.nickname.toLowerCase()) === newOffice.trim().toLowerCase()
-          );
-
-          if (!officeExists) {
-            setOffices(prev => [...prev, { nickname: newOffice.trim() }]);
-          }
+          setLocationsAndOffices(prev => [
+            ...prev,
+            {
+              id: Date.now(),     // temp id for UI
+              name: location,
+              nickname: office
+            }
+          ]);
 
           toast.success("Office added successfully!");
           setNewOffice("");
           setNewLocation("");
           setSelectedLocation(null);
         }
+
 
       } else if (activeTab === 1) {
         // Role tab submission

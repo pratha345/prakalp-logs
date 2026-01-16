@@ -57,6 +57,7 @@ const Profile = () => {
   const [offices, setOffices] = useState([]);
   const [locations, setLocations] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [locationsAndOffices, setLocationsAndOffices] = useState([]);
 
   const chipColors = [
     "#E0E7FF", // indigo
@@ -127,8 +128,22 @@ const Profile = () => {
         `${process.env.REACT_APP_API_BASE_URL}/offices`
       );
 
-      setLocations(response.data.data.names);
-      setOffices(response.data.data.nicknames);
+      const results = response.data.results;
+      const uniqueLocations = [
+        ...new Set(results.map(r => r.name.trim()))
+      ];
+
+      // offices
+      const uniqueOffices = [
+        ...new Set(results.map(r => r.nickname.trim()))
+      ];
+
+
+      setLocations(uniqueLocations);
+
+
+      setOffices(uniqueOffices);
+      setLocationsAndOffices(results);
     } catch (error) {
       console.error(error);
     }
@@ -492,6 +507,9 @@ const Profile = () => {
     );
   }
 
+
+
+
   return (
     <div>
       <div className="profile_bg">
@@ -566,24 +584,13 @@ const Profile = () => {
         </div>
       </div>
 
-      <div className="container-fluid mt-4">
-        <div className="row">
-          <div className="col col-md-8 offset-md-2">
-            <div className="card shadow mb-4">
-              <div className="card-header d-flex justify-content-between align-items-center">
+      <div className="container-fluid mt-3">
+        <div className="row justify-content-center">
+          <div className="col-md-8">
+            <div className="card shadow-sm">
+              <div className="card-header d-flex justify-content-between align-items-center py-2">
                 <h5 className="mb-0">Profile Information</h5>
-                <div>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    size="small"
-                    onClick={handleEditToggle}
-                    startIcon={<FontAwesomeIcon icon={isEditMode ? faTimes : faEdit} />}
-                    style={{ marginRight: '10px' }}
-                    disabled={isLoading}
-                  >
-                    {isEditMode ? 'Cancel Edit' : 'Edit Profile'}
-                  </Button>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                   {isAdmin && (
                     <Button
                       variant="contained"
@@ -591,26 +598,55 @@ const Profile = () => {
                       size="small"
                       onClick={handleOpenAdminPanel}
                       disabled={isLoading}
+                      sx={{ px: 2, py: 0.5 }}
                     >
                       Open Admin Panel
                     </Button>
                   )}
+                  {isEditMode && (
+                    <Button
+                      variant="contained"
+                      onClick={handleEditToggle}
+                      disabled={isLoading}
+                      sx={{
+                        px: 1.5,
+                        py: 0.5,
+                        minWidth: 30,
+                        minHeight: 30,
+                        backgroundColor: "#d32f2f",
+                        "&:hover": { backgroundColor: "#b71c1c" },
+                      }}
+                    >
+                      <FontAwesomeIcon icon={faTimes} size="sm" />
+                    </Button>
+                  )}
                 </div>
+
               </div>
-              <div className="card-body">
-                <div className="row">
+
+              <div className="card-body py-2">
+                <div className="row gx-3 gy-2">
+                  {/* Left Column */}
                   <div className="col-md-6">
-                    <div className="form-group">
-                      <label className="form-control-label text-dark">
+                    {/* Name */}
+                    <div style={{ marginBottom: 0 }}>
+                      <label
+                        className="form-control-label"
+                        style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                      >
                         Name
                       </label>
                       {isAdmin ? (
                         <select
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={name}
                           onChange={(e) => handleEmployeeChange(e.target.value)}
                           disabled={!isEditMode || isLoading}
-                          style={{ marginBottom: "1rem" }}
+                          style={{
+                            borderRadius: 0,
+                            padding: "4px 8px",
+                            fontSize: "0.85rem"
+                          }}
                         >
                           <option value="">Select Employee</option>
                           {sortedEmployees?.map((emp) => (
@@ -622,314 +658,293 @@ const Profile = () => {
                       ) : (
                         <input
                           type="text"
-                          placeholder="Enter your name"
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           disabled={!isEditMode || isLoading}
-                          style={{ marginBottom: "1rem" }}
+                          style={{
+                            borderRadius: 0,
+                            padding: "4px 8px",
+                            fontSize: "0.85rem"
+                          }}
                         />
                       )}
                     </div>
 
-                    <div className="">
-                      <label className="form-control-label text-dark">
+                    {/* Email */}
+                    <div style={{ marginBottom: 0 }}>
+                      <label
+                        className="form-control-label"
+                        style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                      >
                         Email
                       </label>
                       <input
                         type="email"
-                        placeholder="Abc@protovec.com"
-                        className="form-control"
+                        className="form-control form-control-sm"
                         value={email}
                         disabled
-                        style={{ marginBottom: "1rem" }}
+                        style={{
+                          borderRadius: 0,
+                          backgroundColor: "#e9ecef",
+                          padding: "4px 8px",
+                          fontSize: "0.85rem"
+                        }}
                       />
                     </div>
 
-                    <div className="">
-                      <label className="form-control-label text-dark">
+                    {/* Role */}
+                    <div style={{ marginBottom: 0 }}>
+                      <label
+                        className="form-control-label"
+                        style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                      >
                         Role
                       </label>
                       {isEditMode && isAdmin && !isOwnProfile() ? (
-                        <>
-                          <select
-                            className="form-control"
-                            value={type}
-                            onChange={(e) => setType(e.target.value)}
-                            disabled={isLoading}
-                            style={{ marginBottom: "1rem" }}
-                          >
-                            <option value="">Select Role</option>
-                            {roles?.map((role) => (
-                              <option key={role.id} value={role.name}>
-                                {role.name}
-                              </option>
-                            ))}
-                          </select>
-                          <small className="text-muted">
-                            You can change other users' roles
-                          </small>
-                        </>
-                      ) : isEditMode && isAdmin && isOwnProfile() ? (
-                        <>
-                          <input
-                            type="text"
-                            className="form-control"
-                            value={type}
-                            disabled
-                            placeholder="Role"
-                            style={{ marginBottom: "1rem" }}
-                          />
-                          <small className="text-warning">
-                            Admins cannot change their own role
-                          </small>
-                        </>
+                        <select
+                          className="form-control form-control-sm"
+                          value={type}
+                          onChange={(e) => setType(e.target.value)}
+                          disabled={isLoading}
+                          style={{
+                            borderRadius: 0,
+                            padding: "4px 8px",
+                            fontSize: "0.85rem"
+                          }}
+                        >
+                          <option value="">Select Role</option>
+                          {roles?.map((role) => (
+                            <option key={role.id} value={role.name}>
+                              {role.name}
+                            </option>
+                          ))}
+                        </select>
                       ) : (
                         <input
                           type="text"
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={type}
                           disabled
-                          placeholder="Role"
-                          style={{ marginBottom: "1rem" }}
+                          style={{
+                            borderRadius: 0,
+                            padding: "4px 8px",
+                            fontSize: "0.85rem"
+                          }}
                         />
                       )}
                     </div>
                   </div>
 
+
+                  {/* Right Column */}
                   <div className="col-md-6">
-                    {/* Office Field - Admin can edit when in edit mode */}
-                    <div className="">
-                      <label className="form-control-label text-dark">
+
+                    <div style={{ marginBottom: 0 }}> {/* removes extra spacing */}
+                      <label
+                        className="form-control-label"
+                        style={{ marginBottom: "2px", fontSize: "0.85rem" }} // tight label
+                      >
                         Office
                       </label>
                       {isEditMode && isAdmin ? (
                         <select
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={office}
                           onChange={(e) => setOffice(e.target.value)}
                           disabled={isLoading}
-                          style={{ marginBottom: "1rem" }}
+                          style={{
+                            borderRadius: 0,         // removes rounded corners
+                            padding: "4px 8px",      // smaller height
+                            fontSize: "0.85rem"      // compact text
+                          }}
                         >
                           <option value="">Select Office</option>
-                          {offices?.map((officeOption) => (
-                            <option key={officeOption.nickname} value={officeOption.nickname}>
-                              {officeOption.nickname}
+                          {offices?.map((o, index) => (
+                            <option key={o} value={o}>
+                              {o}
                             </option>
                           ))}
                         </select>
                       ) : (
                         <input
                           type="text"
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={office}
                           disabled
-                          placeholder="Office"
-                          style={{ marginBottom: "1rem" }}
+                          style={{
+                            borderRadius: 0,
+                            padding: "4px 8px",
+                            fontSize: "0.85rem"
+                          }}
                         />
                       )}
                     </div>
 
-                    {/* Location Field - Admin can edit when in edit mode */}
-                    <div>
-                      <label className="form-control-label text-dark">
+
+                    {/* Location */}
+                    {/* Location */}
+                    <div style={{ marginBottom: 0 }}> {/* removes extra spacing */}
+                      <label
+                        className="form-control-label"
+                        style={{ marginBottom: "2px", fontSize: "0.85rem" }} // tight label
+                      >
                         Location
                       </label>
                       {isEditMode && isAdmin ? (
                         <select
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={location}
                           onChange={(e) => setLocation(e.target.value)}
                           disabled={isLoading}
-                          style={{ marginBottom: "1rem" }}
+                          style={{
+                            borderRadius: 0,        // rectangular
+                            padding: "4px 8px",     // smaller height
+                            fontSize: "0.85rem"     // compact text
+                          }}
                         >
                           <option value="">Select Location</option>
-                          {locations?.map((locationOption) => (
-                            <option key={locationOption.name} value={locationOption.name}>
-                              {locationOption.name}
+                          {locations?.map((l) => (
+                            <option key={l} value={l}>
+                              {l}
                             </option>
                           ))}
                         </select>
                       ) : (
                         <input
                           type="text"
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={location}
                           disabled
-                          placeholder="Location"
-                          style={{ marginBottom: "1rem" }}
+                          style={{
+                            borderRadius: 0,
+                            padding: "4px 8px",
+                            fontSize: "0.85rem"
+                          }}
                         />
                       )}
                     </div>
 
+
+                    {/* Password */}
                     {emailuse === 0 && (
                       <>
-                        <div>
-                          <label className="form-control-label text-dark">
+                        {/* Password */}
+                        <div style={{ marginBottom: 0 }}> {/* remove spacing */}
+                          <label
+                            className="form-control-label"
+                            style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                          >
                             Password
                           </label>
-                          <div className="input-group">
+                          <div className="input-group input-group-sm">
                             <input
                               type={showPassword ? "text" : "password"}
-                              className="form-control"
-                              placeholder="************"
+                              className="form-control form-control-sm"
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
                               disabled={!isEditMode || !isOwnProfile() || isLoading}
                               style={{
-                                backgroundColor: !isOwnProfile() ? '#e9ecef' : 'white'
+                                backgroundColor: !isOwnProfile() ? "#e9ecef" : "white",
+                                borderRadius: 0,      // rectangular
+                                padding: "4px 8px",
+                                fontSize: "0.85rem"
                               }}
                             />
-                            <div className="input-group-append">
-                              <button
-                                className="btn btn-outline-secondary"
-                                type="button"
-                                onClick={togglePasswordVisibility}
-                                disabled={!isEditMode || !isOwnProfile() || isLoading}
-                              >
-                                <FontAwesomeIcon icon={passwordIcon} />
-                              </button>
-                            </div>
+                            <button
+                              className="btn btn-outline-secondary btn-sm"
+                              type="button"
+                              onClick={togglePasswordVisibility}
+                              disabled={!isEditMode || !isOwnProfile() || isLoading}
+                              style={{ borderRadius: 0 }} // button also rectangular
+                            >
+                              <FontAwesomeIcon icon={passwordIcon} />
+                            </button>
                           </div>
-                          {isAdmin && !isOwnProfile() && (
-                            <small className="text-muted">
-                              You can only edit your own password. Admins cannot change other users' passwords.
-                            </small>
-                          )}
                         </div>
 
-                        <div className="">
-                          <label className="form-control-label text-dark">
+                        {/* Confirm Password */}
+                        <div style={{ marginBottom: 0 }}>
+                          <label
+                            className="form-control-label"
+                            style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                          >
                             Confirm Password
                           </label>
-                          <input
-                            type="password"
-                            className="form-control"
-                            placeholder="************"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            disabled={!isEditMode || !isOwnProfile() || isLoading}
-                            style={{
-                              backgroundColor: !isOwnProfile() ? '#e9ecef' : 'white'
-                            }}
-                          />
+                          <div className="input-group input-group-sm">
+                            <input
+                              type="password"
+                              className="form-control form-control-sm"
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              disabled={!isEditMode || !isOwnProfile() || isLoading}
+                              style={{
+                                backgroundColor: !isOwnProfile() ? "#e9ecef" : "white",
+                                borderRadius: 0,      // rectangular
+                                padding: "4px 8px",
+                                fontSize: "0.85rem"
+                              }}
+                            />
+                          </div>
                         </div>
                       </>
+
                     )}
                   </div>
                 </div>
+                <div>
+                  <h5>Location - Office</h5>
 
-                <div className=" mt-3">
-                  <label className="form-control-label text-dark">
-                    Available Roles
-                  </label>
-                  <div className="d-flex flex-wrap gap-2">
-                    {roles?.length > 0 ? (
-                      roles.map((role) => {
-                        const colorIndex = role.id % chipColors.length;
-                        const chipColor = chipColors[colorIndex];
+                </div>
+                <div className="d-flex flex-wrap gap-1">
 
-                        return (
-                          <Chip
-                            key={role.id}
-                            label={role.name}
-                            size="small"
-                            variant="outlined"
-                            sx={{
-                              borderColor: chipColor,
-                              m: 0.5,          // proper margin (8px system)
-                              px: 1.5,         // horizontal padding
-                              py: 0.5,         // vertical padding
-                              fontWeight: 500
-                            }}
-                          />
-                        );
-                      })
-                    ) : (
-                      <span className="text-muted">No roles assigned</span>
-                    )}
-                  </div>
+                  {locationsAndOffices.length > 0 ? (
+                    locationsAndOffices.map((item, i) => {
+                      const chipColor = chipColors[i % chipColors.length];
+
+                      const isHighlighted =
+                        item.name === location && item.nickname === office;
+
+                      return (
+                        <Chip
+                          key={item.id}
+                          label={`${item.name} - ${item.nickname}`}
+                          size="small"
+                          variant="outlined"
+                          sx={{
+                            borderColor: chipColor,
+                            backgroundColor: isHighlighted ? "#000" : "transparent",
+                            color: isHighlighted ? "#fff" : "inherit",
+                            m: 0.5,
+                            px: 1.2,
+                            py: 0.3,
+                            fontWeight: 500,
+                          }}
+                        />
+                      );
+                    })
+                  ) : (
+                    <span className="text-muted">No locations/offices assigned</span>
+                  )}
                 </div>
 
-                <div className="mt-3">
-                  <label className="form-control-label text-dark">
-                    Available Locations
-                  </label>
-                  <div className="d-flex flex-wrap gap-2">
-                    {locations?.length > 0 ? (
-                      locations.map((office, index) => {
-                        const chipColor = chipColors[index % chipColors.length];
-                        return (
-                          <Chip
-                            key={office.name}
-                            label={office.name}
-                            size="small"
-                            variant="outlined"
-                            sx={{
-                              borderColor: chipColor,
-                              m: 0.5,          // proper margin (8px system)
-                              px: 1.5,         // horizontal padding
-                              py: 0.5,         // vertical padding
-                              fontWeight: 500
-                            }}
-                          />
-                        );
-                      })
-                    ) : (
-                      <span className="text-muted">No offices assigned</span>
-                    )}
-                  </div>
-                </div>
 
-                <div className="mt-3">
-                  <label className="form-control-label text-dark">
-                    Available Offices
-                  </label>
-                  <div className="d-flex flex-wrap gap-2">
-                    {offices?.length > 0 ? (
-                      offices.map((office, index) => {
-                        const chipColor = chipColors[index % chipColors.length];
-                        return (
-                          <Chip
-                            key={office.nickname}
-                            label={office.nickname}
-                            size="small"
-                            variant="outlined"
-                            sx={{
-                              borderColor: chipColor,
-                              m: 0.5,          // proper margin (8px system)
-                              px: 1.5,         // horizontal padding
-                              py: 0.5,         // vertical padding
-                              fontWeight: 500
-                            }}
-                          />
-                        );
-                      })
-                    ) : (
-                      <span className="text-muted">No offices assigned</span>
-                    )}
-                  </div>
-                </div>
 
-                <div className="text-center mt-4">
+                {/* Save/Edit Button */}
+                <div className="text-center mt-3">
                   <button
                     type="button"
                     onClick={saveProfile}
-                    className={`btn ${isEditMode ? 'btn-success' : 'btn-primary'}`}
-                    style={{ minWidth: '150px' }}
+                    className={`btn ${isEditMode ? "btn-success" : "btn-primary"} btn-sm`}
+                    style={{ minWidth: "140px" }}
                     disabled={isLoading}
                   >
                     {isLoading ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                        Saving...
-                      </>
+                      <span className="spinner-border spinner-border-sm me-2" role="status"></span>
                     ) : (
-                      <>
-                        <FontAwesomeIcon icon={isEditMode ? faSave : faEdit} />
-                        &nbsp; {isEditMode ? 'Save Changes' : 'Edit Profile'}
-                      </>
+                      <FontAwesomeIcon icon={isEditMode ? faSave : faEdit} />
                     )}
+                    &nbsp; {isEditMode ? "Save" : "Edit"}
                   </button>
                 </div>
               </div>
@@ -938,18 +953,17 @@ const Profile = () => {
         </div>
       </div>
 
+
       <AdminManagementModal
         showAdminPanel={showAdminPanel}
         setShowAdminPanel={setShowAdminPanel}
-
         locations={locations}
         setLocations={setLocations}
-
         offices={offices}
         setOffices={setOffices}
-
         roles={roles}
         setRoles={setRoles}
+        setLocationsAndOffices={setLocationsAndOffices}
       />
       {logoutPopupOpen && (
         <LogoutPopup
