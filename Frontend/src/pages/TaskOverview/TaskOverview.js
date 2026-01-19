@@ -141,6 +141,8 @@ function TaskOverview() {
   }, []);
 
   const fetchProjects = useCallback(async (filters = filterOptions, currentPage = page) => {
+
+    console.log("Fetching projects...");
     const superUserRoles = new Set(["Admin", "Team Leader"]);
     const normalizedEmail = userData?.Type;
     const isAdminUser = superUserRoles.has(normalizedEmail);
@@ -491,6 +493,7 @@ function TaskOverview() {
 
   const handlePageChange = useCallback((event, value) => {
     setPage(value);
+    setLoading(true);
   }, []);
 
   return (
@@ -529,6 +532,8 @@ function TaskOverview() {
           {showMask && <LoadingMask />}
           {dates.length > 0 && (
             <Navbar
+              loading ={loading}
+              setLoading = {setLoading}
               setSearchProject={setSearchProject}
               searchData={projects}
               onTodayClick={handleTodayClick}

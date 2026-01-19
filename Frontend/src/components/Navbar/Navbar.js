@@ -22,9 +22,11 @@ import Doc from '../../assets/Documentation/Prakalp.pdf';
 import AssignMultipleTaskDialog from './Dropdown/AssignMultipleTaskDialog';
 import SearchBar from './SearchBar/SearchBar';
 import { Search } from '@mui/icons-material';
+import NavbarProfile from './NavbarProfile';
+import SettingsProfile from './SettingsProfile';
 
 
-function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved, searchData, setSearchProject }) {
+function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved, searchData, setSearchProject }) {
 
   const [showMenuDropdown, setShowMenuDropdown] = useState(false);
   const [openSearchBar, setOpenSearchBar] = useState(false);
@@ -229,6 +231,8 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
   };
 
 
+  console.log("SHOW MENU DROPDOWN:", showMenuDropdown);
+
   return (
     <div className="App">
       <div className='navbar_bg'>
@@ -249,7 +253,7 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
         </button>
         {
           location.pathname === "/employeeOverview" ? undefined :
-            <SearchBar data={searchData} setSearchProject={setSearchProject} openSearchBar = {openSearchBar} setOpenSearchBar={setOpenSearchBar} />
+            <SearchBar data={searchData} loading = {loading} setLoading = {setLoading} setSearchProject={setSearchProject} openSearchBar={openSearchBar} setOpenSearchBar={setOpenSearchBar} />
         }
 
         {showMobileMenu && (
@@ -649,49 +653,19 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
               <FontAwesomeIcon icon={faBars} style={{ fontSize: '1.6rem' }} color='white' />
             </button>
             {showMenuDropdown && (
-              <div className={`dropdown-navbar-content ${showMenuDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
-                {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                    <button className='dropdown-item d-flex align-items-center' onClick={handleOpenAddProjectDialog} title="Add Project">
-                      <div className='mr-3'>
-                        <div className='icon-circle bg-primary'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div>
-                      </div>
-                      <div>Add Project</div>
-                    </button>
-                  </div>
-                )}
-                <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                {userdata.Type === "Admin" && (
-                  <>
-                    <button className='dropdown-item d-flex align-items-center' onClick={handleOpenAddEmployeeModal} title="Manage Employee">
-                      <div className='mr-3'><div className='icon-circle bg-success'><FontAwesomeIcon icon={faUsers} style={{ color: "white" }} /></div></div>
-                      <div>Manage<br />Employee</div>
-                    </button>
-                    <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                  </>
-                )}
-                <div><button className='dropdown-item d-flex align-items-center' onClick={handleOpenAddTaskDialog} title="Add Task">
-                  <div className='mr-3'><div className='icon-circle bg-warning'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div></div><div>Add Task</div></button></div>
-                <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                <div><button className='dropdown-item d-flex align-items-center' onClick={handleOpenAssignTaskDialog} title="Assign Task">
-                  <div className='mr-3'><div className='icon-circle bg-warning'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div></div><div>Assign Task</div></button></div>
-                <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                <div><button className='dropdown-item d-flex align-items-center' onClick={handleOpenMultiAssignTaskDialog} title="Assign Many Tasks">
-                  <div className='mr-3'><div className='icon-circle bg-warning'><FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} /></div></div><div>Assign Many<br></br>Subtasks at Once</div></button></div>
-                <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                <div onClick={handleOpenSettingsDialog}><button className="dropdown-item d-flex align-items-center" onClick={onOpenSettingsDialog} title="Setting">
-                  <div className="mr-3"><div className="icon-circle bg-secondary"><FontAwesomeIcon icon={faGear} style={{ color: "white" }} /></div></div><div>Setting</div></button></div>
-                <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
-                  <>
-                    <button className='dropdown-item d-flex align-items-center' onClick={handleOpenLogsDownloadPopup} title="Download Logs">
-                      <div className='mr-3'><div className='icon-circle bg-info'><FontAwesomeIcon icon={faDownload} style={{ color: "white" }} /></div></div>
-                      <div>Download Logs</div>
-                    </button>
-                    <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                  </>
-                )}
-              </div>
+              <SettingsProfile
+                showMenuDropdown={showMenuDropdown}
+                setShowMenuDropdown={setShowMenuDropdown}
+                userdata={userdata}
+                handleOpenAddProjectDialog={handleOpenAddProjectDialog}
+                handleOpenAddEmployeeModal={handleOpenAddEmployeeModal}
+                handleOpenAddTaskDialog={handleOpenAddTaskDialog}
+                handleOpenAssignTaskDialog={handleOpenAssignTaskDialog}
+                handleOpenMultiAssignTaskDialog={handleOpenMultiAssignTaskDialog}
+                handleOpenSettingsDialog={handleOpenSettingsDialog}
+                onOpenSettingsDialog={onOpenSettingsDialog}
+                handleOpenLogsDownloadPopup={handleOpenLogsDownloadPopup}
+              />
             )}
             <AddEmployee openDialog={addEmployeeDialogOpen} handleClose={handleCloseAddEmployeeDialog} />
             <SettingsDialog open={settingsDialogOpen} onClose={onSettingsClose} onApply={onSettingsApply} onSaveFetchProjects={onSaveFetchProjects} />
@@ -705,13 +679,7 @@ function Navbar({ onDateChange, onTodayClick, startDate, onNextDayClick, onPrevi
             <button title='Profile Menu' className='home_bg' onClick={() => handleProfileButtonClick('profile')}>
               <FontAwesomeIcon icon={faCircleUser} size='2x' color='white' />
               {showProfileDropdown && (
-                <div className={`dropdown-profile-content ${showProfileDropdown ? 'show' : ''}`} style={{ marginTop: '15px' }}>
-                  <div>
-                    <div title='Profile Page'><button><Link to="/profile" style={{ textDecoration: 'none', color: 'black' }}><FontAwesomeIcon icon={faUser} color='blue' />&emsp; Profile</Link></button></div>
-                    <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-                    <div title='Logout Dialog' onClick={handleOpenlogoutPopup}><button><FontAwesomeIcon icon={faRightFromBracket} color='red' />&emsp; LogOut</button></div>
-                  </div>
-                </div>
+                <NavbarProfile showProfileDropdown={showProfileDropdown} setShowProfileDropdown={setShowProfileDropdown} handleOpenlogoutPopup={handleOpenlogoutPopup} />
               )}
             </button>
           </div>

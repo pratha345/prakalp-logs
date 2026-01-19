@@ -14,6 +14,8 @@ import {
 const REACT_APP_API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 const SearchBar = ({
+  loading,
+  setLoading,
   placeholder = "Search Projects...",
   setSearchProject,
   openSearchBar,
@@ -123,11 +125,13 @@ const SearchBar = ({
       if (results.length > 0) {
         setQuery(results[0].projectName);
       }
+      setLoading(true);
     }
     if (e.key === "Escape") {
       setOpenSearchBar(false);
       setManuallyClosed(true);
       setSearchProject(query);
+    
     }
   };
 

@@ -2202,15 +2202,23 @@ exports.assignTask = (req, res) => {
         newActivity, // New activity
     } = req.body;
 
-    const empid = employeeId;
+    const empids = Array.isArray(employeeId) ? employeeId : [employeeId]; // Ensure it's always an array
     const newAssignedDatetime = `${newAssignDate} 00:00:01`;
 
     if (updateTask) {
+        // For UPDATE operations, we should handle one employee at a time
+        // (since we're updating specific existing records)
+        if (empids.length > 1) {
+            return res.status(400).send("Cannot update multiple employees at once. Please update one at a time.");
+        }
+
+        const empid = empids[0]; // Get single ID for update
+
         // **Step 1: Fetch Task Count from Task Table**
         const fetchTaskCountQuery = `
-SELECT id AS taskCount FROM Task
-WHERE projectName = ? AND TaskName = ?
-`;
+            SELECT id AS taskCount FROM Task
+            WHERE projectName = ? AND TaskName = ?
+        `;
 
         db.query(
             fetchTaskCountQuery,
@@ -2228,13 +2236,13 @@ WHERE projectName = ? AND TaskName = ?
 
                 // **Step 2: Fetch Task ID using old values**
                 const fetchTaskIdQuery = `
-SELECT id, tasktimeemp, Activity FROM Taskemp
-WHERE AssignedTo_emp = ?
-AND DATE(tasktimeemp) = ?
-AND taskid = ?
-AND timetocomplete_emp = ?
-AND Activity = ?
-`;
+                    SELECT id, tasktimeemp, Activity FROM Taskemp
+                    WHERE AssignedTo_emp = ?
+                    AND DATE(tasktimeemp) = ?
+                    AND taskid = ?
+                    AND timetocomplete_emp = ?
+                    AND Activity = ?
+                `;
 
                 db.query(
                     fetchTaskIdQuery,
@@ -2255,10 +2263,10 @@ AND Activity = ?
 
                         // **Step 3: Update Task with new values**
                         const updateQuery = `
-UPDATE Taskemp
-SET tasktimeemp = ?, timetocomplete_emp = ?, Activity = ?
-WHERE id = ? AND AssignedTo_emp = ?
-`;
+                            UPDATE Taskemp
+                            SET tasktimeemp = ?, timetocomplete_emp = ?, Activity = ?
+                            WHERE id = ? AND AssignedTo_emp = ?
+                        `;
 
                         db.query(
                             updateQuery,
@@ -2282,51 +2290,107 @@ WHERE id = ? AND AssignedTo_emp = ?
             }
         );
     } else {
-        // **INSERT new task**
-        const insertQuery = `
-INSERT INTO Taskemp (taskid, tasktimeemp, timetocomplete_emp, taskDetails_emp, AssignedTo_emp, Activity)
-VALUES (?, ?, ?, ?, ?, ?)
-`;
+        // **INSERT new tasks for multiple employees**
+        // First, fetch task count if needed
+        const fetchTaskCountQuery = `
+            SELECT id AS taskCount FROM Task
+            WHERE projectName = ? AND TaskName = ?
+        `;
 
         db.query(
-            insertQuery,
-            [valuetask, newAssignedDatetime, newTiming, "", empid, newActivity],
-            (err, result) => {
+            fetchTaskCountQuery,
+            [projectName, taskName],
+            (err, countResult) => {
                 if (err) {
-                    console.error("Error inserting task:", err);
-                    return res.status(500).send("Failed to assign task.");
+                    console.error("Error fetching task count:", err);
+                    return res.status(500).send("Failed to fetch task count.");
                 }
 
-                const query = `SELECT * FROM Logincrd WHERE id = ?`;
-                db.query(query, [empid], (err, queryResult) => {
-                    if (err) {
-                        console.error("Error fetching employee data:", err);
-                        return res.status(500).send("Error fetching employee details.");
-                    }
+                const taskCount = countResult[0]?.taskCount || valuetask; // Use valuetask as fallback
 
-                    const rowqueryResult = queryResult[0];
-                    const finalmsg = `Task assigned successfully to ${rowqueryResult.Name}.`;
+                // Process all employees
+                const insertPromises = empids.map(empid => {
+                    return new Promise((resolve, reject) => {
+                        const insertQuery = `
+                            INSERT INTO Taskemp (taskid, tasktimeemp, timetocomplete_emp, taskDetails_emp, AssignedTo_emp, Activity)
+                            VALUES (?, ?, ?, ?, ?, ?)
+                        `;
 
-                    if (sendEmail) {
-                        const hours = Math.floor(newTiming / 3600);
-                        const minutes = Math.floor((newTiming % 3600) / 60);
-                        sendEmailNotification(
-                            projectName,
-                            rowqueryResult.Email,
-                            hours,
-                            minutes,
-                            taskName,
-                            newAssignDate,
-                            newActivity
+                        db.query(
+                            insertQuery,
+                            [taskCount, newAssignedDatetime, newTiming, "", empid, newActivity],
+                            (err, result) => {
+                                if (err) {
+                                    return reject(err);
+                                }
+                                resolve({ empid, result });
+                            }
                         );
-                    }
-
-                    res.send(finalmsg);
+                    });
                 });
+
+                Promise.all(insertPromises)
+                    .then(async (results) => {
+                        const employeeDetails = [];
+
+                        // Fetch details for all employees to send emails
+                        const fetchDetailsPromises = results.map(({ empid }) => {
+                            return new Promise((resolve, reject) => {
+                                const query = `SELECT * FROM Logincrd WHERE id = ?`;
+                                db.query(query, [empid], (err, queryResult) => {
+                                    if (err) {
+                                        console.error(`Error fetching employee data for ID ${empid}:`, err);
+                                        resolve(null); // Continue even if one fails
+                                    } else {
+                                        resolve(queryResult[0]);
+                                    }
+                                });
+                            });
+                        });
+
+                        const detailsResults = await Promise.all(fetchDetailsPromises);
+
+                        // Filter out null results and collect names
+                        const successfulEmployees = detailsResults.filter(detail => detail !== null);
+
+                        if (successfulEmployees.length === 0) {
+                            return res.status(500).send("Failed to fetch any employee details.");
+                        }
+
+                        // Prepare response message
+                        const employeeNames = successfulEmployees.map(emp => emp.Name);
+                        const finalmsg = `Task assigned successfully to ${employeeNames.join(', ')}.`;
+
+                        // Send emails if requested
+                        if (sendEmail) {
+                            const hours = Math.floor(newTiming / 3600);
+                            const minutes = Math.floor((newTiming % 3600) / 60);
+
+                            // Send email to each employee
+                            successfulEmployees.forEach(emp => {
+                                sendEmailNotification(
+                                    projectName,
+                                    emp.Email,
+                                    hours,
+                                    minutes,
+                                    taskName,
+                                    newAssignDate,
+                                    newActivity
+                                );
+                            });
+                        }
+
+                        res.send(finalmsg);
+                    })
+                    .catch(err => {
+                        console.error("Error inserting tasks:", err);
+                        res.status(500).send("Failed to assign tasks to one or more employees.");
+                    });
             }
         );
     }
 };
+
 
 function sendEmailNotification(
     projectName,

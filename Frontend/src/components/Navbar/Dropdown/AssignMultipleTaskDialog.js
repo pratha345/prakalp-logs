@@ -11,8 +11,6 @@ import {
   FormControl,
   InputLabel,
   InputAdornment,
-  FormControlLabel,
-  Checkbox,
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import axios from "axios";
@@ -32,14 +30,12 @@ const AssignMultipleTaskDialog = ({
 }) => {
   const [selectedProject, setSelectedProject] = useState("");
   const [selectedTask, setSelectedTask] = useState("");
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
-  const [selectedEmployeeName, setSelectedEmployeeName] = useState("");
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [sendEmail, setSendEmail] = useState(false);
   const [taskGroups, setTaskGroups] = useState([
-    { date: "", activity: "", hours: 0, minutes: 0 },
+    { date: "", activity: "", employeeId: "", hours: 0, minutes: 0 },
   ]);
 
   useEffect(() => {
@@ -84,8 +80,8 @@ const AssignMultipleTaskDialog = ({
   };
 
   const handleSave = async () => {
-    if (!selectedProject || !selectedTask || !selectedEmployeeId) {
-      toast.error("Project, Task and Employee must be selected");
+    if (!selectedProject || !selectedTask) {
+      toast.error("Project and Task must be selected");
       return;
     }
 
@@ -95,31 +91,28 @@ const AssignMultipleTaskDialog = ({
       return;
     }
 
+    // Check if any row is missing required fields
+    for (let i = 0; i < taskGroups.length; i++) {
+      const group = taskGroups[i];
+      if (!group.date || !group.activity || !group.employeeId) {
+        toast.error(`Please complete all fields for row ${i + 1}`);
+        return;
+      }
+      if (parseInt(group.hours) === 0 && parseInt(group.minutes) === 0) {
+        toast.error(`Hours and minutes cannot both be zero in row ${i + 1}`);
+        return;
+      }
+    }
+
     try {
       const payload = taskGroups.map((group, index) => {
-        const { date, activity, hours, minutes } = group;
-
-        if (
-          !date ||
-          !activity ||
-          (parseInt(hours) === 0 && parseInt(minutes) === 0)
-        ) {
-          throw new Error(
-            `Please complete all fields for task group #${index + 1}`
-          );
-        }
-
-        if (parseInt(hours) < 0 || parseInt(minutes) < 0) {
-          throw new Error(
-            `Hours or minutes cannot be negative in group #${index + 1}`
-          );
-        }
+        const { date, activity, employeeId, hours, minutes } = group;
 
         return {
           valuetask: selectedTask,
           taskName: taskObj.TaskName,
           projectName: selectedProject,
-          employeeId: selectedEmployeeId,
+          employeeId: employeeId,
           sendEmail,
           newAssignDate: `${date} 00:00:01`,
           newActivity: activity,
@@ -137,10 +130,8 @@ const AssignMultipleTaskDialog = ({
       toast.success("Tasks assigned successfully");
       setSelectedProject("");
       setSelectedTask("");
-      setSelectedEmployeeId("");
-      setSelectedEmployeeName("");
       setSendEmail(false);
-      setTaskGroups([{ date: "", activity: "", hours: 0, minutes: 0 }]);
+      setTaskGroups([{ date: "", activity: "", employeeId: "", hours: 0, minutes: 0 }]);
       onSaveFetchProjects();
     } catch (err) {
       toast.error(err.message || "Failed to assign tasks");
@@ -150,7 +141,7 @@ const AssignMultipleTaskDialog = ({
   const handleAddGroup = () => {
     setTaskGroups((prev) => [
       ...prev,
-      { date: "", activity: "", hours: 0, minutes: 0 },
+      { date: "", activity: "", employeeId: "", hours: 0, minutes: 0 },
     ]);
   };
 
@@ -165,10 +156,8 @@ const AssignMultipleTaskDialog = ({
   const handleClose = () => {
     setSelectedProject("");
     setSelectedTask("");
-    setSelectedEmployeeId("");
-    setSelectedEmployeeName("");
     setSendEmail(false);
-    setTaskGroups([{ date: "", activity: "", hours: 0, minutes: 0 }]);
+    setTaskGroups([{ date: "", activity: "", employeeId: "", hours: 0, minutes: 0 }]);
     onClose();
   };
 
@@ -178,7 +167,7 @@ const AssignMultipleTaskDialog = ({
 
   return (
     <ThemeProvider theme={theme}>
-      <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+      <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth>
         <DialogTitle
           style={{
             fontFamily: "Nunito",
@@ -192,32 +181,32 @@ const AssignMultipleTaskDialog = ({
         </DialogTitle>
 
         <DialogContent>
+          {/* Project and Task Selection */}
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
               gap: "1rem",
-              margin: "1rem 0",
+              margin: "1rem 0 2rem 0",
               justifyContent: "center",
             }}
           >
-            <FormControl style={{ minWidth: 200, flex: "1 1 250px" }}>
-              <InputLabel sx={{ backgroundColor: "white" }}>Project</InputLabel>
+            <FormControl size="small" sx={{ minWidth: 200 }}>
+              <InputLabel id="project-label">Project</InputLabel>
               <Select
+                labelId="project-label"
+                label="Project"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
                 disabled={!!projectData}
-                fullWidth
               >
-                {projects.map((p, i) => (
-                  <MenuItem key={i} value={p}>
-                    {p}
-                  </MenuItem>
+                {projects.map(p => (
+                  <MenuItem key={p} value={p}>{p}</MenuItem>
                 ))}
               </Select>
             </FormControl>
 
-            <FormControl style={{ minWidth: 200, flex: "1 1 250px" }}>
+            <FormControl size="small" style={{ minWidth: 200 }}>
               <InputLabel sx={{ backgroundColor: "white" }}>Task</InputLabel>
               <Select
                 value={selectedTask}
@@ -232,103 +221,134 @@ const AssignMultipleTaskDialog = ({
                 ))}
               </Select>
             </FormControl>
-
-            <FormControl style={{ minWidth: 200, flex: "1 1 250px" }}>
-              <InputLabel sx={{ backgroundColor: "white" }}>
-                Employee
-              </InputLabel>
-              <Select
-                value={selectedEmployeeId}
-                onChange={(e) => {
-                  const emp = employees.find(
-                    (emp) => emp.id === e.target.value
-                  );
-                  setSelectedEmployeeId(emp?.id || "");
-                  setSelectedEmployeeName(emp?.Name || "");
-                }}
-                disabled={!!empid}
-                fullWidth
-              >
-                {employees.map((emp) => (
-                  <MenuItem key={emp.id} value={emp.id}>
-                    {emp.Name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
           </div>
 
+          {/* Task Groups - Each row has: Date, Activity, Employee, Hours, Minutes */}
           {taskGroups.map((group, idx) => (
             <div
               key={idx}
               style={{
                 marginBottom: "1rem",
-                borderBottom: "1px solid #ccc",
                 paddingBottom: "1rem",
                 display: "grid",
-                gridTemplateColumns:
-                  "minmax(150px, 1fr) minmax(200px, 2fr) 120px 120px auto",
+                gridTemplateColumns: "1.5fr 2fr 2fr 1fr 1fr auto",
                 alignItems: "center",
                 gap: "1rem",
-                flexWrap: "wrap",
+                borderBottom: idx < taskGroups.length - 1 ? "1px solid #eee" : "none",
               }}
             >
+              {/* Date Field */}
               <TextField
                 type="date"
                 value={group.date}
+                size="small"
                 onChange={(e) => handleGroupChange(idx, "date", e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                sx={{
+                  '& .MuiOutlinedInput-input': {
+                    padding: '10px 14px'
+                  }
+                }}
               />
 
+              {/* Activity Field */}
               <TextField
+                size="small"
                 label="Activity"
                 value={group.activity}
                 onChange={(e) =>
                   handleGroupChange(idx, "activity", e.target.value)
                 }
+                sx={{
+                  '& .MuiOutlinedInput-input': {
+                    padding: '10px 14px'
+                  }
+                }}
               />
+
+              {/* Employee Field */}
+              <FormControl size="small" fullWidth>
+                <InputLabel>Employee</InputLabel>
+                <Select
+                  value={group.employeeId}
+                  onChange={(e) => handleGroupChange(idx, "employeeId", e.target.value)}
+                  label="Employee"
+                  sx={{
+                    '& .MuiOutlinedInput-input': {
+                      padding: '10px 14px'
+                    }
+                  }}
+                >
+                  {employees
+                    .slice() // Create a copy to avoid mutating original array
+                    .sort((a, b) => a.Name.localeCompare(b.Name)) // Sort by name ascending
+                    .map((emp) => (
+                      <MenuItem key={emp.id} value={emp.id}>
+                        {emp.Name}
+                      </MenuItem>
+                    ))}
+                </Select>
+              </FormControl>
 
               <TextField
                 type="number"
+                size="small"
                 value={group.hours}
-                onChange={(e) =>
-                  handleGroupChange(idx, "hours", e.target.value)
-                }
+                onChange={(e) => handleGroupChange(idx, "hours", e.target.value)}
                 InputProps={{
+                  inputProps: { min: 0, style: { textAlign: 'center' } },
                   endAdornment: (
-                    <InputAdornment position="end">Hr(s)</InputAdornment>
+                    <InputAdornment position="end">Hr</InputAdornment>
                   ),
                 }}
                 sx={{
-                  "& .MuiOutlinedInput-root": {
-                    "& fieldset": { border: "none" },
+                  '& .MuiOutlinedInput-root': {
+                    '& fieldset': {
+                      border: 'none',
+                    },
                   },
+                  '& .MuiOutlinedInput-input': {
+                    padding: '10px 8px',
+                    textAlign: 'center'
+                  }
                 }}
               />
 
+              {/* Minutes Field */}
               <TextField
                 type="number"
+                size="small"
                 value={group.minutes}
-                onChange={(e) =>
-                  handleGroupChange(idx, "minutes", e.target.value)
-                }
+                onChange={(e) => handleGroupChange(idx, "minutes", e.target.value)}
                 InputProps={{
+                  inputProps: { min: 0, max: 59, style: { textAlign: 'center' } },
                   endAdornment: (
-                    <InputAdornment position="end">Min(s)</InputAdornment>
+                    <InputAdornment position="end">Min</InputAdornment>
                   ),
                 }}
                 sx={{
-                  "& .MuiOutlinedInput-root": {
-                    "& fieldset": { border: "none" },
+                  '& .MuiOutlinedInput-root': {
+                    '& fieldset': {
+                      border: 'none',
+                    },
                   },
+                  '& .MuiOutlinedInput-input': {
+                    padding: '10px 8px',
+                    textAlign: 'center'
+                  }
                 }}
               />
-
+              {/* Remove Button */}
               {taskGroups.length > 1 && (
                 <Button
                   onClick={() => handleRemoveGroup(idx)}
                   color="error"
                   variant="outlined"
-                  style={{ height: "56px" }}
+                  size="small"
+                  sx={{
+                    height: "40px",
+                    minWidth: '100px',
+                  }}
                 >
                   Remove
                 </Button>
@@ -336,7 +356,7 @@ const AssignMultipleTaskDialog = ({
             </div>
           ))}
 
-          <div style={{ textAlign: "center" }}>
+          <div style={{ textAlign: "center", marginTop: "1rem" }}>
             <Button
               onClick={handleAddGroup}
               variant="outlined"
