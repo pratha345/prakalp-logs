@@ -12,6 +12,7 @@ import {
   FormControl,
   InputLabel,
   FormControlLabel,
+  Box,
   Checkbox,
 } from "@mui/material";
 import "./AssignTask.css";
@@ -19,7 +20,8 @@ import axios from "axios";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { toast } from "react-toastify";
 import DeleteAssignTask from "./DeleteAssignTask";
-import { ConnectingAirportsOutlined } from "@mui/icons-material";
+import { useCallback } from "react";
+import AssignMultipleTaskDialog from "../AssignMultipleTaskDialog";
 
 const theme = createTheme({
   typography: {
@@ -42,7 +44,7 @@ const AssignTaskDialog = ({
 
 
   const [selectedProject, setSelectedProject] = useState("");
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState([]);
   const [selectedEmployeeName, setSelectedEmployeeName] = useState("");
   const [hours, setHours] = useState(0);
   const [minutes, setMinutes] = useState(0);
@@ -62,14 +64,28 @@ const AssignTaskDialog = ({
   );
   const [oldActivity, setOldActivity] = useState("");
   const [newActivity, setNewActivity] = useState("");
+  const [allEmployeesSelected, setAllEmployeesSelected] = useState(false);
+  const [multipleEmployees, setMultipleEmployees] = useState(false);
+
+  const [showAssignSubtaskModal, setAssignSubtaskModal] = useState(false);
 
   const handleSave = () => {
+
+    console.log("handle save");
+    const checkEmployeeSelected = employees.every((element) => element.checked === false);
+
+
+
+    if (checkEmployeeSelected === true && employees.length > 2) {
+      toast.warn("Please select some of the employees");
+      return;
+    }
 
     if (!selectedTask) {
       toast.error("Please select a task.");
       return;
     }
-    if (!selectedEmployeeId) {
+    if (!employees) {
       toast.error("Please select an employee.");
       return;
     }
@@ -98,7 +114,7 @@ const AssignTaskDialog = ({
       parseInt(hours, 10) * 3600 + parseInt(minutes, 10) * 60;
     const newAssignedDatetime = `${newAssignDate} 00:00:01`;
 
-    const data = {
+    const payload = {
       valuetask: selectedTask,
       taskName,
       projectName: selectedProject,
@@ -114,10 +130,11 @@ const AssignTaskDialog = ({
       token: localStorage.getItem("token"),
     };
 
-    
+
+    console.log("PAYLOAD IS", payload);
 
     axios
-      .post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, data)
+      .post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, payload)
       .then((response) => {
         onSaveFetchProjects();
         toast.success(response.data);
@@ -127,8 +144,8 @@ const AssignTaskDialog = ({
         toast.error("Failed to assign task. Please try again.");
       })
       .finally(() => {
-        setSelectedProject("");
-        setSelectedEmployeeId("");
+        setSelectedProject([]);
+        setSelectedEmployeeId([]);
         setSelectedEmployeeName("");
         setHours(0);
         setMinutes(0);
@@ -143,7 +160,7 @@ const AssignTaskDialog = ({
 
   const handleClose = () => {
     setSelectedProject("");
-    setSelectedEmployeeId("");
+    setSelectedEmployeeId([]);
     setSelectedEmployeeName("");
     setHours(0);
     setMinutes(0);
@@ -175,7 +192,7 @@ const AssignTaskDialog = ({
         (emp) => String(emp.id) === String(empid)
       );
       if (selectedEmployee) {
-        setSelectedEmployeeId(empid);
+        setSelectedEmployeeId([empid]);
         setSelectedEmployeeName(selectedEmployee.Name);
       }
     }
@@ -225,6 +242,8 @@ const AssignTaskDialog = ({
     }
   }, [selectedProject]);
 
+
+
   const fetchProjects = async () => {
     try {
       const response = await axios.get(
@@ -245,13 +264,43 @@ const AssignTaskDialog = ({
           token: localStorage.getItem("token"),
         }
       );
-      setSelectedEmployeeId("");
-      setSelectedEmployeeName("");
-      setEmployees(response.data);
+      setSelectedEmployeeId([]);
+      setSelectedEmployeeName([]);
+
+
+      const data = formattedEmployees(response.data);
+
+
+      if (data.length === 2) {
+        setSelectedEmployeeId([data[1].id]);
+        setSelectedEmployeeName(data[1].name);
+      }
+
+      setEmployees(data);
     } catch (error) {
       console.error("Error fetching employees:", error);
     }
   };
+
+
+
+  const formattedEmployees = useCallback((data) => {
+    const selectAllObject = {
+      id: 0,
+      name: "Select All",
+      checked: false,
+    };
+
+    const employeeNames = data.map(employee => ({
+      id: employee.id,
+      name: employee.Name,
+      checked: false,
+    }));
+
+    return [selectAllObject, ...employeeNames];
+  }, []);
+
+
 
   const handleEmployeeChange = (e) => {
     const selectedId = e.target.value;
@@ -268,6 +317,48 @@ const AssignTaskDialog = ({
     setDeleteAssignTaskOpen(false); // Close the DeleteAssignTask popup
   };
 
+
+  const checkEmployeeHandler = useCallback((id) => {
+    setEmployees(prev => {
+      let updated;
+
+      // Select / Deselect All
+      if (id === 0) {
+        const allChecked = prev.every(emp => emp.checked);
+        updated = prev.map(emp => ({
+          ...emp,
+          checked: !allChecked
+        }));
+      }
+      // Single employee toggle
+      else {
+        updated = prev.map(emp =>
+          emp.id === id
+            ? { ...emp, checked: !emp.checked }
+            : emp
+        );
+      }
+
+      // ✅ exclude id === 0
+      const selectedEmployeeIds = updated
+        .filter(emp => emp.checked && emp.id !== 0)
+        .map(emp => emp.id);
+
+      const allSelected =
+        updated.length > 0 &&
+        updated.filter(emp => emp.id !== 0).every(emp => emp.checked);
+
+      setSelectedEmployeeId(selectedEmployeeIds);
+      setAllEmployeesSelected(allSelected);
+
+      return updated;
+    });
+  }, []);
+
+
+
+  console.log("SELECTED EMPLOYEE ID", selectedEmployeeId);
+
   return (
     <ThemeProvider theme={theme}>
       <Dialog
@@ -283,18 +374,43 @@ const AssignTaskDialog = ({
           },
         }}
       >
-        <DialogTitle
-          id="assigntask"
-          style={{
-            textAlign: "left",
-            fontFamily: "Nunito",
-            color: "#4e73df",
-            fontWeight: "700",
-            fontSize: "2rem",
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            px: 3,
+            pt: 2,
           }}
         >
-          Assign Task
-        </DialogTitle>
+          <DialogTitle
+            id="assigntask"
+            sx={{
+              textAlign: "left",
+              fontFamily: "Nunito",
+              color: "#4e73df",
+              fontWeight: 700,
+              fontSize: "2rem",
+              p: 0, // remove default padding
+            }}
+          >
+            Assign Task
+          </DialogTitle>
+
+          <Button
+            sx={{
+              backgroundColor: "orange",
+              color: "white",
+              "&:hover": {
+                backgroundColor: "#e69500",
+              },
+            }}
+            onClick={() => setAssignSubtaskModal(true)}
+          >
+            Assign multiple subtask
+          </Button>
+        </Box>
+
         <hr style={{ margin: 0, backgroundColor: "#b2babb" }} />
         <DialogContent>
           <div
@@ -332,7 +448,7 @@ const AssignTaskDialog = ({
                 value={selectedTask}
                 onChange={(e) => setSelectedTask(e.target.value)}
                 disabled={!!taskData}
-                style={{ width: "100%" }}
+                style={{ fontFamily: "Nunito", width: "100%" }}
               >
                 {tasks.map((task, index) => (
                   <MenuItem key={index} value={task.id}>
@@ -342,7 +458,60 @@ const AssignTaskDialog = ({
               </Select>
             </FormControl>
 
-            <FormControl style={{ minWidth: "200px", flex: "1" }}>
+
+            {
+
+              employees.length !== 2 ? (
+                <FormControl style={{ minWidth: "200px", flex: "1" }}>
+                  <Select
+                    size="small"
+                    displayEmpty
+                    renderValue={() =>
+                      allEmployeesSelected ? "All Employees Selected" : "Select Employees"
+                    }
+                  >
+                    {employees.map(employee => (
+                      <MenuItem
+                        key={employee.id}
+                        value={employee.id}
+                        onClick={() => checkEmployeeHandler(employee.id)}
+                        dense
+                      >
+                        <Checkbox size="small" checked={employee.checked} />
+                        {employee.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+
+
+                </FormControl>
+
+              ) : (
+                // <FormControl style={{ minWidth: "200px", flex: 1 }}>
+                //   <TextField
+                //     label="Select Employee"
+                //     size="small"
+                //     value={employees?.[1]?.name || ""}
+                //     onChange={handleEmployeeChange}
+                //     style={{fontFamily: "Nunito", width: "100%"}}
+                //     disabled
+                //   />
+                // </FormControl>
+
+                <TextField
+                  label="Selected Employee"
+                  size="small"
+                  value={selectedEmployeeName}
+                  style={{ fontFamily: "Nunito", width: "100%" }}
+                  disabled
+                />
+
+
+              )
+            }
+
+
+            {/* <FormControl style={{ minWidth: "200px", flex: "1" }}>
               <InputLabel>Select Employee</InputLabel>
               <Select
                 id="selempdrop"
@@ -359,7 +528,7 @@ const AssignTaskDialog = ({
                   </MenuItem>
                 ))}
               </Select>
-            </FormControl>
+            </FormControl> */}
           </div>
 
           <InputLabel
@@ -432,7 +601,7 @@ const AssignTaskDialog = ({
             />
           </div>
 
-          {selectedEmployeeName && (
+          {(selectedEmployeeName || employees.length > 2) && (
             <>
               <div
                 style={{
@@ -528,8 +697,8 @@ const AssignTaskDialog = ({
             flexWrap: 'wrap',
             gap: '1rem',
             paddingBottom: '1rem',
-            paddingRight:'1rem',
-            paddingLeft:'1rem'
+            paddingRight: '1rem',
+            paddingLeft: '1rem'
           }}
         >
           <Button
@@ -583,6 +752,15 @@ const AssignTaskDialog = ({
           task={task}
         />
       )}
+
+      {showAssignSubtaskModal && (
+        <AssignMultipleTaskDialog
+          open={showAssignSubtaskModal}
+          onClose={() => setAssignSubtaskModal(false)}
+          onSaveFetchProjects={onSaveFetchProjects}
+        />
+      )}
+
     </ThemeProvider>
   );
 };

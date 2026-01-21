@@ -139,7 +139,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       return;
     }
 
- 
+
 
 
 
@@ -264,6 +264,10 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
   };
 
 
+
+
+
+
   return (
     <ThemeProvider theme={theme}>
       <Dialog
@@ -315,60 +319,56 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
               </Select>
             </FormControl>
 
+            <FormControl fullWidth size="small">
+              <InputLabel id="selempdrop-label">
+                Select Employees
+              </InputLabel>
 
-            <Select
-              id="selempdrop"
-              multiple
-              size="small"
-              value={selectedEmployees}
-              label="Select Employees"
-              onChange={(e) => {
-                const value = e.target.value;
+              <Select
+                labelId="selempdrop-label"
+                id="selempdrop"
+                multiple
+                value={selectedEmployees}
+                label="Select Employees"
+                onChange={(e) => {
+                  const value = e.target.value;
 
-                // SELECT ALL CLICKED
-                if (value.includes(-1)) {
-                  if (selectedEmployees.length === employees.length) {
-                    setSelectedEmployees([]);
-                  } else {
-                    setSelectedEmployees(employees);
+                  if (value.includes(-1)) {
+                    setSelectedEmployees(
+                      selectedEmployees.length === employees.length ? [] : employees
+                    );
+                    return;
                   }
-                  return;
+
+                  setSelectedEmployees(value);
+                }}
+                renderValue={(selected) =>
+                  employees.length > 1 && selected.length === employees.length
+                    ? "All Employees"
+                    : selected.map((emp) => emp.Name).join(", ")
                 }
+              >
+                {employees.length > 1 && (
+                  <MenuItem value={-1}>
+                    <Checkbox checked={selectedEmployees.length === employees.length} />
+                    <ListItemText primary="Select All" />
+                  </MenuItem>
+                )}
 
-                setSelectedEmployees(value);
-              }}
-              renderValue={(selected) =>
-                employees.length > 1 && selected.length === employees.length
-                  ? "All Employees"
-                  : selected.map((emp) => emp.Name).join(", ")
-              }
-              style={{ fontFamily: "Nunito", width: "100%" }}
-              MenuProps={{
-                PaperProps: { style: { maxHeight: 400, width: "15rem" } },
-              }}
-            >
-              {/* Select All (only if more than one employee) */}
-              {employees.length > 1 && (
-                <MenuItem value={-1} dense>
-                  <Checkbox checked={selectedEmployees.length === employees.length} />
-                  <ListItemText primary="Select All" />
-                </MenuItem>
-              )}
-
-              {employees.map((employee) => (
-                <MenuItem key={employee.id} value={employee} dense>
-                  {/* Checkbox only if more than one employee */}
-                  {employees.length > 1 && (
-                    <Checkbox
-                      checked={selectedEmployees.some(
-                        (emp) => emp.id === employee.id
-                      )}
-                    />
-                  )}
-                  <ListItemText primary={employee.Name} />
-                </MenuItem>
-              ))}
-            </Select>
+                {employees.map((employee) => (
+                  <MenuItem key={employee.id} value={employee}>
+                    {employees.length > 1 && (
+                      <Checkbox
+                        checked={selectedEmployees.some(
+                          (emp) => emp.id === employee.id
+                        )}
+                      />
+                    )}
+                    <ListItemText primary={employee.Name} />
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
 
 
 

@@ -981,7 +981,7 @@ exports.profileEmployees = async (req, res) => {
     const profileEmployeesQuery = `
     SELECT 
         *
-    FROM logincrd 
+    FROM Logincrd 
     WHERE is_active_employee = 1 ORDER BY Name ASC;
     `
 
@@ -993,6 +993,7 @@ exports.profileEmployees = async (req, res) => {
           message: "Resource not found"
         })
       }
+
 
       return res.status(200).json({
         success: "success",
