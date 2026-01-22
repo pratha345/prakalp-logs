@@ -1,11 +1,18 @@
-import { useEffect, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import React, { useEffect, useRef, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faSquarePlus,
   faUsers,
   faGear,
-  faDownload
-} from '@fortawesome/free-solid-svg-icons';
+  faDownload,
+  faBoxArchive,
+  faTasksAlt,
+} from "@fortawesome/free-solid-svg-icons";
+import { useSelector, useDispatch } from "react-redux";
+import { setIsArchiveView } from "../../services/redux/taskOverviewSlice";
+import { useNavigate } from "react-router-dom";
+import ArchiveModal from "./ArchiveModal";
+import { setIsAdmin } from "../../services/redux/taskOverviewSlice";
 
 const SettingsProfile = ({
   showMenuDropdown,
@@ -14,17 +21,25 @@ const SettingsProfile = ({
   handleOpenAddEmployeeModal,
   handleOpenAddTaskDialog,
   handleOpenAssignTaskDialog,
-  handleOpenMultiAssignTaskDialog,
   handleOpenSettingsDialog,
   onOpenSettingsDialog,
   handleOpenLogsDownloadPopup,
-  setShowMenuDropdown
+  setShowMenuDropdown,
+  handleOpenArchiveModal,
 }) => {
   const dropdownRef = useRef(null);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
+  const isAdmin = useSelector((state) => state.task_overview.isAdmin);
+
+  const isArchiveView = useSelector(
+    (state) => state.task_overview.isArchiveView
+  );
+
+  /* ---------------- Close dropdown on outside click ---------------- */
   useEffect(() => {
     const handleClickOutside = (event) => {
-      // Check if dropdown is open and if click is outside the dropdown
       if (
         showMenuDropdown &&
         dropdownRef.current &&
@@ -34,129 +49,145 @@ const SettingsProfile = ({
       }
     };
 
-    // Add event listener when dropdown is shown
     if (showMenuDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
 
-    // Cleanup event listener
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showMenuDropdown, setShowMenuDropdown]);
+
+  /* ---------------- Handlers ---------------- */
 
   const handleItemClick = (handler) => {
     return () => {
       handler();
-      setShowMenuDropdown(false); // Close dropdown when any item is clicked
+      setShowMenuDropdown(false);
     };
   };
 
+  const handleTaskOverviewSection = () => {
+    dispatch(setIsArchiveView(false));
+    navigate("/task");
+    setShowMenuDropdown(false);
+  };
+
+  /* ---------------- JSX ---------------- */
   return (
-    <div
-      ref={dropdownRef}
-      className={`dropdown-navbar-content ${showMenuDropdown ? 'show' : ''}`}
-      style={{ marginTop: '15px' }}
-    >
-      {/* Add Project Button - Admin & Team Leader */}
-      {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <button
-            className='dropdown-item d-flex align-items-center'
-            onClick={handleItemClick(handleOpenAddProjectDialog)}
-            title="Add Project"
-          >
-            <div className='mr-3'>
-              <div className='icon-circle bg-primary'>
-                <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
+    <>
+      <div
+        ref={dropdownRef}
+        className={`dropdown-navbar-content ${showMenuDropdown ? "show" : ""}`}
+        style={{ marginTop: "15px" }}
+      >
+        {/* Add Project */}
+        {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
+          <>
+            <button
+              className="dropdown-item d-flex align-items-center"
+              onClick={handleItemClick(handleOpenAddProjectDialog)}
+            >
+              <div className="mr-3">
+                <div className="icon-circle bg-primary">
+                  <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
+                </div>
               </div>
-            </div>
-            <div>Add Project</div>
-          </button>
-        </div>
-      )}
-      <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+              <div>Add Project</div>
+            </button>
+            <hr />
+          </>
+        )}
 
-      {/* Manage Employee Button - Admin Only */}
-      {userdata.Type === "Admin" && (
-        <>
-          <button
-            className='dropdown-item d-flex align-items-center'
-            onClick={handleItemClick(handleOpenAddEmployeeModal)}
-            title="Manage Employee"
-          >
-            <div className='mr-3'>
-              <div className='icon-circle bg-success'>
-                <FontAwesomeIcon icon={faUsers} style={{ color: "white" }} />
+        {/* Manage Employee */}
+        {userdata.Type === "Admin" && (
+          <>
+            <button
+              className="dropdown-item d-flex align-items-center"
+              onClick={handleItemClick(handleOpenAddEmployeeModal)}
+            >
+              <div className="mr-3">
+                <div className="icon-circle bg-success">
+                  <FontAwesomeIcon icon={faUsers} style={{ color: "white" }} />
+                </div>
               </div>
-            </div>
-            <div>
-              Manage<br />Employee
-            </div>
-          </button>
-          <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-        </>
-      )}
+              <div>Manage Employee</div>
+            </button>
+            <hr />
+          </>
+        )}
 
-      {/* Add Task Button */}
-      <div>
+        {/* Add Task */}
         <button
-          className='dropdown-item d-flex align-items-center'
+          className="dropdown-item d-flex align-items-center"
           onClick={handleItemClick(handleOpenAddTaskDialog)}
-          title="Add Task"
         >
-          <div className='mr-3'>
-            <div className='icon-circle bg-warning'>
+          <div className="mr-3">
+            <div className="icon-circle bg-warning">
               <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
             </div>
           </div>
           <div>Add Task</div>
         </button>
-      </div>
-      <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+        <hr />
 
-      {/* Assign Task Button */}
-      <div>
+        {/* Assign Task */}
         <button
-          className='dropdown-item d-flex align-items-center'
+          className="dropdown-item d-flex align-items-center"
           onClick={handleItemClick(handleOpenAssignTaskDialog)}
-          title="Assign Task"
         >
-          <div className='mr-3'>
-            <div className='icon-circle bg-warning'>
+          <div className="mr-3">
+            <div className="icon-circle bg-warning">
               <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
             </div>
           </div>
           <div>Assign Task</div>
         </button>
-      </div>
-      <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+        <hr />
 
-      {/* Assign Many Tasks Button */}
-      {/* <div>
-        <button
-          className='dropdown-item d-flex align-items-center'
-          onClick={handleItemClick(handleOpenMultiAssignTaskDialog)}
-          title="Assign Many Tasks"
-        >
-          <div className='mr-3'>
-            <div className='icon-circle bg-warning'>
-              <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
-            </div>
-          </div>
-          <div>
-            Assign Many<br />Subtasks at Once
-          </div>
-        </button>
-      </div> */}
-      <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-
-      {/* Settings Button */}
-      <div onClick={handleItemClick(handleOpenSettingsDialog)}>
+        {/* Task Overview */}
         <button
           className="dropdown-item d-flex align-items-center"
-          onClick={onOpenSettingsDialog}
-          title="Setting"
+          onClick={handleTaskOverviewSection}
+        >
+          <div className="mr-3">
+            <div className="icon-circle bg-warning">
+              <FontAwesomeIcon icon={faTasksAlt} style={{ color: "white" }} />
+            </div>
+          </div>
+          <div>Task Overview</div>
+        </button>
+        <hr />
+
+        {/* Archive Projects */}
+
+
+        {
+          isAdmin && (
+            <>
+              <button
+                className="dropdown-item d-flex align-items-center"
+                onClick={handleOpenArchiveModal}
+              >
+                <div className="mr-3">
+                  <div className="icon-circle bg-danger">
+                    <FontAwesomeIcon icon={faBoxArchive} style={{ color: "white" }} />
+                  </div>
+                </div>
+                <div>Archive Projects</div>
+              </button>
+              <hr />
+            </>
+
+          )
+        }
+
+
+
+        {/* Settings */}
+        <button
+          className="dropdown-item d-flex align-items-center"
+          onClick={handleItemClick(handleOpenSettingsDialog)}
         >
           <div className="mr-3">
             <div className="icon-circle bg-secondary">
@@ -165,28 +196,27 @@ const SettingsProfile = ({
           </div>
           <div>Setting</div>
         </button>
-      </div>
-      <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
+        <hr />
 
-      {/* Download Logs Button - Admin & Team Leader */}
-      {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
-        <>
-          <button
-            className='dropdown-item d-flex align-items-center'
-            onClick={handleItemClick(handleOpenLogsDownloadPopup)}
-            title="Download Logs"
-          >
-            <div className='mr-3'>
-              <div className='icon-circle bg-info'>
-                <FontAwesomeIcon icon={faDownload} style={{ color: "white" }} />
+        {/* Download Logs */}
+        {(userdata.Type === "Admin" || userdata.Type === "Team Leader") && (
+          <>
+            <button
+              className="dropdown-item d-flex align-items-center"
+              onClick={handleItemClick(handleOpenLogsDownloadPopup)}
+            >
+              <div className="mr-3">
+                <div className="icon-circle bg-info">
+                  <FontAwesomeIcon icon={faDownload} style={{ color: "white" }} />
+                </div>
               </div>
-            </div>
-            <div>Download Logs</div>
-          </button>
-          <hr style={{ margin: '0', color: '#e5e8e8', backgroundColor: '#e5e8e8' }} />
-        </>
-      )}
-    </div>
+              <div>Download Logs</div>
+            </button>
+            <hr />
+          </>
+        )}
+      </div>
+    </>
   );
 };
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, Link, } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGear, faSquarePlus, faUser, faUsers, faBars, faCircleUser, faDiagramProject, faRightFromBracket, faHouse, faAngleRight, faAngleLeft, faDownload, faTimes } from '@fortawesome/free-solid-svg-icons';
@@ -24,9 +24,19 @@ import SearchBar from './SearchBar/SearchBar';
 import { Search } from '@mui/icons-material';
 import NavbarProfile from './NavbarProfile';
 import SettingsProfile from './SettingsProfile';
+import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { setIsArchiveView, setEmployeeTaskLastDate } from '../../services/redux/taskOverviewSlice';
+import ArchiveModal from './ArchiveModal';
+import axios from 'axios';
+
+function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved, searchData, setSearchProject }) {
 
 
-function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onNextDayClick, onPreviousDayClick, dates, settingsDialogOpen, onOpenSettingsDialog, onSettingsClose, onSettingsApply, onSaveFetchProjects, onTaskSaved, searchData, setSearchProject }) {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+
 
   const [showMenuDropdown, setShowMenuDropdown] = useState(false);
   const [openSearchBar, setOpenSearchBar] = useState(false);
@@ -40,6 +50,14 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [selectedDate, setSelectedDate] = useState(startDate);
   const [logsDownloadPopupOpen, setLogsDownloadPopupOpen] = useState(false);
+  const [archiveModalOpen, setArchiveModalOpen] = useState(false);
+  const [lastDateEmployeeArchiveProjectTask, setLastTaskDateEmployeeArchiveProjectTask] = useState(null);
+
+
+  const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
+  const salesOrderNumber = useSelector((state) => state.task_overview.selectedProjectSalesOrder);
+  const archiveProjectName = useSelector((state) => state.task_overview.archiveProjectName);
+
 
   // Handle date change for the DatePicker
   const handleDateChange = (date) => {
@@ -47,66 +65,38 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
     onDateChange(date);
   };
   const handleTodayClick = () => {
-    const today = new Date();  // or receive `today` as a prop if it's calculated in the parent
-    setSelectedDate(today);    // Update local `selectedDate` state for DatePicker
-    handleDateChange(today);    // Trigger onDateChange for parent component
-    onTodayClick();             // Call parent `onTodayClick` if needed for additional logic
+    const today = new Date();
+    setSelectedDate(today);
+    handleDateChange(today);
+    onTodayClick();
   };
-  const projectList = [
-    {
-      projectSalesOrder: "ORD-001",
-      projectName: "Website Redesign",
-      status: "In Progress"
-    },
-    {
-      projectSalesOrder: "ORD-002",
-      projectName: "Mobile App Development",
-      status: "Completed"
-    },
-    {
-      projectSalesOrder: "ORD-003",
-      projectName: "E-commerce Platform",
-      status: "Planning"
-    },
-    {
-      projectSalesOrder: "ORD-004",
-      projectName: "CRM System Implementation",
-      status: "In Progress"
-    },
-    {
-      projectSalesOrder: "ORD-005",
-      projectName: "Data Analytics Dashboard",
-      status: "Completed"
-    },
-    {
-      projectSalesOrder: "ORD-006",
-      projectName: "Cloud Migration Project",
-      status: "Planning"
-    },
-    {
-      projectSalesOrder: "ORD-007",
-      projectName: "API Integration Service",
-      status: "In Progress"
-    },
-    {
-      projectSalesOrder: "ORD-008",
-      projectName: "Security Audit",
-      status: "Completed"
-    },
-    {
-      projectSalesOrder: "ORD-009",
-      projectName: "UI/UX Design System",
-      status: "Planning"
-    },
-    {
-      projectSalesOrder: "ORD-010",
-      projectName: "DevOps Pipeline Setup",
-      status: "In Progress"
-    }
-  ];
 
 
-  const dispatch = useDispatch();
+  useEffect(() => {
+    if (!isArchiveView) return;
+
+    const fetchArchiveProjectEmployeeLastTask = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_API_BASE_URL}/archiveProjectEmployeeLastTask`,
+          {
+            params: { salesOrderNumber, projectName: archiveProjectName },
+          }
+        );
+
+        if (response.status === 200) {
+          dispatch(setEmployeeTaskLastDate(
+            response.data.results.last_created_at
+          ));
+        }
+      } catch (error) {
+        console.error("Error", error);
+      }
+    };
+
+    fetchArchiveProjectEmployeeLastTask();
+  }, [isArchiveView, salesOrderNumber, archiveProjectName]);
+
 
   const handleOpenAddEmployeeModal = () => {
     setShowMenuDropdown(false);
@@ -150,6 +140,13 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
   };
   const handleCloseMultiAssignTaskDialog = () => {
     setMultiAssignTaskDialogOpen(false);
+  };
+  const handleOpenArchiveModal = () => {
+    setShowMenuDropdown(false);
+    setArchiveModalOpen(true);
+  };
+  const handleCloseArchiveModal = () => {
+    setArchiveModalOpen(false);
   };
 
   const userdata = getUserDataFromToken();
@@ -231,14 +228,20 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
   };
 
 
-  console.log("SHOW MENU DROPDOWN:", showMenuDropdown);
+  const handleTaskOverviewNavigate = () => {
+    dispatch(setIsArchiveView(false));
+    navigate("/task")
+  }
+
+
+
 
   return (
     <div className="App">
-      <div className='navbar_bg'>
+      <div className='navbar_bg' style={{ backgroundColor: isArchiveView === true ? "black" : "#ff8f2ef7" }}>
         <div className='title'>
           <Link style={{ fontSize: '1.3rem', color: '#f8f9fc', textDecoration: 'none' }}>
-            {location.pathname === "/project" ? "Overview - Project" : location.pathname === "/task" ? "Overview - Task" : location.pathname === "/employeeOverview" ? "Overview - Employee" : "Prakalp"}
+            {location.pathname === "/project" ? "Overview - Project" : location.pathname === "/task" ? (isArchiveView ? "Overview - Task (Archive)" : "Overview - Task") : location.pathname === "/employeeOverview" ? "Overview - Employee" : "Prakalp"}
           </Link>
 
         </div>
@@ -253,7 +256,7 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
         </button>
         {
           location.pathname === "/employeeOverview" ? undefined :
-            <SearchBar data={searchData} loading = {loading} setLoading = {setLoading} setSearchProject={setSearchProject} openSearchBar={openSearchBar} setOpenSearchBar={setOpenSearchBar} />
+            <SearchBar data={searchData} loading={loading} setLoading={setLoading} setSearchProject={setSearchProject} openSearchBar={openSearchBar} setOpenSearchBar={setOpenSearchBar} />
         }
 
         {showMobileMenu && (
@@ -640,7 +643,7 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
           ) : location.pathname === "/employeeOverview" ? (
             <div className="navbar_icon">
               <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-              <Link title='Task Overview' to="/task"><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+              <Link title='Task Overview' onClick={handleTaskOverviewNavigate}><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
             </div>
           ) : location.pathname === "/project" ? (
             <div className="navbar_icon">
@@ -665,6 +668,7 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
                 handleOpenSettingsDialog={handleOpenSettingsDialog}
                 onOpenSettingsDialog={onOpenSettingsDialog}
                 handleOpenLogsDownloadPopup={handleOpenLogsDownloadPopup}
+                handleOpenArchiveModal={handleOpenArchiveModal}
               />
             )}
             <AddEmployee openDialog={addEmployeeDialogOpen} handleClose={handleCloseAddEmployeeDialog} />
@@ -674,6 +678,7 @@ function Navbar({loading, setLoading, onDateChange, onTodayClick, startDate, onN
             <AddNewProject open={addProjectDialogOpen} onClose={handleCloseAddProjectDialog} onSaveFetchProjects={onSaveFetchProjects} />
             <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
             <LogsDownloadPopup open={logsDownloadPopupOpen} handleClose={handleCloseLogsDownloadPopup} />
+            <ArchiveModal open={archiveModalOpen} onClose={handleCloseArchiveModal} />
           </div>
           <div className='dropdown'>
             <button title='Profile Menu' className='home_bg' onClick={() => handleProfileButtonClick('profile')}>

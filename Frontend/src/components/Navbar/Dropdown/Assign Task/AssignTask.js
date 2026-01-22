@@ -357,7 +357,6 @@ const AssignTaskDialog = ({
 
 
 
-  console.log("SELECTED EMPLOYEE ID", selectedEmployeeId);
 
   return (
     <ThemeProvider theme={theme}>

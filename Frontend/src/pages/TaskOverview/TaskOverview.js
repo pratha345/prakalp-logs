@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Navbar from "../../components/Navbar/Navbar";
 import "../../pages/TaskOverview/TaskOverview.css";
@@ -14,7 +14,6 @@ import axios from "axios";
 import funnel from "../../assets/images/icons/Funnel.svg";
 import funnelFilled from "../../assets/images/icons/FunnelFilled.svg";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
-import { useSelector } from "react-redux";
 import { fetchEmployees } from "../../services/redux/taskOverviewSlice.js";
 import DownloadLogsAllEmployeePerProjectModal from "../../components/TaskOverview/DownloadLogsAllEmployeePerProjectModal.js";
 import {
@@ -36,6 +35,10 @@ import PendingTask from "../../components/TaskOverview/PendingTask.js";
 import Pagination from '@mui/material/Pagination';
 import { Stack } from "@mui/material";
 import SearchBar from "../../components/Navbar/SearchBar/SearchBar.js";
+import { setIsArchiveView } from "../../services/redux/taskOverviewSlice.js";
+import { setSelectedProjectSalesOrder } from "../../services/redux/taskOverviewSlice.js";
+import { constructFromSymbol } from "date-fns/constants";
+import { istConvertor } from "../../handler.js";
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -73,7 +76,6 @@ const getBackgroundColor = (proj_status) => {
 function TaskOverview() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-
 
   const isDownloadModalOpen = useSelector(
     (state) => state.downloadLogsReducer.isDownloadModalOpen
@@ -129,8 +131,16 @@ function TaskOverview() {
   const [paginationInfo, setPaginationInfo] = useState({});
   const [page, setPage] = useState(1);
   const [searchProject, setSearchProject] = useState("");
+  const [isSwitchingArchive, setIsSwitchingArchive] = useState(false);
+
+  const selectedProjectSalesOrder = useSelector((state) => state.task_overview.selectedProjectSalesOrder);
+
+  const employeeTaskLastDate = useSelector((state) => state.task_overview.employeeTaskLastDate);
+
+
 
   const userData = getUserDataFromToken();
+  const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
 
   useEffect(() => {
     const justLoggedIn = sessionStorage.getItem("justLoggedIn");
@@ -141,8 +151,11 @@ function TaskOverview() {
   }, []);
 
   const fetchProjects = useCallback(async (filters = filterOptions, currentPage = page) => {
+    console.log("=== FETCH PROJECTS CALLED ===");
+    console.log("isArchiveView:", isArchiveView);
+    console.log("Page:", currentPage);
+    console.log("Filters:", filters);
 
-    console.log("Fetching projects...");
     const superUserRoles = new Set(["Admin", "Team Leader"]);
     const normalizedEmail = userData?.Type;
     const isAdminUser = superUserRoles.has(normalizedEmail);
@@ -167,45 +180,38 @@ function TaskOverview() {
         aToZ: filters.aToZ,
         page: currentPage,
         limit: 12,
-        project_name: searchProject
+        project_name: searchProject,
+        isArchiveView: isArchiveView,
+        selectedProjectSalesOrder: selectedProjectSalesOrder,
+        lastDate: employeeTaskLastDate
       };
 
-      const response = await fetch(
+
+      console.log("Request body:", requestBody);
+
+
+      const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        }
+        requestBody
       );
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const contentType = response.headers.get("Content-Type");
-      const data = contentType && contentType.includes("application/json")
-        ? await response.json()
-        : await response.text();
 
+      const data = response.data; // 👈 THIS is the payload
 
+      console.log("Response data:", data);
 
       if (data.message === "No Task Assign") {
         setNoTaskMessage(data.message);
         setProjects([]);
         setPaginationInfo({});
       } else {
-
         setProjects(data?.projects || []);
-
-        // setSearchProjects(filteredData);
-
         setPaginationInfo(data?.pagination || {});
         setNoTaskMessage("");
       }
-    
-  
+
+
+
     } catch (error) {
       console.error("Error:", error);
       setNoTaskMessage("Error loading projects");
@@ -213,13 +219,37 @@ function TaskOverview() {
       setPaginationInfo({});
     } finally {
       setLoading(false);
-    }
-  }, [userData?.Type, searchProject]);
+      setIsSwitchingArchive(false);
 
-  // Remove filterOptions from useEffect dependencies to prevent auto-filtering
+    }
+  }, [userData?.Type, searchProject, isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate]);
+
+
+
+  // Effect for initial load and data changes
   useEffect(() => {
+    setLoading(true);
     fetchProjects(filterOptions, page);
-  }, [page]); // Only fetch when page changes, not when filterOptions change
+    console.log("selectedProjectSalesOrder", selectedProjectSalesOrder);
+  }, [fetchProjects, page, filterOptions]);
+
+  // Effect for isArchiveView changes
+  useEffect(() => {
+    if (isArchiveView !== undefined) {
+      console.log("Archive view changed to:", isArchiveView);
+      // Clear projects and reset to first page
+      setProjects([]);
+      setPage(1);
+      setIsSwitchingArchive(true);
+      setLoading(true);
+
+      // Use setTimeout to ensure state is fully updated
+
+      fetchProjects(filterOptions, 1);
+
+
+    }
+  }, [isArchiveView]);
 
   useEffect(() => {
     // Only run the loading animation on initial component mount
@@ -263,12 +293,6 @@ function TaskOverview() {
 
 
   useEffect(() => {
-    setLoading(true);
-    fetchProjects();
-    setLoading(false);
-  }, [searchProject])
-
-  useEffect(() => {
     const initialProjectTimeDetails = {};
     projects.forEach((project) => {
       initialProjectTimeDetails[project.projectId] = showTimeDetails;
@@ -278,7 +302,24 @@ function TaskOverview() {
 
   const [dates, setDates] = useState([]);
   const [startDateIndex, setStartDateIndex] = useState(0);
+
+
+
+
+
   const [startDate, setStartDate] = useState(today);
+
+
+
+  useEffect(() => {
+    if (isArchiveView) {
+      const employeeTaskLastDateAsiaFormat = new Date(istConvertor(employeeTaskLastDate));
+      setStartDate(employeeTaskLastDateAsiaFormat);
+    } else {
+      setStartDate(today);
+    }
+  }, [isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate])
+
 
   useEffect(() => {
     const newDates = [];
@@ -478,12 +519,10 @@ function TaskOverview() {
     setFilterProjectDialogOpen(false);
   }, []);
 
-  // Updated handleFilterSave - this is the key change
   const handleFilterSave = useCallback((newFilterOptions) => {
-    setPage(1); // Reset to first page when filters change
-    setLoading(true); // Show loader when filters change
+    setPage(1);
+    setLoading(true);
     setFilterOptions(newFilterOptions);
-    // Directly call fetchProjects with the new filters - only when Save is clicked
     fetchProjects(newFilterOptions, 1);
   }, [fetchProjects]);
 
@@ -498,7 +537,33 @@ function TaskOverview() {
 
   return (
     <div>
-      {loading ? (
+      {/* Archive switching overlay */}
+      {isSwitchingArchive && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            backgroundColor: "rgba(0,0,0,0.7)",
+            zIndex: 9999,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            color: "white",
+            fontSize: "1.5rem",
+            flexDirection: "column",
+          }}
+        >
+          <div style={{ marginBottom: "20px" }}>
+            Switching to {isArchiveView ? "Archive" : "Active"} View...
+          </div>
+          <CircularProgress color="inherit" />
+        </div>
+      )}
+
+      {loading && !isSwitchingArchive ? (
         <div
           style={{
             display: "flex",
@@ -532,8 +597,8 @@ function TaskOverview() {
           {showMask && <LoadingMask />}
           {dates.length > 0 && (
             <Navbar
-              loading ={loading}
-              setLoading = {setLoading}
+              loading={loading}
+              setLoading={setLoading}
               setSearchProject={setSearchProject}
               searchData={projects}
               onTodayClick={handleTodayClick}
@@ -697,7 +762,7 @@ function TaskOverview() {
                         />
                       )}
                       [{project.projectSalesOrder}]
-                      {userData.Type !== "Employee" && (
+                      {(userData.Type !== "Employee" && isArchiveView === false) && (
                         <a
                           className="deleteproj p-1"
                           style={{ float: "right", cursor: "pointer" }}

@@ -66,6 +66,8 @@ const IndividualTaskView = ({
 
   const { allProjects } = useSelector((state) => state.task_overview);
 
+  const  isArchiveValue  = useSelector((state) => state.task_overview.isArchiveView)
+
   const location = useLocation();
   const currentPage =
     location.pathname === "/employeeOverview" ? "employee" : "task";
@@ -91,6 +93,8 @@ const IndividualTaskView = ({
   };
 
   const userData = getUserDataFromToken();
+
+
 
   const fetchTaskDetails = useCallback(async () => {
     try {
@@ -125,6 +129,7 @@ const IndividualTaskView = ({
             dates: [formattedDate],
             role,
             id: employee.id ?? userData.id,
+            isArchiveValue: isArchiveValue
           })
         )
       );
@@ -222,6 +227,7 @@ const IndividualTaskView = ({
     setAssignTaskDialogOpen(false);
   };
 
+  console.log("isArchivValue", isArchiveValue);
   return (
     <div
       className="task-container"
