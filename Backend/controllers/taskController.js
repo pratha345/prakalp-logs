@@ -21,10 +21,14 @@ exports.createTask = (req, res) => {
         selectedEmployees
     } = req.body;
 
+
+
+
     const userData = decryptToken(token);
     const AssignBy = userData.id;
     const taskcompletedat = parseInt(hr) * 3600 + parseInt(min) * 60;
     const taskcompleteat_assign = parseInt(hrAssign) * 3600 + parseInt(minAssign) * 60;
+
 
 
     // Validate selectedEmployees if present
@@ -169,7 +173,7 @@ exports.createTask = (req, res) => {
                     sendEmailNotification(employeeEmails, TaskName, taskdetails, ProjectName, assignDate, hrAssign, minAssign, selectedEmployees);
                 }
 
-                // res.send("Success");
+                res.send("Success");
 
             });
         }
@@ -187,7 +191,7 @@ exports.createTask = (req, res) => {
                         if (sendEmail) {
                             sendEmailNotification([Empemail], TaskName, taskdetails, ProjectName, assignDate, hrAssign, minAssign);
                         }
-                        // res.send("Success");
+                        res.send("Success");
                     }
                 }
             );
