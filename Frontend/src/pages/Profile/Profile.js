@@ -661,7 +661,7 @@ const Profile = () => {
                           className="form-control form-control-sm"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          disabled={!isEditMode || isLoading}
+                          disabled
                           style={{
                             borderRadius: 0,
                             padding: "4px 8px",
