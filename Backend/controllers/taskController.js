@@ -127,6 +127,7 @@ exports.createTask = (req, res) => {
                                     return res.status(500).send("Error");
                                 }
                                 handleTaskAssignment(taskId);
+                                res.status(200).send("Success")
                             }
                         );
                     } else {
@@ -137,6 +138,7 @@ exports.createTask = (req, res) => {
                                 return res.status(500).send("Error");
                             }
                             handleTaskAssignment(taskId);
+                            res.status(200).send("Success");
                         });
                     }
                 }
@@ -2177,7 +2179,6 @@ exports.indViewPATimes = (req, res) => {
     const isArchiveValue = req.body.isArchiveValue;
 
 
-    console.log("dates are", dates);
 
 
     // Determine table names based on archive flag
@@ -2701,11 +2702,14 @@ AND AssignedTo_emp = ?;
 
 // add admin and employee side completed and nickname is inprocess
 exports.empOverviewIndAggPATimes = (req, res) => {
-    const { projectName, userId, assignRole, startDate, sourcePage } = req.query;
+    const { projectName, userId, assignRole, startDate, sourcePage, isArchiveView } = req.query;
+
+    const taskTable = isArchiveView === 'true' ? 'task_archive' : 'Task';
+    const taskempTable = isArchiveView === 'true' ? 'taskemp_archive' : 'Taskemp';
 
     const taskIdQuery = `
 SELECT id
-FROM Task
+FROM ${taskTable}
 WHERE projectName = ?
 `;
 
@@ -2748,8 +2752,8 @@ DATE(te.tasktimeemp) AS date,
 t.projectName,
 SUM(te.timetocomplete_emp) AS planned,
 SUM(te.actualtimetocomplete_emp) AS actual
-FROM Taskemp te
-INNER JOIN Task t ON te.taskid = t.id
+FROM ${taskempTable} te
+INNER JOIN ${taskTable} t ON te.taskid = t.id
 WHERE te.taskid IN (?)
 AND te.AssignedTo_emp = ?
 AND DATE(te.tasktimeemp) IN (?)
@@ -2764,8 +2768,8 @@ DATE(te.tasktimeemp) AS date,
 t.projectName,
 SUM(te.timetocomplete_emp) AS planned,
 SUM(te.actualtimetocomplete_emp) AS actual
-FROM Taskemp te
-INNER JOIN Task t ON te.taskid = t.id
+FROM ${taskempTable} te
+INNER JOIN ${taskTable} t ON te.taskid = t.id
 WHERE te.taskid IN (?)
 AND DATE(te.tasktimeemp) IN (?)
 GROUP BY DATE(te.tasktimeemp), t.projectName

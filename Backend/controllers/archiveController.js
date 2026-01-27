@@ -147,10 +147,6 @@ exports.getArchivedProjects = (req, res) => {
 exports.archiveProjectEmployeeLastTask = (req, res) => {
   try {
     const { salesOrderNumber, projectName } = req.query;
-
-    console.log("Sales order number", salesOrderNumber);
-    console.log("projectName", projectName);
-
     if (!salesOrderNumber) {
       return res.status(400).json({
         success: false,
@@ -159,14 +155,16 @@ exports.archiveProjectEmployeeLastTask = (req, res) => {
     }
 
     const query = `
-        SELECT te.created_at
-        FROM projects_archive p
-          JOIN task_archive t ON t.projectName = p.ProjectName
-        JOIN taskemp_archive te
+      SELECT te.created_at
+            FROM projects_archive p
+      JOIN task_archive t 
+      ON t.projectName = p.ProjectName
+      JOIN taskemp_archive te 
+      ON te.taskid = t.id
         WHERE p.sales_order = ?
-          AND p.ProjectName = ?
-        ORDER BY te.created_at DESC
-        LIMIT 1;
+      AND p.ProjectName = ?
+      ORDER BY te.created_at DESC
+      LIMIT 1;
     `;
 
     db.query(query, [salesOrderNumber, projectName], (error, results) => {
@@ -188,12 +186,15 @@ exports.archiveProjectEmployeeLastTask = (req, res) => {
         });
       }
 
+
+
+
       return res.status(200).json({
         success: true,
         results: {
           salesOrderNumber,
-        last_created_at: lastCreatedAt,
-        projectName
+          last_created_at: lastCreatedAt,
+          projectName
         }
       });
     });

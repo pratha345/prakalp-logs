@@ -118,32 +118,42 @@ const SettingsProfile = ({
         )}
 
         {/* Add Task */}
-        <button
-          className="dropdown-item d-flex align-items-center"
-          onClick={handleItemClick(handleOpenAddTaskDialog)}
-        >
-          <div className="mr-3">
-            <div className="icon-circle bg-warning">
-              <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
-            </div>
-          </div>
-          <div>Add Task</div>
-        </button>
-        <hr />
 
-        {/* Assign Task */}
-        <button
-          className="dropdown-item d-flex align-items-center"
-          onClick={handleItemClick(handleOpenAssignTaskDialog)}
-        >
-          <div className="mr-3">
-            <div className="icon-circle bg-warning">
-              <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
-            </div>
-          </div>
-          <div>Assign Task</div>
-        </button>
-        <hr />
+        {!isArchiveView && (
+          <>
+            <button
+              className="dropdown-item d-flex align-items-center"
+              onClick={handleItemClick(handleOpenAddTaskDialog)}
+            >
+              <div className="mr-3">
+                <div className="icon-circle bg-warning">
+                  <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
+                </div>
+              </div>
+              <div>Add Task</div>
+            </button>
+            <hr />
+
+
+            {/* Assign Task */}
+
+
+            <button
+              className="dropdown-item d-flex align-items-center"
+              onClick={handleItemClick(handleOpenAssignTaskDialog)}
+            >
+              <div className="mr-3">
+                <div className="icon-circle bg-warning">
+                  <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
+                </div>
+              </div>
+              <div>Assign Task</div>
+            </button>
+            <hr />
+          </>
+        )}
+
+
 
         {/* Task Overview */}
         <button

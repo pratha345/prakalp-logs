@@ -8,7 +8,7 @@ import { faEye, faEyeSlash, faCopyright, faPencilAlt, faCircleInfo, faTrashAlt, 
 import AssignTaskDialog from '../Navbar/Dropdown/Assign Task/AssignTask';
 import TaskCompletePopup from '../TaskOverview/TaskCompletePopup';
 import { CircularProgress } from '@mui/material';
-
+import { useSelector } from 'react-redux';
 
 function GradientCircularProgress() {
     return (
@@ -42,6 +42,7 @@ function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localSh
     const [taskCompletionTime, setTaskCompletionTime] = useState(null);
     const [selectedTimingId, setSelectedTimingId] = useState(null);
 
+    const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
 
     const cache = {
         taskDetails: null,
@@ -122,7 +123,7 @@ function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localSh
     useEffect(() => {
         const assignBy = employee.id;
         const projectName = project.projectName;
-        if (!cache.taskDetails) {fetchTaskDetails(assignBy, projectName);}
+        if (!cache.taskDetails) { fetchTaskDetails(assignBy, projectName); }
         const uniqueDates = [...new Set(dates.map(date => date.ymdDate))];
         uniqueDates.forEach(date => fetchTaskTimings(assignBy, projectName, date));
     }, [dates]);
@@ -149,9 +150,9 @@ function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localSh
             const token = localStorage.getItem('token');
             const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/taskInfoDialog`, {
                 token,
-                taskId:taskInfo.taskId,
+                taskId: taskInfo.taskId,
             });
-            
+
             setTaskInfoDetails(response.data);
         } catch (error) {
             console.error('Failed to fetch task details:', error);
@@ -201,7 +202,7 @@ function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localSh
 
     const uniqueTasks = useMemo(() => taskDetails.tasks.filter(
         (task, index, self) => index === self.findIndex(t => t.id === task.id)
-    ), [taskDetails.tasks]);   
+    ), [taskDetails.tasks]);
 
 
     return (
@@ -286,7 +287,7 @@ function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localSh
                                             </td>
                                         ))}
                                     </tr>
-                                    {assignTaskOpen && (
+                                    {assignTaskOpen && !isArchiveView && (
                                         <AssignTaskDialog key="assign_task" open={assignTaskOpen} onClose={handleCloseAssignTaskDialog} />
                                     )}
                                 </tbody>

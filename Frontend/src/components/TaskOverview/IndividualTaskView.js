@@ -42,6 +42,8 @@ const IndividualTaskView = ({
   taskDetailsWidth,
   onSaveFetchProjects,
 }) => {
+
+  console.log("IndividualTaskView 🔥🔥", dates);
   const [localShowTimeDetails, setLocalShowTimeDetails] = useState(false);
   const [taskInfoDialogOpen, setTaskInfoDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState({});
@@ -66,7 +68,7 @@ const IndividualTaskView = ({
 
   const { allProjects } = useSelector((state) => state.task_overview);
 
-  const  isArchiveValue  = useSelector((state) => state.task_overview.isArchiveView)
+  const isArchiveValue = useSelector((state) => state.task_overview.isArchiveView)
 
   const location = useLocation();
   const currentPage =
@@ -75,6 +77,9 @@ const IndividualTaskView = ({
   const handleAssignTaskModal = () => {
     setAssignTaskDialogOpen(true);
   };
+
+
+  console.log("DATES ARE", dates);
 
   const seconds2hrmin = (ss) => {
     const h = Math.floor(ss / 3600); // Total hours
@@ -227,7 +232,6 @@ const IndividualTaskView = ({
     setAssignTaskDialogOpen(false);
   };
 
-  console.log("isArchivValue", isArchiveValue);
   return (
     <div
       className="task-container"
@@ -277,7 +281,7 @@ const IndividualTaskView = ({
                 ? `${task.taskName.slice(0, 39)}...`
                 : task.taskName}
             </h6>
-            {(userData.Type === "Admin" || userData.Type === "Team Leader") && (
+            {(userData.Type === "Admin" || userData.Type === "Team Leader") && (!isArchiveValue) && (
               <FontAwesomeIcon
                 icon={faTrashAlt}
                 title="Delete Task"
@@ -292,7 +296,9 @@ const IndividualTaskView = ({
                 onClick={handleOpenDeleteTaskDialog}
               />
             )}
-            <FontAwesomeIcon
+
+            {
+              !isArchiveValue && ( <FontAwesomeIcon
               icon={faPencilAlt}
               title="Edit Task"
               style={{
@@ -304,7 +310,10 @@ const IndividualTaskView = ({
               }}
               onClick={handleOpenEditTaskDialog}
             />
-            {task.taskStatus === "1" && (
+              )
+            }
+        
+            {(task.taskStatus === "1" && !isArchiveValue) && (
               <FontAwesomeIcon
                 icon={faCopyright}
                 color="#1cc88a"
@@ -379,7 +388,7 @@ const IndividualTaskView = ({
             />
           )}
 
-          {taskCompleteOpen && (
+          {taskCompleteOpen && !isArchiveValue && (
             <TaskCompletePopup
               open={taskCompleteOpen}
               task={task}
@@ -391,7 +400,7 @@ const IndividualTaskView = ({
               fetchTaskTimings={fetchTaskTimings}
             />
           )}
-          {assignTaskDialogOpen && (
+          {assignTaskDialogOpen && !isArchiveValue && (
             <AssignTaskDialog
               open={assignTaskDialogOpen}
               onClose={handleCloseAssignTaskDialog}

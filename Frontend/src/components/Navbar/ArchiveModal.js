@@ -112,7 +112,6 @@ const ArchiveModal = ({ open, onClose }) => {
     }
   }
 
-  console.log("selected project", selectedProjectSalesOrder);
   if (!open) return null;
 
   return (

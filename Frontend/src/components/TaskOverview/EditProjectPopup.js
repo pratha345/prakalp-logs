@@ -3,9 +3,10 @@ import { Dialog, DialogTitle, DialogContent, DialogActions, TextField, FormContr
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
-import { setIsArchiveView } from '../../services/redux/taskOverviewSlice';
 import { useDispatch } from 'react-redux';
+import ArchiveProjectConfirmModal from './ArchiveProjectConfirmModal';
 import axios from 'axios';
+import UnArchiveProjectConfirmModal from './UnArchiveProjectConfirmModal';
 
 const theme = createTheme({
   typography: {
@@ -17,6 +18,9 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
   const [salesOrder, setSalesOrder] = useState('');
   const [projectName, setProjectName] = useState('');
   const [projectId, setProjectId] = useState('');
+
+  const [archiveProjectModal, setArchiveProjectModal] = useState(false);
+  const [unarchiveProjectModal, setUnarchiveProjectModal] = useState(false);
   const [projectStatus, setProjectStatus] = useState({
     planning: false,
     execution: false,
@@ -25,11 +29,9 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
   });
 
 
-  const dispatch = useDispatch();
   const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
   const isAdmin = useSelector((state) => state.task_overview.isAdmin);
 
-  const [unarchiveValue, setUnArchiveValue] = useState(true);
 
 
 
@@ -138,49 +140,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
 
 
 
-
-
-  const handleUnArchiveProjectsOnSave = async () => {
-    try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_BASE_URL}/archiveProjects?archive=false`,
-        { salesOrderNumber: salesOrder }
-      );
-
-
-
-      if (response.status === 200) {
-        toast.success("Successfully unarchived the project");
-        onSaveFetchProjects();
-        handleClose();
-      }
-
-    } catch (error) {
-      toast.error("Something went wrong");
-    }
-  }
-
-
-
-  const handleArchiveProjectsOnSave = async () => {
-    try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_BASE_URL}/archiveProjects?archive=true`,
-        { salesOrderNumber: salesOrder }
-      );
-
-
-
-      if (response.status === 200) {
-        toast.success("Successfully archived the project")
-        onSaveFetchProjects();
-        handleClose();
-      }
-
-    } catch (error) {
-      toast.error("Something went wrong");
-    }
-  }
+  console.log("Project Details", projectDetails);
 
 
   return (
@@ -388,7 +348,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                     color: 'white',
                     width: window.innerWidth < 500 ? '100%' : 'auto',
                   }}
-                  onClick={handleArchiveProjectsOnSave}
+                  onClick={() => setArchiveProjectModal(true)}
                   color="primary"
                 >
                   Archive Project
@@ -409,7 +369,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                   color: "white",
                   width: window.innerWidth < 500 ? "100%" : "auto",
                 }}
-                onClick={handleUnArchiveProjectsOnSave}
+                onClick={() => setUnarchiveProjectModal(true)}
               >
                 Unarchive Project
               </Button>
@@ -428,6 +388,36 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
               Save
             </Button>
           )}
+
+
+          {
+            archiveProjectModal && (
+              <ArchiveProjectConfirmModal
+                isOpen={archiveProjectModal}
+                onClose={() => setArchiveProjectModal(false)}
+                projectDetails={projectDetails}
+                salesOrder={salesOrder}
+                onSaveFetchProjects={onSaveFetchProjects}
+                setArchiveProjectModal={setArchiveProjectModal}
+                closeEditProjectPopup={handleClose}
+              />
+            )
+          }
+
+
+          {
+            unarchiveProjectModal && (
+              <UnArchiveProjectConfirmModal
+                isOpen={unarchiveProjectModal}
+                onClose={() => setUnarchiveProjectModal(false)}
+                projectDetails={projectDetails}
+                salesOrder={salesOrder}
+                setUnarchiveProjectModal={setUnarchiveProjectModal}
+                onSaveFetchProjects={onSaveFetchProjects}
+                closeEditProjectPopup={handleClose}
+              />
+            )
+          }
 
 
         </DialogActions>

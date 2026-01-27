@@ -72,8 +72,17 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
   };
 
 
+  // Sync selectedDate with startDate prop from parent
   useEffect(() => {
-    if (!isArchiveView) return;
+    setSelectedDate(startDate);
+  }, [startDate]);
+
+  useEffect(() => {
+    if (!isArchiveView) {
+      // Clear the data when leaving archive view
+      dispatch(setEmployeeTaskLastDate(null));
+      return;
+    }
 
     const fetchArchiveProjectEmployeeLastTask = async () => {
       try {
@@ -96,7 +105,6 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
 
     fetchArchiveProjectEmployeeLastTask();
   }, [isArchiveView, salesOrderNumber, archiveProjectName]);
-
 
   const handleOpenAddEmployeeModal = () => {
     setShowMenuDropdown(false);
@@ -144,6 +152,7 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
   const handleOpenArchiveModal = () => {
     setShowMenuDropdown(false);
     setArchiveModalOpen(true);
+    navigate("/task");
   };
   const handleCloseArchiveModal = () => {
     setArchiveModalOpen(false);
@@ -255,8 +264,9 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
           />
         </button>
         {
-          location.pathname === "/employeeOverview" ? undefined :
-            <SearchBar data={searchData} loading={loading} setLoading={setLoading} setSearchProject={setSearchProject} openSearchBar={openSearchBar} setOpenSearchBar={setOpenSearchBar} />
+          location.pathname === "/employeeOverview" || location.pathname === "/project" ? undefined :
+
+            (!isArchiveView && <SearchBar data={searchData} loading={loading} setLoading={setLoading} setSearchProject={setSearchProject} openSearchBar={openSearchBar} setOpenSearchBar={setOpenSearchBar} />)
         }
 
         {showMobileMenu && (
@@ -406,8 +416,18 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
             </LocalizationProvider>
             {location.pathname === "/task" ? (
               <div className="navbar_icon">
-                <Link title='Employee Overview' to="/employeeOverview"><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='black' /></Link>
-                <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='black' /></Link>
+                {
+
+                  isArchiveView === false && (
+                    <>
+                      <Link title='Employee Overview' to="/employeeOverview"><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='black' /></Link>
+                      <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='black' /></Link>
+
+                    </>
+
+                  )
+
+                }
               </div>
             ) : location.pathname === "/employeeOverview" ? (
               <div className="navbar_icon">
@@ -469,7 +489,10 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
               <AssignTaskDialog open={assignTaskDialogOpen} onClose={handleCloseAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} fetchTaskDetails={fetchTaskDetails} />
               <AssignMultipleTaskDialog open={multiAssignTaskDialogOpen} onClose={handleCloseMultiAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} />
               <AddNewProject open={addProjectDialogOpen} onClose={handleCloseAddProjectDialog} onSaveFetchProjects={onSaveFetchProjects} />
-              <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
+
+              {!isArchiveView && (
+                <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
+              )}
               <LogsDownloadPopup open={logsDownloadPopupOpen} handleClose={handleCloseLogsDownloadPopup} />
             </div>
             <div className='dropdown'>
@@ -635,7 +658,7 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
               renderInput={(params) => <TextField {...params} />}
             />
           </LocalizationProvider>
-          {location.pathname === "/task" ? (
+          {location.pathname === "/task" && !isArchiveView ? (
             <div className="navbar_icon">
               <Link title='Employee Overview' to="/employeeOverview"><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
               <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
@@ -676,7 +699,9 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
             <AssignTaskDialog open={assignTaskDialogOpen} onClose={handleCloseAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} fetchTaskDetails={fetchTaskDetails} />
             <AssignMultipleTaskDialog open={multiAssignTaskDialogOpen} onClose={handleCloseMultiAssignTaskDialog} onSaveFetchProjects={onSaveFetchProjects} />
             <AddNewProject open={addProjectDialogOpen} onClose={handleCloseAddProjectDialog} onSaveFetchProjects={onSaveFetchProjects} />
-            <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
+            {!isArchiveView && (
+              <AddTaskModal open={addTaskDialogOpen} onClose={handleCloseAddTaskDialog} onSaveFetchProjects={onSaveFetchProjects} onTaskSaved={onTaskSaved} />
+            )}
             <LogsDownloadPopup open={logsDownloadPopupOpen} handleClose={handleCloseLogsDownloadPopup} />
             <ArchiveModal open={archiveModalOpen} onClose={handleCloseArchiveModal} />
           </div>

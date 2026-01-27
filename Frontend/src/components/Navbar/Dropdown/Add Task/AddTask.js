@@ -139,10 +139,6 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       return;
     }
 
-
-
-
-
     try {
 
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
@@ -163,11 +159,11 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       });
 
 
-
       if (response.data === 'Success') {
         onSaveFetchProjects();
         onTaskSaved();
         toast.success('Task added successfully!');
+        onClose();
       } else if (response.data === 'Last Task exist') {
         toast.warning('Already Last Task exists');
       }

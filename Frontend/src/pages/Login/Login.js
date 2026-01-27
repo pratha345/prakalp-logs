@@ -126,7 +126,6 @@ function Login() {
         // Save filterState in localStorage
         localStorage.setItem("filterState", JSON.stringify(filterState));
 
-        console.log("user data", userData);
 
         if (userData[0].Type !== "Employee") {
           localStorage.setItem("filterStateAdmin", JSON.stringify(filterState));

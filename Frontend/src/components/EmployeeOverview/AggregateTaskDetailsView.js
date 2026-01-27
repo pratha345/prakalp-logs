@@ -4,7 +4,7 @@ import { getUserDataFromToken } from "../../utils/tokenUtils";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import AddTaskModal from "../Navbar/Dropdown/Add Task/AddTask";
-
+import { useSelector } from "react-redux";
 function AggregateTaskDetailsView({
   project,
   employee,
@@ -24,6 +24,9 @@ function AggregateTaskDetailsView({
   });
 
   const user = useMemo(() => getUserDataFromToken(), []);
+
+  const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
+
 
   // same UI — just helper is outside return so ESLint stops crying
   const seconds2hrmin = useCallback((ss) => {
@@ -109,7 +112,7 @@ function AggregateTaskDetailsView({
   const handleOpenAddTaskDialog = () => setAddTaskDialogOpen(true);
   const handleCloseAddTaskDialog = () => setAddTaskDialogOpen(false);
 
-const handleTaskSaved = () => {
+  const handleTaskSaved = () => {
     const assignBy = user.id;
     const assignRole = user.Type;
     const projectName = project.projectName;
@@ -282,13 +285,18 @@ const handleTaskSaved = () => {
         </td>
       ))}
 
-      <AddTaskModal
-        projectName={project.projectName}
-        open={addTaskDialogOpen}
-        onClose={handleCloseAddTaskDialog}
-        onSaveFetchProjects={fetchProjects}
-        onTaskSaved={handleTaskSaved}
-      />
+
+      {!isArchiveView && (
+        <AddTaskModal
+          projectName={project.projectName}
+          open={addTaskDialogOpen}
+          onClose={handleCloseAddTaskDialog}
+          onSaveFetchProjects={fetchProjects}
+          onTaskSaved={handleTaskSaved}
+        />
+      )}
+
+
     </div>
   );
 }

@@ -71,7 +71,6 @@ const AssignTaskDialog = ({
 
   const handleSave = () => {
 
-    console.log("handle save");
     const checkEmployeeSelected = employees.every((element) => element.checked === false);
 
 
@@ -131,7 +130,6 @@ const AssignTaskDialog = ({
     };
 
 
-    console.log("PAYLOAD IS", payload);
 
     axios
       .post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, payload)

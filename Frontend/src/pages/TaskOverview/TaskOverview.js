@@ -14,7 +14,6 @@ import axios from "axios";
 import funnel from "../../assets/images/icons/Funnel.svg";
 import funnelFilled from "../../assets/images/icons/FunnelFilled.svg";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
-import { fetchEmployees } from "../../services/redux/taskOverviewSlice.js";
 import DownloadLogsAllEmployeePerProjectModal from "../../components/TaskOverview/DownloadLogsAllEmployeePerProjectModal.js";
 import {
   closeDownloadLogsModal,
@@ -33,12 +32,9 @@ import { useNavigate } from "react-router-dom";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import PendingTask from "../../components/TaskOverview/PendingTask.js";
 import Pagination from '@mui/material/Pagination';
-import { Stack } from "@mui/material";
-import SearchBar from "../../components/Navbar/SearchBar/SearchBar.js";
-import { setIsArchiveView } from "../../services/redux/taskOverviewSlice.js";
-import { setSelectedProjectSalesOrder } from "../../services/redux/taskOverviewSlice.js";
-import { constructFromSymbol } from "date-fns/constants";
+
 import { istConvertor } from "../../handler.js";
+import { useMemo } from "react";
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -137,8 +133,6 @@ function TaskOverview() {
 
   const employeeTaskLastDate = useSelector((state) => state.task_overview.employeeTaskLastDate);
 
-
-
   const userData = getUserDataFromToken();
   const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
 
@@ -151,10 +145,6 @@ function TaskOverview() {
   }, []);
 
   const fetchProjects = useCallback(async (filters = filterOptions, currentPage = page) => {
-    console.log("=== FETCH PROJECTS CALLED ===");
-    console.log("isArchiveView:", isArchiveView);
-    console.log("Page:", currentPage);
-    console.log("Filters:", filters);
 
     const superUserRoles = new Set(["Admin", "Team Leader"]);
     const normalizedEmail = userData?.Type;
@@ -187,7 +177,7 @@ function TaskOverview() {
       };
 
 
-      console.log("Request body:", requestBody);
+
 
 
       const response = await axios.post(
@@ -196,9 +186,8 @@ function TaskOverview() {
       );
 
 
-      const data = response.data; // 👈 THIS is the payload
+      const data = response.data;
 
-      console.log("Response data:", data);
 
       if (data.message === "No Task Assign") {
         setNoTaskMessage(data.message);
@@ -230,13 +219,11 @@ function TaskOverview() {
   useEffect(() => {
     setLoading(true);
     fetchProjects(filterOptions, page);
-    console.log("selectedProjectSalesOrder", selectedProjectSalesOrder);
   }, [fetchProjects, page, filterOptions]);
 
   // Effect for isArchiveView changes
   useEffect(() => {
     if (isArchiveView !== undefined) {
-      console.log("Archive view changed to:", isArchiveView);
       // Clear projects and reset to first page
       setProjects([]);
       setPage(1);
@@ -310,20 +297,30 @@ function TaskOverview() {
   const [startDate, setStartDate] = useState(today);
 
 
+  const employeeTaskLastDateAsiaFormat = useMemo(() => {
+    if (!employeeTaskLastDate) return null;
+    return new Date(istConvertor(employeeTaskLastDate));
+  }, [employeeTaskLastDate]);
 
   useEffect(() => {
-    if (isArchiveView) {
-      const employeeTaskLastDateAsiaFormat = new Date(istConvertor(employeeTaskLastDate));
+    if (isArchiveView && employeeTaskLastDateAsiaFormat) {
       setStartDate(employeeTaskLastDateAsiaFormat);
     } else {
       setStartDate(today);
     }
-  }, [isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate])
-
+  }, [isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate]);
 
   useEffect(() => {
     const newDates = [];
-    const baseDate = new Date(today);
+
+    // Determine base date based on archive view
+    let baseDate;
+    if (isArchiveView && employeeTaskLastDateAsiaFormat) {
+      baseDate = new Date(employeeTaskLastDateAsiaFormat);
+    } else {
+      baseDate = new Date(today);
+    }
+
     baseDate.setUTCHours(0, 0, 0, 0);
 
     for (let i = 0; i < 7; i++) {
@@ -346,7 +343,7 @@ function TaskOverview() {
     }
 
     setDates(newDates);
-  }, [startDateIndex]);
+  }, [startDateIndex, isArchiveView, employeeTaskLastDate]); // Add dependencies
 
   const handleExpandTasks = useCallback((projectId) => {
     setExpandedProjects((prevState) => ({
@@ -535,6 +532,9 @@ function TaskOverview() {
     setLoading(true);
   }, []);
 
+
+
+
   return (
     <div>
       {/* Archive switching overlay */}
@@ -639,20 +639,25 @@ function TaskOverview() {
                   }}
                 >
                   Projects
-                  <img
-                    title="Filter & Sort projects"
-                    src={isFunnelFilled ? funnelFilled : funnel}
-                    className="taskeye"
-                    alt="Funnel Icon"
-                    style={{
-                      float: "right",
-                      zIndex: "2",
-                      height: "1.4rem",
-                      marginRight: "0.5rem",
-                      cursor: "pointer",
-                    }}
-                    onClick={handleOpenFilterProjectDialog}
-                  />
+
+
+                  {!isArchiveView && (
+                    <img
+                      title="Filter & Sort projects"
+                      src={isFunnelFilled ? funnelFilled : funnel}
+                      className="taskeye"
+                      alt="Funnel Icon"
+                      style={{
+                        float: "right",
+                        zIndex: "2",
+                        height: "1.4rem",
+                        marginRight: "0.5rem",
+                        cursor: "pointer",
+                      }}
+                      onClick={handleOpenFilterProjectDialog}
+                    />
+                  )}
+
                 </th>
                 <th
                   ref={taskDetailsRef}
@@ -691,7 +696,17 @@ function TaskOverview() {
                   currentDate.setHours(0, 0, 0, 0);
 
                   const isSunday = currentDate.getDay() === 0;
-                  const isToday = currentDate.getTime() === today.getTime();
+
+                  // In archive view, highlight the employee's last task date
+                  // In normal view, highlight today's date
+                  let isHighlightDate = false;
+                  if (isArchiveView && employeeTaskLastDateAsiaFormat) {
+                    const lastTaskDate = new Date(employeeTaskLastDateAsiaFormat);
+                    lastTaskDate.setHours(0, 0, 0, 0);
+                    isHighlightDate = currentDate.getTime() === lastTaskDate.getTime();
+                  } else {
+                    isHighlightDate = currentDate.getTime() === today.getTime();
+                  }
 
                   return (
                     <th
@@ -699,7 +714,7 @@ function TaskOverview() {
                       key={index}
                       className={isSunday ? "th1th" : `th${date.day}`}
                       style={{
-                        backgroundColor: isToday
+                        backgroundColor: isHighlightDate
                           ? "rgba(4, 255, 0, 0.98)"
                           : isSunday
                             ? "red"
@@ -870,7 +885,7 @@ function TaskOverview() {
               )}
             </tbody>
           </table>
-          {showAddTaskModal && (
+          {showAddTaskModal && !isArchiveView && (
             <AddTaskModal
               open={showAddTaskModal}
               onClose={handleCloseAddTaskModal}
