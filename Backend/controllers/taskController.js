@@ -41,7 +41,7 @@ exports.createTask = (req, res) => {
     db.query(sql, [ProjectName], (err, result) => {
         if (err) {
             console.error("Error executing SQL:", err);
-            res.status(500).send("Error");
+            return res.status(500).send("Error");
         } else {
             if (result.length > 0) {
                 const lasttaskchange = req.body.lasttaskchange || 0;
@@ -53,21 +53,21 @@ exports.createTask = (req, res) => {
                         (err, result) => {
                             if (err) {
                                 console.error("Error updating project:", err);
-                                res.status(500).send("Error");
+                                return res.status(500).send("Error");
                             } else {
                                 insertTask();
                             }
                         }
                     );
                 } else {
-                    res.send("Last Task exist");
+                    return res.send("Last Task exist");
                 }
             } else {
                 let updateProjectSql = `UPDATE projects SET lasttask = ? WHERE ProjectName = ?`;
                 db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
                     if (err) {
                         console.error("Error updating project:", err);
-                        res.status(500).send("Error");
+                        return res.status(500).send("Error");
                     } else {
                         insertTask();
                     }
@@ -131,7 +131,7 @@ exports.createTask = (req, res) => {
                                     return res.status(500).send("Error");
                                 }
                                 handleTaskAssignment(taskId);
-                                res.status(200).send("Success")
+                                return res.status(200).send("Success")
                             }
                         );
                     } else {
@@ -142,7 +142,7 @@ exports.createTask = (req, res) => {
                                 return res.status(500).send("Error");
                             }
                             handleTaskAssignment(taskId);
-                            res.status(200).send("Success");
+                            return res.status(200).send("Success");
                         });
                     }
                 }
@@ -175,7 +175,6 @@ exports.createTask = (req, res) => {
                     sendEmailNotification(employeeEmails, TaskName, taskdetails, ProjectName, assignDate, hrAssign, minAssign, selectedEmployees);
                 }
 
-                res.send("Success");
 
             });
         }
@@ -199,7 +198,7 @@ exports.createTask = (req, res) => {
             );
         } else {
             // If Empemail is "Selectedemp" but no selectedEmployees array
-            res.status(400).send("No employees selected");
+            return res.status(400).send("No employees selected");
         }
     }
 

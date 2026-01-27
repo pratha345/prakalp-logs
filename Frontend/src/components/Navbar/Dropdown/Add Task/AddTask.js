@@ -163,7 +163,6 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
         onSaveFetchProjects();
         onTaskSaved();
         toast.success('Task added successfully!');
-        onClose();
       } else if (response.data === 'Last Task exist') {
         toast.warning('Already Last Task exists');
       }
@@ -177,6 +176,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       console.error('Error saving task:', error);
     } finally {
       resetForm();
+      onClose();
     }
   };
 
