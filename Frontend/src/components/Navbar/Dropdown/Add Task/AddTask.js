@@ -139,10 +139,6 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       return;
     }
 
-
-
-
-
     try {
 
       const response = await axios.post(`${process.env.REACT_APP_API_BASE_URL}/createTask`, {
@@ -163,7 +159,6 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       });
 
 
-
       if (response.data === 'Success') {
         onSaveFetchProjects();
         onTaskSaved();
@@ -181,6 +176,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
       console.error('Error saving task:', error);
     } finally {
       resetForm();
+      onClose();
     }
   };
 

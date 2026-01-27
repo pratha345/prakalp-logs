@@ -2,13 +2,15 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
-import './bootstrap.min.css'; 
+import './bootstrap.min.css';
 import { ToastContainer } from 'react-toastify'; // Import ToastContainer
 import 'react-toastify/dist/ReactToastify.css';
 import { Provider } from 'react-redux';
-import { store } from './services/redux/store';
+import { store, persistor } from './services/redux/store';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { PersistGate } from 'redux-persist/integration/react';
+
 
 const theme = createTheme({
   typography: {
@@ -22,9 +24,12 @@ root.render(
     <Provider store={store}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <App />
+        <PersistGate loading={null} persistor={persistor}>
+          <App />
+
+        </PersistGate>
       </ThemeProvider>
     </Provider>
-    <ToastContainer autoClose={1000}/>
+    <ToastContainer autoClose={1000} />
   </React.StrictMode>
 );

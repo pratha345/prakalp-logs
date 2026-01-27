@@ -8,7 +8,8 @@ import { Buffer } from "buffer";
 import "./Login.css";
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 import { toast } from "react-toastify";
-
+import { setIsAdmin } from "../../services/redux/taskOverviewSlice";
+import { useDispatch } from "react-redux";
 
 function Login() {
   const [password, setPassword] = useState("");
@@ -16,6 +17,9 @@ function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
+
+
+  const dispatch = useDispatch();
 
   useEffect(() => {
     const savedEmail = localStorage.getItem("savedEmail");
@@ -41,8 +45,12 @@ function Login() {
   };
 
   const generateToken = (userData) => {
+
+    const isAdmin = userData[0]?.Type === "Admin";
     const userDataString = JSON.stringify(userData);
     const token = Buffer.from(userDataString).toString("base64");
+    dispatch(setIsAdmin(isAdmin));
+
     localStorage.setItem("token", token);
   };
 
@@ -117,6 +125,7 @@ function Login() {
 
         // Save filterState in localStorage
         localStorage.setItem("filterState", JSON.stringify(filterState));
+
 
         if (userData[0].Type !== "Employee") {
           localStorage.setItem("filterStateAdmin", JSON.stringify(filterState));

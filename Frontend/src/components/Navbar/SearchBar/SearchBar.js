@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import axios from "axios";
-import Fuse from "fuse.js";
 import {
   Container,
   Input,
@@ -24,7 +23,7 @@ const SearchBar = ({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [projects, setProjects] = useState([]);
-  const [manuallyClosed, setManuallyClosed] = useState(false); // Track manual close
+  const [manuallyClosed, setManuallyClosed] = useState(false);
 
   const searchRef = useRef(null);
   const employeeId = 88;
@@ -50,37 +49,81 @@ const SearchBar = ({
     return () => clearInterval(interval);
   }, []);
 
-  // Prepare data for Fuse
-  const filteredData = useMemo(() => {
-    return projects.map((project) => ({
-      projectName: project.projectName,
-      projectSalesOrder: project.projectSalesOrder
-    }));
+  // Prepare deduplicated data
+  const uniqueProjects = useMemo(() => {
+    const seen = new Set();
+    return projects.filter(project => {
+      // Create unique key combining name and sales order
+      const key = `${project.projectName.toLowerCase()}-${project.projectSalesOrder}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
   }, [projects]);
 
-  const fuse = useMemo(() => {
-    return new Fuse(filteredData, {
-      keys: ["projectName", "projectSalesOrder"],
-      threshold: 0.3
-    });
-  }, [filteredData]);
+  // Custom 100% accurate search function
+  const searchProjects = useMemo(() => {
+    return (searchQuery) => {
+      if (!searchQuery.trim()) return [];
+
+      const normalizedQuery = searchQuery.toLowerCase().trim();
+      
+      // Exact match first
+      const exactMatches = uniqueProjects.filter(project =>
+        project.projectName.toLowerCase() === normalizedQuery ||
+        project.projectSalesOrder.toLowerCase() === normalizedQuery
+      );
+
+      // Starts with match
+      const startsWithMatches = uniqueProjects.filter(project =>
+        (project.projectName.toLowerCase().startsWith(normalizedQuery) ||
+        project.projectSalesOrder.toLowerCase().startsWith(normalizedQuery)) &&
+        !exactMatches.includes(project)
+      );
+
+      // Contains match (word boundary preferred)
+      const containsMatches = uniqueProjects.filter(project => {
+        const projectNameLower = project.projectName.toLowerCase();
+        const salesOrderLower = project.projectSalesOrder.toLowerCase();
+        
+        // Check if query matches word boundaries
+        const wordBoundaryRegex = new RegExp(`\\b${normalizedQuery}`, 'i');
+        const matchesWordBoundary = 
+          wordBoundaryRegex.test(project.projectName) ||
+          wordBoundaryRegex.test(project.projectSalesOrder);
+
+        const matchesContains = 
+          projectNameLower.includes(normalizedQuery) ||
+          salesOrderLower.includes(normalizedQuery);
+
+        return (matchesWordBoundary || matchesContains) &&
+          !exactMatches.includes(project) &&
+          !startsWithMatches.includes(project);
+      });
+
+      // Combine results in priority order
+      return [...exactMatches, ...startsWithMatches, ...containsMatches].slice(0, 10);
+    };
+  }, [uniqueProjects]);
 
   // Search effect
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
       setOpenSearchBar(false);
-      setManuallyClosed(false); // reset manual close when input cleared
+      setManuallyClosed(false);
       return;
     }
 
-    const output = fuse.search(query).map((r) => r.item);
-    setResults(output);
+    const searchResults = searchProjects(query);
+    setResults(searchResults);
 
     if (!manuallyClosed) {
-      setOpenSearchBar(output.length > 0);
+      setOpenSearchBar(searchResults.length > 0);
     }
-  }, [query, fuse, manuallyClosed, setOpenSearchBar]);
+  }, [query, searchProjects, manuallyClosed, setOpenSearchBar]);
 
   // Close suggestions on outside click
   useEffect(() => {
@@ -100,38 +143,43 @@ const SearchBar = ({
   // Input handlers
   const handleInputChange = (e) => {
     setQuery(e.target.value);
-    setManuallyClosed(false); // allow suggestions to open again
+    setManuallyClosed(false);
   };
 
   const handleSuggestionClick = (item) => {
     setQuery(item.projectName);
     setOpenSearchBar(false);
     setSearchProject(item.projectName);
+    setManuallyClosed(true);
+    setLoading(true);
   };
 
   const handleClear = () => {
     setQuery("");
     setResults([]);
-    setSearchProject(query);
+    setSearchProject("");
     setOpenSearchBar(false);
     setManuallyClosed(false);
-
+    setLoading(true);
   };
 
   const handleKeyPress = (e) => {
     if (e.key === "Enter") {
       setOpenSearchBar(false);
-      setSearchProject(query);
+      setManuallyClosed(true);
+      
       if (results.length > 0) {
-        setQuery(results[0].projectName);
+        const selectedProject = results[0].projectName;
+        setQuery(selectedProject);
+        setSearchProject(selectedProject);
+      } else {
+        setSearchProject(query);
       }
       setLoading(true);
     }
     if (e.key === "Escape") {
       setOpenSearchBar(false);
       setManuallyClosed(true);
-      setSearchProject(query);
-    
     }
   };
 
@@ -151,12 +199,17 @@ const SearchBar = ({
 
       {openSearchBar && results.length > 0 && (
         <SuggestionsBox>
-          {results.map((item) => (
+          {results.map((item, index) => (
             <SuggestionItem
-              key={item.projectSalesOrder}
+              key={`${item.projectSalesOrder}-${index}`}
               onClick={() => handleSuggestionClick(item)}
             >
-              {item.projectName}
+              <div style={{ fontWeight: 600, marginBottom: '2px' }}>
+                {item.projectName}
+              </div>
+              <div style={{ fontSize: '0.85em', color: '#666' }}>
+                SO: {item.projectSalesOrder}
+              </div>
             </SuggestionItem>
           ))}
         </SuggestionsBox>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Navbar from "../../components/Navbar/Navbar";
 import "../../pages/TaskOverview/TaskOverview.css";
@@ -14,8 +14,6 @@ import axios from "axios";
 import funnel from "../../assets/images/icons/Funnel.svg";
 import funnelFilled from "../../assets/images/icons/FunnelFilled.svg";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
-import { useSelector } from "react-redux";
-import { fetchEmployees } from "../../services/redux/taskOverviewSlice.js";
 import DownloadLogsAllEmployeePerProjectModal from "../../components/TaskOverview/DownloadLogsAllEmployeePerProjectModal.js";
 import {
   closeDownloadLogsModal,
@@ -34,8 +32,9 @@ import { useNavigate } from "react-router-dom";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import PendingTask from "../../components/TaskOverview/PendingTask.js";
 import Pagination from '@mui/material/Pagination';
-import { Stack } from "@mui/material";
-import SearchBar from "../../components/Navbar/SearchBar/SearchBar.js";
+
+import { istConvertor } from "../../handler.js";
+import { useMemo } from "react";
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -73,7 +72,6 @@ const getBackgroundColor = (proj_status) => {
 function TaskOverview() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-
 
   const isDownloadModalOpen = useSelector(
     (state) => state.downloadLogsReducer.isDownloadModalOpen
@@ -129,8 +127,14 @@ function TaskOverview() {
   const [paginationInfo, setPaginationInfo] = useState({});
   const [page, setPage] = useState(1);
   const [searchProject, setSearchProject] = useState("");
+  const [isSwitchingArchive, setIsSwitchingArchive] = useState(false);
+
+  const selectedProjectSalesOrder = useSelector((state) => state.task_overview.selectedProjectSalesOrder);
+
+  const employeeTaskLastDate = useSelector((state) => state.task_overview.employeeTaskLastDate);
 
   const userData = getUserDataFromToken();
+  const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
 
   useEffect(() => {
     const justLoggedIn = sessionStorage.getItem("justLoggedIn");
@@ -142,7 +146,6 @@ function TaskOverview() {
 
   const fetchProjects = useCallback(async (filters = filterOptions, currentPage = page) => {
 
-    console.log("Fetching projects...");
     const superUserRoles = new Set(["Admin", "Team Leader"]);
     const normalizedEmail = userData?.Type;
     const isAdminUser = superUserRoles.has(normalizedEmail);
@@ -167,28 +170,23 @@ function TaskOverview() {
         aToZ: filters.aToZ,
         page: currentPage,
         limit: 12,
-        project_name: searchProject
+        project_name: searchProject,
+        isArchiveView: isArchiveView,
+        selectedProjectSalesOrder: selectedProjectSalesOrder,
+        lastDate: employeeTaskLastDate
       };
 
-      const response = await fetch(
+
+
+
+
+      const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        }
+        requestBody
       );
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const contentType = response.headers.get("Content-Type");
-      const data = contentType && contentType.includes("application/json")
-        ? await response.json()
-        : await response.text();
 
+      const data = response.data;
 
 
       if (data.message === "No Task Assign") {
@@ -196,16 +194,13 @@ function TaskOverview() {
         setProjects([]);
         setPaginationInfo({});
       } else {
-
         setProjects(data?.projects || []);
-
-        // setSearchProjects(filteredData);
-
         setPaginationInfo(data?.pagination || {});
         setNoTaskMessage("");
       }
-    
-  
+
+
+
     } catch (error) {
       console.error("Error:", error);
       setNoTaskMessage("Error loading projects");
@@ -213,13 +208,35 @@ function TaskOverview() {
       setPaginationInfo({});
     } finally {
       setLoading(false);
-    }
-  }, [userData?.Type, searchProject]);
+      setIsSwitchingArchive(false);
 
-  // Remove filterOptions from useEffect dependencies to prevent auto-filtering
+    }
+  }, [userData?.Type, searchProject, isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate]);
+
+
+
+  // Effect for initial load and data changes
   useEffect(() => {
+    setLoading(true);
     fetchProjects(filterOptions, page);
-  }, [page]); // Only fetch when page changes, not when filterOptions change
+  }, [fetchProjects, page, filterOptions]);
+
+  // Effect for isArchiveView changes
+  useEffect(() => {
+    if (isArchiveView !== undefined) {
+      // Clear projects and reset to first page
+      setProjects([]);
+      setPage(1);
+      setIsSwitchingArchive(true);
+      setLoading(true);
+
+      // Use setTimeout to ensure state is fully updated
+
+      fetchProjects(filterOptions, 1);
+
+
+    }
+  }, [isArchiveView]);
 
   useEffect(() => {
     // Only run the loading animation on initial component mount
@@ -263,12 +280,6 @@ function TaskOverview() {
 
 
   useEffect(() => {
-    setLoading(true);
-    fetchProjects();
-    setLoading(false);
-  }, [searchProject])
-
-  useEffect(() => {
     const initialProjectTimeDetails = {};
     projects.forEach((project) => {
       initialProjectTimeDetails[project.projectId] = showTimeDetails;
@@ -278,11 +289,38 @@ function TaskOverview() {
 
   const [dates, setDates] = useState([]);
   const [startDateIndex, setStartDateIndex] = useState(0);
+
+
+
+
+
   const [startDate, setStartDate] = useState(today);
+
+
+  const employeeTaskLastDateAsiaFormat = useMemo(() => {
+    if (!employeeTaskLastDate) return null;
+    return new Date(istConvertor(employeeTaskLastDate));
+  }, [employeeTaskLastDate]);
+
+  useEffect(() => {
+    if (isArchiveView && employeeTaskLastDateAsiaFormat) {
+      setStartDate(employeeTaskLastDateAsiaFormat);
+    } else {
+      setStartDate(today);
+    }
+  }, [isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate]);
 
   useEffect(() => {
     const newDates = [];
-    const baseDate = new Date(today);
+
+    // Determine base date based on archive view
+    let baseDate;
+    if (isArchiveView && employeeTaskLastDateAsiaFormat) {
+      baseDate = new Date(employeeTaskLastDateAsiaFormat);
+    } else {
+      baseDate = new Date(today);
+    }
+
     baseDate.setUTCHours(0, 0, 0, 0);
 
     for (let i = 0; i < 7; i++) {
@@ -305,7 +343,7 @@ function TaskOverview() {
     }
 
     setDates(newDates);
-  }, [startDateIndex]);
+  }, [startDateIndex, isArchiveView, employeeTaskLastDate]); // Add dependencies
 
   const handleExpandTasks = useCallback((projectId) => {
     setExpandedProjects((prevState) => ({
@@ -478,12 +516,10 @@ function TaskOverview() {
     setFilterProjectDialogOpen(false);
   }, []);
 
-  // Updated handleFilterSave - this is the key change
   const handleFilterSave = useCallback((newFilterOptions) => {
-    setPage(1); // Reset to first page when filters change
-    setLoading(true); // Show loader when filters change
+    setPage(1);
+    setLoading(true);
     setFilterOptions(newFilterOptions);
-    // Directly call fetchProjects with the new filters - only when Save is clicked
     fetchProjects(newFilterOptions, 1);
   }, [fetchProjects]);
 
@@ -496,9 +532,38 @@ function TaskOverview() {
     setLoading(true);
   }, []);
 
+
+
+
   return (
     <div>
-      {loading ? (
+      {/* Archive switching overlay */}
+      {isSwitchingArchive && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            backgroundColor: "rgba(0,0,0,0.7)",
+            zIndex: 9999,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            color: "white",
+            fontSize: "1.5rem",
+            flexDirection: "column",
+          }}
+        >
+          <div style={{ marginBottom: "20px" }}>
+            Switching to {isArchiveView ? "Archive" : "Active"} View...
+          </div>
+          <CircularProgress color="inherit" />
+        </div>
+      )}
+
+      {loading && !isSwitchingArchive ? (
         <div
           style={{
             display: "flex",
@@ -532,8 +597,8 @@ function TaskOverview() {
           {showMask && <LoadingMask />}
           {dates.length > 0 && (
             <Navbar
-              loading ={loading}
-              setLoading = {setLoading}
+              loading={loading}
+              setLoading={setLoading}
               setSearchProject={setSearchProject}
               searchData={projects}
               onTodayClick={handleTodayClick}
@@ -574,20 +639,25 @@ function TaskOverview() {
                   }}
                 >
                   Projects
-                  <img
-                    title="Filter & Sort projects"
-                    src={isFunnelFilled ? funnelFilled : funnel}
-                    className="taskeye"
-                    alt="Funnel Icon"
-                    style={{
-                      float: "right",
-                      zIndex: "2",
-                      height: "1.4rem",
-                      marginRight: "0.5rem",
-                      cursor: "pointer",
-                    }}
-                    onClick={handleOpenFilterProjectDialog}
-                  />
+
+
+                  {!isArchiveView && (
+                    <img
+                      title="Filter & Sort projects"
+                      src={isFunnelFilled ? funnelFilled : funnel}
+                      className="taskeye"
+                      alt="Funnel Icon"
+                      style={{
+                        float: "right",
+                        zIndex: "2",
+                        height: "1.4rem",
+                        marginRight: "0.5rem",
+                        cursor: "pointer",
+                      }}
+                      onClick={handleOpenFilterProjectDialog}
+                    />
+                  )}
+
                 </th>
                 <th
                   ref={taskDetailsRef}
@@ -626,7 +696,17 @@ function TaskOverview() {
                   currentDate.setHours(0, 0, 0, 0);
 
                   const isSunday = currentDate.getDay() === 0;
-                  const isToday = currentDate.getTime() === today.getTime();
+
+                  // In archive view, highlight the employee's last task date
+                  // In normal view, highlight today's date
+                  let isHighlightDate = false;
+                  if (isArchiveView && employeeTaskLastDateAsiaFormat) {
+                    const lastTaskDate = new Date(employeeTaskLastDateAsiaFormat);
+                    lastTaskDate.setHours(0, 0, 0, 0);
+                    isHighlightDate = currentDate.getTime() === lastTaskDate.getTime();
+                  } else {
+                    isHighlightDate = currentDate.getTime() === today.getTime();
+                  }
 
                   return (
                     <th
@@ -634,7 +714,7 @@ function TaskOverview() {
                       key={index}
                       className={isSunday ? "th1th" : `th${date.day}`}
                       style={{
-                        backgroundColor: isToday
+                        backgroundColor: isHighlightDate
                           ? "rgba(4, 255, 0, 0.98)"
                           : isSunday
                             ? "red"
@@ -697,7 +777,7 @@ function TaskOverview() {
                         />
                       )}
                       [{project.projectSalesOrder}]
-                      {userData.Type !== "Employee" && (
+                      {(userData.Type !== "Employee" && isArchiveView === false) && (
                         <a
                           className="deleteproj p-1"
                           style={{ float: "right", cursor: "pointer" }}
@@ -805,7 +885,7 @@ function TaskOverview() {
               )}
             </tbody>
           </table>
-          {showAddTaskModal && (
+          {showAddTaskModal && !isArchiveView && (
             <AddTaskModal
               open={showAddTaskModal}
               onClose={handleCloseAddTaskModal}

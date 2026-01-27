@@ -41,7 +41,7 @@ exports.createTask = (req, res) => {
     db.query(sql, [ProjectName], (err, result) => {
         if (err) {
             console.error("Error executing SQL:", err);
-            res.status(500).send("Error");
+            return res.status(500).send("Error");
         } else {
             if (result.length > 0) {
                 const lasttaskchange = req.body.lasttaskchange || 0;
@@ -53,21 +53,21 @@ exports.createTask = (req, res) => {
                         (err, result) => {
                             if (err) {
                                 console.error("Error updating project:", err);
-                                res.status(500).send("Error");
+                                return res.status(500).send("Error");
                             } else {
                                 insertTask();
                             }
                         }
                     );
                 } else {
-                    res.send("Last Task exist");
+                    return res.send("Last Task exist");
                 }
             } else {
                 let updateProjectSql = `UPDATE projects SET lasttask = ? WHERE ProjectName = ?`;
                 db.query(updateProjectSql, [islasttask, ProjectName], (err, result) => {
                     if (err) {
                         console.error("Error updating project:", err);
-                        res.status(500).send("Error");
+                        return res.status(500).send("Error");
                     } else {
                         insertTask();
                     }
@@ -131,6 +131,7 @@ exports.createTask = (req, res) => {
                                     return res.status(500).send("Error");
                                 }
                                 handleTaskAssignment(taskId);
+                                return res.status(200).send("Success")
                             }
                         );
                     } else {
@@ -141,6 +142,7 @@ exports.createTask = (req, res) => {
                                 return res.status(500).send("Error");
                             }
                             handleTaskAssignment(taskId);
+                            return res.status(200).send("Success");
                         });
                     }
                 }
@@ -173,7 +175,6 @@ exports.createTask = (req, res) => {
                     sendEmailNotification(employeeEmails, TaskName, taskdetails, ProjectName, assignDate, hrAssign, minAssign, selectedEmployees);
                 }
 
-                res.send("Success");
 
             });
         }
@@ -197,7 +198,7 @@ exports.createTask = (req, res) => {
             );
         } else {
             // If Empemail is "Selectedemp" but no selectedEmployees array
-            res.status(400).send("No employees selected");
+            return res.status(400).send("No employees selected");
         }
     }
 
@@ -405,6 +406,7 @@ Prakalp Task Management System v2.0
 
 
 exports.taskOverview = (req, res) => {
+
     const token = req.body.token;
     const is_complete = req.body.is_complete;
     const amc = req.body.amc;
@@ -413,6 +415,10 @@ exports.taskOverview = (req, res) => {
     const lessThanTenTasks = req.body.lessThanTenTasks;
     const inactiveprojects = req.body.inactiveprojects;
     const aToZ = req.body.aToZ;
+    const isArchiveView = req.body.isArchiveView || false; // Get archive view flag
+    const selectedProjectSalesOrder = req.body.selectedProjectSalesOrder;
+    const lastDate = req.body.lastDate;
+
     // Pagination parameters
     const page = parseInt(req.body.page) || 1;
     const limit = parseInt(req.body.limit) || 12;
@@ -429,12 +435,17 @@ exports.taskOverview = (req, res) => {
     const u_id = userData.id;
     let arrselectemptask = [];
 
+    // Determine table names based on archive view
+    const projectsTable = isArchiveView ? 'projects_archive' : 'projects';
+    const taskTable = isArchiveView ? 'task_archive' : 'Task';
+    const taskempTable = isArchiveView ? 'taskemp_archive' : 'Taskemp';
+
     if (U_type === "Admin") {
         taskCount = 1;
         proceedWithTasks();
     } else {
-        const taskCountQuery = `SELECT COUNT(*) AS taskCount FROM Task t
-JOIN Taskemp te ON t.id = te.taskid
+        const taskCountQuery = `SELECT COUNT(*) AS taskCount FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
 WHERE (t.AssignBy = ? OR t.statusBy = ?)
 OR te.AssignedTo_emp = ?`;
 
@@ -470,10 +481,10 @@ OR te.AssignedTo_emp = ?`;
         const queryParams = [];
 
         if (U_type === "Employee") {
-            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp = ?`;
+            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM ${taskempTable} WHERE AssignedTo_emp = ?`;
             queryParams.push(u_id);
         } else {
-            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM Taskemp`;
+            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM ${taskempTable}`;
         }
 
         db.query(selectTaskEmpQuery, queryParams, (err, taskResults) => {
@@ -503,6 +514,7 @@ OR te.AssignedTo_emp = ?`;
             let projectFilter = [];
             let projectFilterParams = [];
             let countParams = [];
+            let filterParams = [];
 
             // Apply filters based on AMC and Internal
             if (amc) {
@@ -513,12 +525,8 @@ OR te.AssignedTo_emp = ?`;
             }
             // HR Projects filter
             if (hrProjects) {
-
-                // console.log("1");
                 projectFilter.push("p.ProjectName LIKE 'HR %'");
             }
-
-
 
             if (project_name) {
                 projectFilter.push(
@@ -526,29 +534,31 @@ OR te.AssignedTo_emp = ?`;
                 );
             }
 
-
-
+            // ADDED: Filter by selectedProjectSalesOrder when isArchiveView is true
+            if (isArchiveView && selectedProjectSalesOrder) {
+                projectFilter.push("p.sales_order = ?");
+                filterParams.push(selectedProjectSalesOrder);
+            }
 
             let filterClause = "";
             if (projectFilter.length > 0) {
-                filterClause = projectFilter.length > 0 ? `(${projectFilter.join(" OR ")})` : "";
+                filterClause = `(${projectFilter.join(" OR ")})`;
             }
-
 
             // Build count query to get total number of projects
             if (U_type === "Admin" || U_type === "Team Leader") {
                 countQuery = `
 SELECT COUNT(*) as total
-FROM projects p
+FROM ${projectsTable} p
 LEFT JOIN (
 SELECT t.projectName, COUNT(t.id) as task_count
-FROM Task t
+FROM ${taskTable} t
 GROUP BY t.projectName
 ) task_counts ON p.ProjectName = task_counts.projectName
 LEFT JOIN (
 SELECT t.projectName, MAX(te.tasktimeemp) as latest_task_date
-FROM Task t
-JOIN Taskemp te ON t.id = te.taskid
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
 GROUP BY t.projectName
 ) latest_dates ON p.ProjectName = latest_dates.projectName
 WHERE 1=1
@@ -557,12 +567,14 @@ WHERE 1=1
                 if (proj_sort_str === "") {
                     if (filterClause) {
                         countQuery += ` AND ${filterClause}`;
+                        countParams.push(...filterParams);
                     }
                 } else {
                     const sort_Status = proj_sort.map((status) => `'${status}'`).join(",");
                     countQuery += ` AND p.Status IN (${sort_Status})`;
                     if (filterClause) {
                         countQuery += ` AND ${filterClause}`;
+                        countParams.push(...filterParams);
                     }
                 }
 
@@ -579,20 +591,20 @@ WHERE 1=1
             } else {
                 countQuery = `
 SELECT COUNT(DISTINCT p.id) as total
-FROM projects p
-JOIN Task t ON p.ProjectName = t.projectName
-JOIN Taskemp te ON te.taskid = t.id
+FROM ${projectsTable} p
+JOIN ${taskTable} t ON p.ProjectName = t.projectName
+JOIN ${taskempTable} te ON te.taskid = t.id
 LEFT JOIN (
 SELECT t.projectName, COUNT(t.id) as task_count
-FROM Task t
-JOIN Taskemp te ON t.id = te.taskid
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
 WHERE te.AssignedTo_emp = ?
 GROUP BY t.projectName
 ) task_counts ON p.ProjectName = task_counts.projectName
 LEFT JOIN (
 SELECT t.projectName, MAX(te.tasktimeemp) as latest_task_date
-FROM Task t
-JOIN Taskemp te ON t.id = te.taskid
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
 WHERE te.AssignedTo_emp = ?
 GROUP BY t.projectName
 ) latest_dates ON p.ProjectName = latest_dates.projectName
@@ -600,18 +612,16 @@ WHERE te.AssignedTo_emp = ?
 `;
                 countParams = [u_id, u_id, u_id];
 
-                let sort_Status = "";
-                if (proj_sort_str !== "") {
-                    const placeholders = proj_sort.map(() => "?").join(", ");
-                    sort_Status = ` AND p.Status IN (${placeholders})`;
-                    countParams.push(...proj_sort);
-                }
-
                 if (filterClause) {
                     countQuery += ` AND ${filterClause}`;
+                    countParams.push(...filterParams);
                 }
 
-                countQuery += sort_Status;
+                if (proj_sort_str !== "") {
+                    const placeholders = proj_sort.map(() => "?").join(", ");
+                    countQuery += ` AND p.Status IN (${placeholders})`;
+                    countParams.push(...proj_sort);
+                }
 
                 // Less than 10 tasks filter for employees
                 if (lessThanTenTasks) {
@@ -640,16 +650,16 @@ WHERE te.AssignedTo_emp = ?
 SELECT p.*,
 task_counts.task_count,
 latest_dates.latest_task_date as max_subtask_date
-FROM projects p
+FROM ${projectsTable} p
 LEFT JOIN (
 SELECT t.projectName, COUNT(t.id) as task_count
-FROM Task t
+FROM ${taskTable} t
 GROUP BY t.projectName
 ) task_counts ON p.ProjectName = task_counts.projectName
 LEFT JOIN (
 SELECT t.projectName, MAX(te.tasktimeemp) as latest_task_date
-FROM Task t
-JOIN Taskemp te ON t.id = te.taskid
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
 GROUP BY t.projectName
 ) latest_dates ON p.ProjectName = latest_dates.projectName
 WHERE 1=1
@@ -658,6 +668,7 @@ WHERE 1=1
                     if (proj_sort_str === "") {
                         if (filterClause) {
                             selectProjectQuery += ` AND ${filterClause}`;
+                            projectFilterParams.push(...filterParams);
                         }
                     } else {
                         const sort_Status = proj_sort
@@ -668,6 +679,7 @@ WHERE 1=1
 
                         if (filterClause) {
                             selectProjectQuery += ` AND ${filterClause}`;
+                            projectFilterParams.push(...filterParams);
                         }
                     }
 
@@ -693,22 +705,22 @@ SELECT DISTINCT
 p.*,
 latest_te.latest_tasktimeemp as max_subtask_date,
 task_counts.task_count
-FROM projects p
-JOIN Task t ON p.ProjectName = t.projectName
-JOIN Taskemp te ON te.taskid = t.id
+FROM ${projectsTable} p
+JOIN ${taskTable} t ON p.ProjectName = t.projectName
+JOIN ${taskempTable} te ON te.taskid = t.id
 JOIN (
 SELECT
 t.projectName,
 MAX(te.tasktimeemp) AS latest_tasktimeemp
-FROM Task t
-JOIN Taskemp te ON te.taskid = t.id
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON te.taskid = t.id
 WHERE te.AssignedTo_emp = ?
 GROUP BY t.projectName
 ) AS latest_te ON latest_te.projectName = t.projectName
 LEFT JOIN (
 SELECT t.projectName, COUNT(t.id) as task_count
-FROM Task t
-JOIN Taskemp te ON t.id = te.taskid
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
 WHERE te.AssignedTo_emp = ?
 GROUP BY t.projectName
 ) task_counts ON p.ProjectName = task_counts.projectName
@@ -716,18 +728,17 @@ WHERE te.AssignedTo_emp = ?
 `;
                     projectFilterParams = [u_id, u_id, u_id];
 
-                    let sort_Status = "";
+                    if (filterClause) {
+                        selectProjectQuery += ` AND ${filterClause}`;
+                        projectFilterParams.push(...filterParams);
+                    }
+
                     if (proj_sort_str !== "") {
                         const placeholders = proj_sort.map(() => "?").join(", ");
                         sort_Status = ` AND p.Status IN (${placeholders})`;
+                        selectProjectQuery += sort_Status;
                         projectFilterParams.push(...proj_sort);
                     }
-
-                    if (filterClause) {
-                        selectProjectQuery += ` AND ${filterClause}`;
-                    }
-
-                    selectProjectQuery += sort_Status;
 
                     // Apply additional filters for employees
                     if (lessThanTenTasks) {
@@ -803,8 +814,8 @@ WHERE te.AssignedTo_emp = ?
                             if (U_type === "Admin" || U_type === "Team Leader") {
                                 selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete,
 SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE p.ProjectName = ?
 GROUP BY te.taskid, p.TaskName
 ORDER BY te.taskid;`;
@@ -812,8 +823,8 @@ ORDER BY te.taskid;`;
                             } else {
                                 selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete,
 SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?
 GROUP BY te.taskid, p.TaskName
 ORDER BY te.taskid;`;
@@ -846,14 +857,14 @@ ORDER BY te.taskid;`;
 
                                 if (U_type === "Admin" || U_type === "Team Leader") {
                                     timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE p.ProjectName = ?`;
                                     timeQueryParams = [projectName];
                                 } else {
                                     timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                                     timeQueryParams = [u_id, projectName];
                                 }
@@ -880,11 +891,11 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                                         requiredTime,
                                         takenTime,
                                         tasks,
+                                        isArchived: isArchiveView // Add flag to indicate if project is from archive
                                     });
 
                                     count++;
                                     if (count === projectResults.length) {
-
 
                                         if (aToZ === true) {
                                             response.sort((a, b) => a.projectName.localeCompare(b.projectName));
@@ -895,7 +906,6 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                                                 b.projectSalesOrder.localeCompare(a.projectSalesOrder)
                                             );
                                         }
-
 
                                         res.json({
                                             projects: response,
@@ -918,6 +928,519 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
     }
 };
 
+
+// exports.taskOverview = (req, res) => {
+//     const token = req.body.token;
+//     const is_complete = req.body.is_complete;
+//     const amc = req.body.amc;
+//     const internal = req.body.internal;
+//     const hrProjects = req.body.hrProjects;
+//     const lessThanTenTasks = req.body.lessThanTenTasks;
+//     const inactiveprojects = req.body.inactiveprojects;
+//     const aToZ = req.body.aToZ;
+//     const isArchiveView = req.body.isArchiveView || false; // Get archive view flag
+//     const selectedProjectSalesOrder = req.body.selectedProjectSalesOrder;
+
+//     // Pagination parameters
+//     const page = parseInt(req.body.page) || 1;
+//     const limit = parseInt(req.body.limit) || 12;
+//     const offset = (page - 1) * limit;
+
+//     const project_name = req.body.project_name;
+
+//     if (!token) {
+//         return res.status(400).send("Token is required");
+//     }
+
+//     const userData = decryptToken(token);
+//     const U_type = userData.Type;
+//     const u_id = userData.id;
+//     let arrselectemptask = [];
+
+//     // Determine table names based on archive view
+//     const projectsTable = isArchiveView ? 'projects_archive' : 'projects';
+//     const taskTable = isArchiveView ? 'task_archive' : 'Task';
+//     const taskempTable = isArchiveView ? 'taskemp_archive' : 'Taskemp';
+
+//     if (U_type === "Admin") {
+//         taskCount = 1;
+//         proceedWithTasks();
+//     } else {
+//         const taskCountQuery = `SELECT COUNT(*) AS taskCount FROM ${taskTable} t
+// JOIN ${taskempTable} te ON t.id = te.taskid
+// WHERE (t.AssignBy = ? OR t.statusBy = ?)
+// OR te.AssignedTo_emp = ?`;
+
+//         db.query(taskCountQuery, [u_id, u_id, u_id], (err, countResults) => {
+//             if (err) {
+//                 console.error("Error executing task count query:", err.stack);
+//                 return res.status(500).send("Database query error");
+//             }
+
+//             const taskCount = countResults[0].taskCount;
+
+//             if (taskCount === 0) {
+//                 return res.status(200).json({
+//                     message: "No Task Assign",
+//                     pagination: {
+//                         currentPage: page,
+//                         totalPages: 0,
+//                         totalItems: 0,
+//                         hasNext: false,
+//                         hasPrev: false
+//                     }
+//                 });
+//             }
+
+//             if (taskCount > 0) {
+//                 proceedWithTasks();
+//             }
+//         });
+//     }
+
+//     function proceedWithTasks() {
+//         let selectTaskEmpQuery;
+//         const queryParams = [];
+
+//         if (U_type === "Employee") {
+//             selectTaskEmpQuery = `SELECT DISTINCT taskid FROM ${taskempTable} WHERE AssignedTo_emp = ?`;
+//             queryParams.push(u_id);
+//         } else {
+//             selectTaskEmpQuery = `SELECT DISTINCT taskid FROM ${taskempTable}`;
+//         }
+
+//         db.query(selectTaskEmpQuery, queryParams, (err, taskResults) => {
+//             if (err) {
+//                 console.error("Error executing task query:", err.stack);
+//                 return res.status(500).send("Database query error");
+//             }
+
+//             arrselectemptask = taskResults.map((row) => row.taskid);
+//             getProjSortingAndProjects();
+//         });
+//     }
+
+//     function getProjSortingAndProjects() {
+//         const loginQuerySort = `SELECT projsorting FROM Logincrd WHERE id = ?`;
+//         db.query(loginQuerySort, [u_id], (err, loginResults) => {
+//             if (err) {
+//                 console.error("Error executing login query:", err.stack);
+//                 return res.status(500).send("Database query error");
+//             }
+
+//             const proj_sort_str = loginResults.length > 0 ? loginResults[0].projsorting : "";
+//             const proj_sort = proj_sort_str ? proj_sort_str.split(" ") : [];
+
+//             let selectProjectQuery;
+//             let countQuery;
+//             let projectFilter = [];
+//             let projectFilterParams = [];
+//             let countParams = [];
+
+//             // Apply filters based on AMC and Internal
+//             if (amc) {
+//                 projectFilter.push("p.ProjectName LIKE '%AMC%'");
+//             }
+//             if (internal) {
+//                 projectFilter.push("p.sales_order LIKE 'IO%'");
+//             }
+//             // HR Projects filter
+//             if (hrProjects) {
+//                 projectFilter.push("p.ProjectName LIKE 'HR %'");
+//             }
+
+//             if (project_name) {
+//                 projectFilter.push(
+//                     `(p.ProjectName LIKE '%${project_name}%' OR p.sales_order LIKE '%${project_name}%')`
+//                 );
+//             }
+
+//             let filterClause = "";
+//             if (projectFilter.length > 0) {
+//                 filterClause = projectFilter.length > 0 ? `(${projectFilter.join(" OR ")})` : "";
+//             }
+
+//             // Build count query to get total number of projects
+//             if (U_type === "Admin" || U_type === "Team Leader") {
+//                 countQuery = `
+// SELECT COUNT(*) as total
+// FROM ${projectsTable} p
+// LEFT JOIN (
+// SELECT t.projectName, COUNT(t.id) as task_count
+// FROM ${taskTable} t
+// GROUP BY t.projectName
+// ) task_counts ON p.ProjectName = task_counts.projectName
+// LEFT JOIN (
+// SELECT t.projectName, MAX(te.tasktimeemp) as latest_task_date
+// FROM ${taskTable} t
+// JOIN ${taskempTable} te ON t.id = te.taskid
+// GROUP BY t.projectName
+// ) latest_dates ON p.ProjectName = latest_dates.projectName
+// WHERE 1=1
+// `;
+
+//                 if (proj_sort_str === "") {
+//                     if (filterClause) {
+//                         countQuery += ` AND ${filterClause}`;
+//                     }
+//                 } else {
+//                     const sort_Status = proj_sort.map((status) => `'${status}'`).join(",");
+//                     countQuery += ` AND p.Status IN (${sort_Status})`;
+//                     if (filterClause) {
+//                         countQuery += ` AND ${filterClause}`;
+//                     }
+//                 }
+
+//                 // Less than 10 tasks filter
+//                 if (lessThanTenTasks) {
+//                     countQuery += ` AND (task_counts.task_count <= 12 AND task_counts.task_count > 0)`;
+//                 }
+
+//                 // Inactive projects filter (no activity in last 7 days)
+//                 if (inactiveprojects) {
+//                     countQuery += ` AND (latest_dates.latest_task_date IS NULL OR latest_dates.latest_task_date >= DATE_SUB(NOW(), INTERVAL 7 DAY))`;
+//                 }
+
+//             } else {
+//                 countQuery = `
+// SELECT COUNT(DISTINCT p.id) as total
+// FROM ${projectsTable} p
+// JOIN ${taskTable} t ON p.ProjectName = t.projectName
+// JOIN ${taskempTable} te ON te.taskid = t.id
+// LEFT JOIN (
+// SELECT t.projectName, COUNT(t.id) as task_count
+// FROM ${taskTable} t
+// JOIN ${taskempTable} te ON t.id = te.taskid
+// WHERE te.AssignedTo_emp = ?
+// GROUP BY t.projectName
+// ) task_counts ON p.ProjectName = task_counts.projectName
+// LEFT JOIN (
+// SELECT t.projectName, MAX(te.tasktimeemp) as latest_task_date
+// FROM ${taskTable} t
+// JOIN ${taskempTable} te ON t.id = te.taskid
+// WHERE te.AssignedTo_emp = ?
+// GROUP BY t.projectName
+// ) latest_dates ON p.ProjectName = latest_dates.projectName
+// WHERE te.AssignedTo_emp = ?
+// `;
+//                 countParams = [u_id, u_id, u_id];
+
+//                 let sort_Status = "";
+//                 if (proj_sort_str !== "") {
+//                     const placeholders = proj_sort.map(() => "?").join(", ");
+//                     sort_Status = ` AND p.Status IN (${placeholders})`;
+//                     countParams.push(...proj_sort);
+//                 }
+
+//                 if (filterClause) {
+//                     countQuery += ` AND ${filterClause}`;
+//                 }
+
+//                 countQuery += sort_Status;
+
+//                 // Less than 10 tasks filter for employees
+//                 if (lessThanTenTasks) {
+//                     countQuery += ` AND (task_counts.task_count <= 12 AND task_counts.task_count > 0)`;
+//                 }
+
+//                 // Inactive projects filter for employees
+//                 if (inactiveprojects) {
+//                     countQuery += ` AND (latest_dates.latest_task_date IS NULL OR latest_dates.latest_task_date >= DATE_SUB(NOW(), INTERVAL 7 DAY))`;
+//                 }
+//             }
+
+//             // First get total count for pagination
+//             db.query(countQuery, countParams, (err, countResults) => {
+//                 if (err) {
+//                     console.error("Error executing count query:", err.stack);
+//                     return res.status(500).send("Database query error");
+//                 }
+
+//                 const totalItems = countResults[0].total;
+//                 const totalPages = Math.ceil(totalItems / limit);
+
+//                 // Build main project query with pagination
+//                 if (U_type === "Admin" || U_type === "Team Leader") {
+//                     selectProjectQuery = `
+// SELECT p.*,
+// task_counts.task_count,
+// latest_dates.latest_task_date as max_subtask_date
+// FROM ${projectsTable} p
+// LEFT JOIN (
+// SELECT t.projectName, COUNT(t.id) as task_count
+// FROM ${taskTable} t
+// GROUP BY t.projectName
+// ) task_counts ON p.ProjectName = task_counts.projectName
+// LEFT JOIN (
+// SELECT t.projectName, MAX(te.tasktimeemp) as latest_task_date
+// FROM ${taskTable} t
+// JOIN ${taskempTable} te ON t.id = te.taskid
+// GROUP BY t.projectName
+// ) latest_dates ON p.ProjectName = latest_dates.projectName
+// WHERE 1=1
+// `;
+
+//                     if (proj_sort_str === "") {
+//                         if (filterClause) {
+//                             selectProjectQuery += ` AND ${filterClause}`;
+//                         }
+//                     } else {
+//                         const sort_Status = proj_sort
+//                             .map((status) => `'${status}'`)
+//                             .join(",");
+
+//                         selectProjectQuery += ` AND p.Status IN (${sort_Status})`;
+
+//                         if (filterClause) {
+//                             selectProjectQuery += ` AND ${filterClause}`;
+//                         }
+//                     }
+
+//                     // Apply additional filters for main query
+//                     if (lessThanTenTasks) {
+//                         selectProjectQuery += ` AND (task_counts.task_count <= 12 AND task_counts.task_count > 0)`;
+//                     }
+
+//                     if (inactiveprojects) {
+//                         selectProjectQuery += ` AND (latest_dates.latest_task_date IS NULL OR latest_dates.latest_task_date >= DATE_SUB(NOW(), INTERVAL 7 DAY))`;
+//                     }
+
+//                     // Apply sorting based on aToZ flag
+//                     if (aToZ) {
+//                         selectProjectQuery += ` ORDER BY p.ProjectName ASC`;
+//                     } else {
+//                         selectProjectQuery += ` ORDER BY p.sales_order ASC`;
+//                     }
+
+//                 } else {
+//                     selectProjectQuery = `
+// SELECT DISTINCT
+// p.*,
+// latest_te.latest_tasktimeemp as max_subtask_date,
+// task_counts.task_count
+// FROM ${projectsTable} p
+// JOIN ${taskTable} t ON p.ProjectName = t.projectName
+// JOIN ${taskempTable} te ON te.taskid = t.id
+// JOIN (
+// SELECT
+// t.projectName,
+// MAX(te.tasktimeemp) AS latest_tasktimeemp
+// FROM ${taskTable} t
+// JOIN ${taskempTable} te ON te.taskid = t.id
+// WHERE te.AssignedTo_emp = ?
+// GROUP BY t.projectName
+// ) AS latest_te ON latest_te.projectName = t.projectName
+// LEFT JOIN (
+// SELECT t.projectName, COUNT(t.id) as task_count
+// FROM ${taskTable} t
+// JOIN ${taskempTable} te ON t.id = te.taskid
+// WHERE te.AssignedTo_emp = ?
+// GROUP BY t.projectName
+// ) task_counts ON p.ProjectName = task_counts.projectName
+// WHERE te.AssignedTo_emp = ?
+// `;
+//                     projectFilterParams = [u_id, u_id, u_id];
+
+//                     let sort_Status = "";
+//                     if (proj_sort_str !== "") {
+//                         const placeholders = proj_sort.map(() => "?").join(", ");
+//                         sort_Status = ` AND p.Status IN (${placeholders})`;
+//                         projectFilterParams.push(...proj_sort);
+//                     }
+
+//                     if (filterClause) {
+//                         selectProjectQuery += ` AND ${filterClause}`;
+//                     }
+
+//                     selectProjectQuery += sort_Status;
+
+//                     // Apply additional filters for employees
+//                     if (lessThanTenTasks) {
+//                         selectProjectQuery += ` AND (task_counts.task_count <= 12 AND task_counts.task_count > 0)`;
+//                     }
+
+//                     if (inactiveprojects) {
+//                         selectProjectQuery += ` AND (latest_te.latest_tasktimeemp IS NULL OR latest_te.latest_tasktimeemp >= DATE_SUB(NOW(), INTERVAL 7 DAY))`;
+//                     }
+
+//                     // Apply sorting based on aToZ flag for employees
+//                     if (aToZ) {
+//                         selectProjectQuery += ` ORDER BY p.ProjectName ASC`;
+//                     } else {
+//                         selectProjectQuery += ` ORDER BY p.sales_order ASC`;
+//                     }
+//                 }
+
+//                 // Add pagination to main query
+//                 selectProjectQuery += ` LIMIT ? OFFSET ?`;
+//                 projectFilterParams.push(limit, offset);
+
+//                 db.query(
+//                     selectProjectQuery,
+//                     projectFilterParams,
+//                     (err, projectResults) => {
+//                         if (err) {
+//                             console.error("Error executing project query:", err.stack);
+//                             return res.status(500).send("Database query error");
+//                         }
+
+//                         // If no projects found for current page
+//                         if (projectResults.length === 0) {
+//                             return res.json({
+//                                 projects: [],
+//                                 pagination: {
+//                                     currentPage: page,
+//                                     totalPages: totalPages,
+//                                     totalItems: totalItems,
+//                                     hasNext: page < totalPages,
+//                                     hasPrev: page > 1
+//                                 }
+//                             });
+//                         }
+
+//                         let response = [];
+//                         let count = 0;
+
+//                         projectResults.forEach((project) => {
+//                             // Fix date handling
+//                             let maxSubtaskDate = "No tasks";
+//                             if (project.max_subtask_date) {
+//                                 try {
+//                                     const utcDate = new Date(project.max_subtask_date);
+//                                     if (!isNaN(utcDate.getTime())) {
+//                                         maxSubtaskDate = utcDate.toLocaleDateString("en-CA");
+//                                     }
+//                                 } catch (error) {
+//                                     console.error("Invalid date:", project.max_subtask_date);
+//                                 }
+//                             }
+
+//                             const projectId = project.id;
+//                             const projectName = project.ProjectName;
+//                             const projectSalesOrder = project.sales_order;
+//                             const proj_status = project.Status;
+//                             const projectLastTask = project.lasttask;
+//                             const exactLastTask = project.taskid;
+
+//                             let selcttask;
+//                             let queryParams;
+
+//                             if (U_type === "Admin" || U_type === "Team Leader") {
+//                                 selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete,
+// SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved
+// FROM ${taskempTable} te
+// JOIN ${taskTable} p ON te.taskid = p.id
+// WHERE p.ProjectName = ?
+// GROUP BY te.taskid, p.TaskName
+// ORDER BY te.taskid;`;
+//                                 queryParams = [projectName];
+//                             } else {
+//                                 selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete,
+// SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved
+// FROM ${taskempTable} te
+// JOIN ${taskTable} p ON te.taskid = p.id
+// WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?
+// GROUP BY te.taskid, p.TaskName
+// ORDER BY te.taskid;`;
+//                                 queryParams = [u_id, projectName];
+//                             }
+
+//                             db.query(selcttask, queryParams, (err, taskResults) => {
+//                                 if (err) {
+//                                     console.error("Error executing task query:", err.stack);
+//                                     return res.status(500).send("Database query error");
+//                                 }
+
+//                                 let assigntaskpresent = taskResults.length > 0;
+//                                 let noofassigntasks = taskResults.length;
+
+//                                 const tasks = taskResults.map((task) => ({
+//                                     taskId: task.taskid,
+//                                     taskempId: task.id,
+//                                     taskName: task.TaskName,
+//                                     taskGivenTime: task.timetocomplete_emp,
+//                                     taskRequiredTime: task.timetocomplete,
+//                                     taskActualTime: task.total_actual_time,
+//                                     taskDetails: task.taskDetails,
+//                                     taskStatus: task.Status,
+//                                     taskAproved: task.aproved,
+//                                 }));
+
+//                                 let timeQuery;
+//                                 let timeQueryParams;
+
+//                                 if (U_type === "Admin" || U_type === "Team Leader") {
+//                                     timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken
+// FROM ${taskempTable} te
+// JOIN ${taskTable} p ON te.taskid = p.id
+// WHERE p.ProjectName = ?`;
+//                                     timeQueryParams = [projectName];
+//                                 } else {
+//                                     timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken
+// FROM ${taskempTable} te
+// JOIN ${taskTable} p ON te.taskid = p.id
+// WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
+//                                     timeQueryParams = [u_id, projectName];
+//                                 }
+
+//                                 db.query(timeQuery, timeQueryParams, (err, timeResults) => {
+//                                     if (err) {
+//                                         console.error("Error executing time query:", err.stack);
+//                                         return res.status(500).send("Database query error");
+//                                     }
+
+//                                     const requiredTime = timeResults[0].required || 0;
+//                                     const takenTime = timeResults[0].taken || 0;
+
+//                                     response.push({
+//                                         projectId,
+//                                         projectName,
+//                                         projectSalesOrder,
+//                                         assigntaskpresent,
+//                                         noofassigntasks,
+//                                         proj_status,
+//                                         projectLastTask,
+//                                         exactLastTask,
+//                                         maxSubtaskDate,
+//                                         requiredTime,
+//                                         takenTime,
+//                                         tasks,
+//                                         isArchived: isArchiveView // Add flag to indicate if project is from archive
+//                                     });
+
+//                                     count++;
+//                                     if (count === projectResults.length) {
+
+//                                         if (aToZ === true) {
+//                                             response.sort((a, b) => a.projectName.localeCompare(b.projectName));
+//                                         }
+
+//                                         if (aToZ === false) {
+//                                             response.sort((a, b) =>
+//                                                 b.projectSalesOrder.localeCompare(a.projectSalesOrder)
+//                                             );
+//                                         }
+
+//                                         res.json({
+//                                             projects: response,
+//                                             pagination: {
+//                                                 currentPage: page,
+//                                                 totalPages: totalPages,
+//                                                 totalItems: totalItems,
+//                                                 hasNext: page < totalPages,
+//                                                 hasPrev: page > 1
+//                                             }
+//                                         });
+//                                     }
+//                                 });
+//                             });
+//                         });
+//                     }
+//                 );
+//             });
+//         });
+//     }
+// };
 
 // exports.taskOverview = (req, res) => {
 // const token = req.body.token;
@@ -1301,8 +1824,9 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
 exports.taskOverview1 = (req, res) => {
     const token = req.body.token;
     const is_complete = req.body.is_complete;
-    const amc = req.body.amc; // Get the 'amc' filter from the request body
-    const internal = req.body.internal; // Get the 'internal' filter from the request body
+    const amc = req.body.amc;
+    const internal = req.body.internal;
+    const isArchiveView = req.body.isArchiveView || false; // Get archive view flag
 
     if (!token) {
         return res.status(400).send("Token is required");
@@ -1313,13 +1837,18 @@ exports.taskOverview1 = (req, res) => {
     const u_id = userData.id;
     let arrselectemptask = [];
 
+    // Determine table names based on archive view
+    const projectsTable = isArchiveView ? 'projects_archive' : 'projects';
+    const taskTable = isArchiveView ? 'task_archive' : 'Task';
+    const taskempTable = isArchiveView ? 'taskemp_archive' : 'Taskemp';
+
     if (U_type === "Admin") {
         taskCount = 1;
         proceedWithTasks();
     } else {
         // SQL to check if the user has any assigned tasks
-        const taskCountQuery = `SELECT COUNT(*) AS taskCount FROM Task t
-JOIN Taskemp te ON t.id = te.taskid
+        const taskCountQuery = `SELECT COUNT(*) AS taskCount FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
 WHERE (t.AssignBy = ? OR t.statusBy = ?)
 OR te.AssignedTo_emp = ?`;
 
@@ -1332,7 +1861,7 @@ OR te.AssignedTo_emp = ?`;
             const taskCount = countResults[0].taskCount;
 
             if (taskCount === 0) {
-                return res.status(200).send({ message: "No Task Assign" }); // If no task assigned
+                return res.status(200).send({ message: "No Task Assign" });
             }
 
             if (taskCount > 0) {
@@ -1347,10 +1876,10 @@ OR te.AssignedTo_emp = ?`;
         const queryParams = [];
 
         if (U_type === "Employee") {
-            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM Taskemp WHERE AssignedTo_emp = ?`;
-            queryParams.push(u_id); // Add the user ID only for employees
+            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM ${taskempTable} WHERE AssignedTo_emp = ?`;
+            queryParams.push(u_id);
         } else {
-            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM Taskemp`;
+            selectTaskEmpQuery = `SELECT DISTINCT taskid FROM ${taskempTable}`;
         }
 
         db.query(selectTaskEmpQuery, queryParams, (err, taskResults) => {
@@ -1359,10 +1888,7 @@ OR te.AssignedTo_emp = ?`;
                 return res.status(500).send("Database query error");
             }
 
-            // Map over taskResults to get the taskid array
             arrselectemptask = taskResults.map((row) => row.taskid);
-
-            // Call the next function to get project sorting and projects
             getProjSortingAndProjects();
         });
     }
@@ -1375,8 +1901,7 @@ OR te.AssignedTo_emp = ?`;
                 return res.status(500).send("Database query error");
             }
 
-            const proj_sort_str =
-                loginResults.length > 0 ? loginResults[0].projsorting : "";
+            const proj_sort_str = loginResults.length > 0 ? loginResults[0].projsorting : "";
             const proj_sort = proj_sort_str ? proj_sort_str.split(" ") : [];
 
             let selectProjectQuery;
@@ -1385,30 +1910,29 @@ OR te.AssignedTo_emp = ?`;
 
             // Apply filters based on AMC and Internal
             if (amc) {
-                projectFilter.push("ProjectName LIKE '%AMC%'"); // Projects where ProjectName contains "AMC"
+                projectFilter.push("p.ProjectName LIKE '%AMC%'");
             }
             if (internal) {
-                projectFilter.push("sales_order LIKE 'IO%'"); // Projects where sales_order starts with "IO"
+                projectFilter.push("p.sales_order LIKE 'IO%'");
             }
 
             // Construct the project query with filters
             let filterClause = "";
             if (projectFilter.length > 0) {
-                // Combine filters with OR if filters are provided
-                filterClause =
-                    projectFilter.length > 0 ? `(${projectFilter.join(" OR ")})` : "";
+                filterClause = projectFilter.length > 0 ? `(${projectFilter.join(" OR ")})` : "";
             }
 
             if (U_type === "Admin" || U_type === "Team Leader") {
-                selectProjectQuery = "SELECT * FROM projects";
+                selectProjectQuery = `SELECT * FROM ${projectsTable} p`;
+
                 // Check if there are any sorting conditions
                 if (proj_sort_str === "") {
                     // If no sorting, just add the filter clause if it exists
                     if (filterClause) {
-                        selectProjectQuery += ` WHERE ${filterClause} ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
+                        selectProjectQuery += ` WHERE ${filterClause} ORDER BY p.ProjectName ASC, p.id ASC, p.sales_order ASC`;
                     } else {
                         // If no filter, just add default ordering
-                        selectProjectQuery += ` ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
+                        selectProjectQuery += ` ORDER BY p.ProjectName ASC, p.id ASC, p.sales_order ASC`;
                     }
                 } else {
                     // Prepare the status condition
@@ -1417,7 +1941,7 @@ OR te.AssignedTo_emp = ?`;
                         .join(",");
 
                     // Always include the status filter
-                    selectProjectQuery += ` WHERE Status IN (${sort_Status})`;
+                    selectProjectQuery += ` WHERE p.Status IN (${sort_Status})`;
 
                     // If there's an additional filter, combine it with AND
                     if (filterClause) {
@@ -1425,7 +1949,7 @@ OR te.AssignedTo_emp = ?`;
                     }
 
                     // Add the default ordering at the end
-                    selectProjectQuery += ` ORDER BY ProjectName ASC, id ASC, sales_order ASC`;
+                    selectProjectQuery += ` ORDER BY p.ProjectName ASC, p.id ASC, p.sales_order ASC`;
                 }
             } else {
                 // Base query for employee: only include projects where the user is assigned
@@ -1433,16 +1957,16 @@ OR te.AssignedTo_emp = ?`;
 p.*,
 latest_te.latest_tasktimeemp as max_subtask_date
 FROM
-projects p
-JOIN Task t ON p.ProjectName = t.projectName
-JOIN Taskemp te ON te.taskid = t.id
+${projectsTable} p
+JOIN ${taskTable} t ON p.ProjectName = t.projectName
+JOIN ${taskempTable} te ON te.taskid = t.id
 JOIN (
 SELECT
 t.projectName,
 MAX(te.tasktimeemp) AS latest_tasktimeemp
 FROM
-Task t
-JOIN Taskemp te ON te.taskid = t.id
+${taskTable} t
+JOIN ${taskempTable} te ON te.taskid = t.id
 WHERE
 te.AssignedTo_emp = ?
 GROUP BY
@@ -1463,7 +1987,7 @@ te.AssignedTo_emp = ?`;
                     selectProjectQuery += ` AND ${filterClause}`;
                 }
 
-                selectProjectQuery += sort_Status; // Append status filter at the correct point
+                selectProjectQuery += sort_Status;
                 selectProjectQuery += ` ORDER BY p.ProjectName ASC, p.id ASC, p.sales_order ASC`;
             }
 
@@ -1478,40 +2002,53 @@ te.AssignedTo_emp = ?`;
 
                     let response = [];
                     let count = 0;
+
+                    if (projectResults.length === 0) {
+                        return res.json(response);
+                    }
+
                     projectResults.forEach((project) => {
-                        const utcDate = new Date(project.max_subtask_date);
-                        const localDateOnly = utcDate.toLocaleDateString("en-CA");
+                        // Handle date formatting safely
+                        let maxSubtaskDate = "No tasks";
+                        if (project.max_subtask_date) {
+                            try {
+                                const utcDate = new Date(project.max_subtask_date);
+                                if (!isNaN(utcDate.getTime())) {
+                                    maxSubtaskDate = utcDate.toLocaleDateString("en-CA");
+                                }
+                            } catch (error) {
+                                console.error("Invalid date:", project.max_subtask_date);
+                            }
+                        }
+
                         const projectId = project.id;
                         const projectName = project.ProjectName;
                         const projectSalesOrder = project.sales_order;
                         const proj_status = project.Status;
                         const projectLastTask = project.lasttask;
                         const exactLastTask = project.taskid;
-                        const maxSubtaskDate = localDateOnly;
+
                         let selcttask;
                         let queryParams;
 
-                        // Determine the logic based on role (Admin/Team Leader vs. Employee)
                         if (U_type === "Admin" || U_type === "Team Leader") {
-                            // Admin/Team Leader logic
                             selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete,
 SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE p.ProjectName = ?
 GROUP BY te.taskid, p.TaskName
 ORDER BY te.taskid;`;
-                            queryParams = [projectName]; // Only project name is needed for Admin/Team Leader
+                            queryParams = [projectName];
                         } else {
-                            // Employee logic
                             selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete,
 SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?
 GROUP BY te.taskid, p.TaskName
 ORDER BY te.taskid;`;
-                            queryParams = [u_id, projectName]; // Both user ID and project name are needed for Employees
+                            queryParams = [u_id, projectName];
                         }
 
                         db.query(selcttask, queryParams, (err, taskResults) => {
@@ -1523,7 +2060,6 @@ ORDER BY te.taskid;`;
                             let assigntaskpresent = taskResults.length > 0;
                             let noofassigntasks = taskResults.length;
 
-                            // Prepare task details for each task
                             const tasks = taskResults.map((task) => ({
                                 taskId: task.taskid,
                                 taskempId: task.id,
@@ -1536,24 +2072,21 @@ ORDER BY te.taskid;`;
                                 taskAproved: task.aproved,
                             }));
 
-                            // Adjust timeQuery based on role
                             let timeQuery;
                             let timeQueryParams;
 
                             if (U_type === "Admin" || U_type === "Team Leader") {
-                                // Admin/Team Leader logic
                                 timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE p.ProjectName = ?`;
-                                timeQueryParams = [projectName]; // Only project name is needed for Admin/Team Leader
+                                timeQueryParams = [projectName];
                             } else {
-                                // Employee logic
                                 timeQuery = `SELECT sum(p.timetocomplete) as required, sum(te.actualtimetocomplete_emp) as taken
-FROM Taskemp te
-JOIN Task p ON te.taskid = p.id
+FROM ${taskempTable} te
+JOIN ${taskTable} p ON te.taskid = p.id
 WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
-                                timeQueryParams = [u_id, projectName]; // Both user ID and project name are needed for Employees
+                                timeQueryParams = [u_id, projectName];
                             }
 
                             db.query(timeQuery, timeQueryParams, (err, timeResults) => {
@@ -1574,11 +2107,11 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                                     proj_status,
                                     projectLastTask,
                                     exactLastTask,
-                                    exactLastTask,
                                     maxSubtaskDate,
                                     requiredTime,
                                     takenTime,
                                     tasks,
+                                    isArchived: isArchiveView // Add flag to indicate archive status
                                 });
 
                                 count++;
@@ -1593,7 +2126,6 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
         });
     }
 };
-
 
 
 
@@ -1641,17 +2173,26 @@ AND taskid IN (?)
     });
 };
 
+
 exports.indViewPATimes = (req, res) => {
     const projectName = req.body.projectName;
     const dates = req.body.dates;
     const role = req.body.role || "Employee"; // Default to 'Employee' if not provided
     const id = req.body.id; // Employee's ID for filtering
+    const isArchiveValue = req.body.isArchiveValue;
+
+
+
+
+    // Determine table names based on archive flag
+    const taskTable = isArchiveValue ? "task_archive" : "task";
+    const taskempTable = isArchiveValue ? "taskemp_archive" : "taskemp";
 
     const sqlGetTaskIds = `
-SELECT id
-FROM Task
-WHERE projectName = ?
-`;
+        SELECT id
+        FROM ${taskTable}
+        WHERE projectName = ?
+    `;
 
     db.query(sqlGetTaskIds, projectName, (err, taskResults) => {
         if (err) {
@@ -1668,23 +2209,23 @@ WHERE projectName = ?
         }
 
         let sqlGetSums = `
-SELECT
-te.id,
-DATE(te.tasktimeemp) AS tasktimeemp,
-te.taskid,
-te.AssignedTo_emp AS empid,
-te.timetocomplete_emp AS planned,
-te.actualtimetocomplete_emp AS actual,
-te.tasklog AS tasklog,
-t.Status AS Status,
-te.Activity AS Activity
-FROM
-Taskemp te
-JOIN
-Task t ON te.taskid = t.id
-WHERE
-DATE(tasktimeemp) IN (?) AND taskid IN (?)
-`;
+            SELECT
+                te.id,
+                DATE(te.tasktimeemp) AS tasktimeemp,
+                te.taskid,
+                te.AssignedTo_emp AS empid,
+                te.timetocomplete_emp AS planned,
+                te.actualtimetocomplete_emp AS actual,
+                te.tasklog AS tasklog,
+                t.Status AS Status,
+                te.Activity AS Activity
+            FROM
+                ${taskempTable} te
+            JOIN
+                ${taskTable} t ON te.taskid = t.id
+            WHERE
+                DATE(tasktimeemp) IN (?) AND taskid IN (?)
+        `;
 
         const queryParams = [dates, taskIds];
         if (role === "Employee") {
@@ -1707,10 +2248,10 @@ DATE(tasktimeemp) IN (?) AND taskid IN (?)
             }
 
             const sqlGetNicknames = `
-SELECT id, Nickname
-FROM Logincrd
-WHERE id IN (?)
-`;
+                SELECT id, Nickname
+                FROM Logincrd
+                WHERE id IN (?)
+            `;
 
             db.query(sqlGetNicknames, [empIds], (err, nicknameResults) => {
                 if (err) {
@@ -1734,6 +2275,99 @@ WHERE id IN (?)
         });
     });
 };
+// exports.indViewPATimes = (req, res) => {
+//     const projectName = req.body.projectName;
+//     const dates = req.body.dates;
+//     const role = req.body.role || "Employee"; // Default to 'Employee' if not provided
+//     const id = req.body.id; // Employee's ID for filtering
+//     const isArchiveValue = req.body.isArchiveValue
+//     const sqlGetTaskIds = `
+// SELECT id
+// FROM Task
+// WHERE projectName = ?
+// `;
+
+//     db.query(sqlGetTaskIds, projectName, (err, taskResults) => {
+//         if (err) {
+//             // console.log('Error executing task ID query:', err);
+//             res.status(500).json({ error: "Error executing task ID query" });
+//             return;
+//         }
+
+//         const taskIds = taskResults.map((result) => result.id);
+
+//         if (taskIds.length === 0) {
+//             res.status(404).json({ error: "No tasks found for the given project" });
+//             return;
+//         }
+
+//         let sqlGetSums = `
+// SELECT
+// te.id,
+// DATE(te.tasktimeemp) AS tasktimeemp,
+// te.taskid,
+// te.AssignedTo_emp AS empid,
+// te.timetocomplete_emp AS planned,
+// te.actualtimetocomplete_emp AS actual,
+// te.tasklog AS tasklog,
+// t.Status AS Status,
+// te.Activity AS Activity
+// FROM
+// Taskemp te
+// JOIN
+// Task t ON te.taskid = t.id
+// WHERE
+// DATE(tasktimeemp) IN (?) AND taskid IN (?)
+// `;
+
+//         const queryParams = [dates, taskIds];
+//         if (role === "Employee") {
+//             sqlGetSums += ` AND AssignedTo_emp = ?`;
+//             queryParams.push(id);
+//         }
+
+//         db.query(sqlGetSums, queryParams, (err, sumResults) => {
+//             if (err) {
+//                 // console.log('Error executing ind query:', err);
+//                 res.status(500).json({ error: "Error executing SUM query" });
+//                 return;
+//             }
+
+//             const empIds = sumResults.map((result) => result.empid);
+
+//             if (empIds.length === 0) {
+//                 res.json(sumResults); // No results, return empty array
+//                 return;
+//             }
+
+//             const sqlGetNicknames = `
+// SELECT id, Nickname
+// FROM Logincrd
+// WHERE id IN (?)
+// `;
+
+//             db.query(sqlGetNicknames, [empIds], (err, nicknameResults) => {
+//                 if (err) {
+//                     // console.log('Error executing nickname query:', err);
+//                     res.status(500).json({ error: "Error executing Nickname query" });
+//                     return;
+//                 }
+
+//                 const nicknameMap = {};
+//                 nicknameResults.forEach((row) => {
+//                     nicknameMap[row.id] = row.Nickname;
+//                 });
+
+//                 const finalResults = sumResults.map((result) => ({
+//                     ...result,
+//                     nickname: nicknameMap[result.empid] || null,
+//                 }));
+
+//                 res.json(finalResults);
+//             });
+//         });
+//     });
+// };
 exports.taskInfoDialog = (req, res) => {
     const { token, taskId } = req.body;
 
@@ -2071,11 +2705,14 @@ AND AssignedTo_emp = ?;
 
 // add admin and employee side completed and nickname is inprocess
 exports.empOverviewIndAggPATimes = (req, res) => {
-    const { projectName, userId, assignRole, startDate, sourcePage } = req.query;
+    const { projectName, userId, assignRole, startDate, sourcePage, isArchiveView } = req.query;
+
+    const taskTable = isArchiveView === 'true' ? 'task_archive' : 'Task';
+    const taskempTable = isArchiveView === 'true' ? 'taskemp_archive' : 'Taskemp';
 
     const taskIdQuery = `
 SELECT id
-FROM Task
+FROM ${taskTable}
 WHERE projectName = ?
 `;
 
@@ -2118,8 +2755,8 @@ DATE(te.tasktimeemp) AS date,
 t.projectName,
 SUM(te.timetocomplete_emp) AS planned,
 SUM(te.actualtimetocomplete_emp) AS actual
-FROM Taskemp te
-INNER JOIN Task t ON te.taskid = t.id
+FROM ${taskempTable} te
+INNER JOIN ${taskTable} t ON te.taskid = t.id
 WHERE te.taskid IN (?)
 AND te.AssignedTo_emp = ?
 AND DATE(te.tasktimeemp) IN (?)
@@ -2134,8 +2771,8 @@ DATE(te.tasktimeemp) AS date,
 t.projectName,
 SUM(te.timetocomplete_emp) AS planned,
 SUM(te.actualtimetocomplete_emp) AS actual
-FROM Taskemp te
-INNER JOIN Task t ON te.taskid = t.id
+FROM ${taskempTable} te
+INNER JOIN ${taskTable} t ON te.taskid = t.id
 WHERE te.taskid IN (?)
 AND DATE(te.tasktimeemp) IN (?)
 GROUP BY DATE(te.tasktimeemp), t.projectName
