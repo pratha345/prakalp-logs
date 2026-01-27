@@ -29,13 +29,13 @@ exports.archiveProjects = (req, res) => {
       const queries = isArchive
         ? [
           `INSERT INTO taskemp_archive
-             SELECT te.* FROM taskemp te
-             JOIN task t ON te.taskid = t.id
+             SELECT te.* FROM Taskemp te
+             JOIN Task t ON te.taskid = t.id
              JOIN projects p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
           `INSERT INTO task_archive
-             SELECT t.* FROM task t
+             SELECT t.* FROM Task t
              JOIN projects p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
@@ -43,12 +43,12 @@ exports.archiveProjects = (req, res) => {
              SELECT * FROM projects
              WHERE sales_order = ?`,
 
-          `DELETE te FROM taskemp te
-             JOIN task t ON te.taskid = t.id
+          `DELETE te FROM Taskemp te
+             JOIN Task t ON te.taskid = t.id
              JOIN projects p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
-          `DELETE t FROM task t
+          `DELETE t FROM Task t
              JOIN projects p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
@@ -60,12 +60,12 @@ exports.archiveProjects = (req, res) => {
              SELECT * FROM projects_archive
              WHERE sales_order = ?`,
 
-          `INSERT INTO task
+          `INSERT INTO Task
              SELECT t.* FROM task_archive t
              JOIN projects_archive p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
-          `INSERT INTO taskemp
+          `INSERT INTO Taskemp
              SELECT te.* FROM taskemp_archive te
              JOIN task_archive t ON te.taskid = t.id
              JOIN projects_archive p ON t.projectName = p.ProjectName
