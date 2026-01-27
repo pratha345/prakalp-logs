@@ -3,10 +3,9 @@ const mysql = require('mysql2');
 
 // Create a connection pool with configuration options
 const db = mysql.createPool({
-  host: process.env.DB_HOST,        
-  user: process.env.DB_USER,        
-  password: process.env.DB_PASSWORD, 
-  database: process.env.DB_NAME,     
+  host: "localhost",        
+  user: "root",        
+  database: "indiscpx_taskdb_08_01_2026",     
   waitForConnections: true,       
   connectionLimit: 10,               
   queueLimit: 0,                    

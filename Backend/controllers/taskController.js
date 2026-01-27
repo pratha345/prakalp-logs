@@ -419,6 +419,9 @@ exports.taskOverview = (req, res) => {
     const selectedProjectSalesOrder = req.body.selectedProjectSalesOrder;
     const lastDate = req.body.lastDate;
 
+
+    
+
     // Pagination parameters
     const page = parseInt(req.body.page) || 1;
     const limit = parseInt(req.body.limit) || 12;

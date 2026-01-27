@@ -35,6 +35,7 @@ import Pagination from '@mui/material/Pagination';
 
 import { istConvertor } from "../../handler.js";
 import { useMemo } from "react";
+import ToggleApprovedCompletedIncompleteTaskModal from "../../components/models/ToggleApprovedCompletedIncompleteTaskModal.js";
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -535,6 +536,9 @@ function TaskOverview() {
 
 
 
+  console.log("projects are ", projects)
+
+
   return (
     <div>
       {/* Archive switching overlay */}
@@ -682,6 +686,9 @@ function TaskOverview() {
                       title="Show/Hide Approved Task(s)"
                       style={{ position: "absolute", right: "1rem" }}
                     >
+
+
+
                       <FontAwesomeIcon
                         icon={showComplete ? faEye : faEyeSlash}
                         className="eyeicon"
@@ -947,6 +954,16 @@ function TaskOverview() {
           />
         </div>
       )}
+
+      {
+
+        showComplete && (
+          <ToggleApprovedCompletedIncompleteTaskModal
+            isOpen={showComplete}
+            onClose={() => setShowComplete(false)}
+          />
+        )
+      }
       <Footer />
     </div>
   );

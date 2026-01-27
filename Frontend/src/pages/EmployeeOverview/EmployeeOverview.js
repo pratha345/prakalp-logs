@@ -396,6 +396,8 @@ function EmployeeOverview() {
     setDownloadLogsModal(false);
   };
 
+
+  console.log("employeee overview projects", projects);
   return (
     <>
       {loading && <div className="loading-mask">Loading...</div>}
