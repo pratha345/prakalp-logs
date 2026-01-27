@@ -899,33 +899,36 @@ const Profile = () => {
                 <div className="d-flex flex-wrap gap-1">
 
                   {locationsAndOffices.length > 0 ? (
-                    locationsAndOffices.map((item, i) => {
-                      const chipColor = chipColors[i % chipColors.length];
+                    [...locationsAndOffices]
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map((item, i) => {
+                        const chipColor = chipColors[i % chipColors.length];
 
-                      const isHighlighted =
-                        item.name === location && item.nickname === office;
+                        const isHighlighted =
+                          item.name === location && item.nickname === office;
 
-                      return (
-                        <Chip
-                          key={item.id}
-                          label={`${item.name} - ${item.nickname}`}
-                          size="small"
-                          variant="outlined"
-                          sx={{
-                            borderColor: chipColor,
-                            backgroundColor: isHighlighted ? "#000" : "transparent",
-                            color: isHighlighted ? "#fff" : "inherit",
-                            m: 0.5,
-                            px: 1.2,
-                            py: 0.3,
-                            fontWeight: 500,
-                          }}
-                        />
-                      );
-                    })
+                        return (
+                          <Chip
+                            key={item.id}
+                            label={`${item.name} - ${item.nickname}`}
+                            size="small"
+                            variant="outlined"
+                            sx={{
+                              borderColor: chipColor,
+                              backgroundColor: isHighlighted ? "#000" : "transparent",
+                              color: isHighlighted ? "#fff" : "inherit",
+                              m: 0.5,
+                              px: 1.2,
+                              py: 0.3,
+                              fontWeight: 500,
+                            }}
+                          />
+                        );
+                      })
                   ) : (
                     <span className="text-muted">No locations/offices assigned</span>
                   )}
+
                 </div>
 
 

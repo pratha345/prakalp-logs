@@ -5,6 +5,7 @@ import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import AddTaskModal from "../Navbar/Dropdown/Add Task/AddTask";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import ShowAssignTask from "./ShowAssignTask";
+import { useSelector } from "react-redux";
 const AggregateTaskView = ({
   project,
   dates,
@@ -15,8 +16,6 @@ const AggregateTaskView = ({
 
 
 
-
-  
   const [localShowTimeDetails, setLocalShowTimeDetails] = useState(() => {
     const storedValue = localStorage.getItem("showTimeDetails");
     const details = storedValue ? JSON.parse(storedValue) : {};
@@ -31,6 +30,8 @@ const AggregateTaskView = ({
   const [loading, setLoading] = useState(false); // Loading state
   const [showAssignTask, setShowAssignTask] = useState(false);
   const [selectedTaskDate, setSelectedTaskDate] = useState();
+  const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
+
 
   const seconds2hrmin = (ss) => {
     if (ss == null) {
@@ -40,6 +41,7 @@ const AggregateTaskView = ({
     const m = Math.floor((ss % 3600) / 60);
     const formattedH = h < 10 ? "0" + h : h;
     const formattedM = m < 10 ? "0" + m : m;
+
     return `${formattedH} : ${formattedM}`;
   };
 
@@ -60,6 +62,7 @@ const AggregateTaskView = ({
             assignRole,
             startDate,
             sourcePage: "Task",
+            isArchiveView,
           },
         }
       );
@@ -130,7 +133,7 @@ const AggregateTaskView = ({
     } else {
       setAddTaskDialogOpen(true);
     }
-  
+
   };
 
   const handleCloseAssignTask = () => {
@@ -170,6 +173,13 @@ const AggregateTaskView = ({
     actual: {},
     projectName: "",
   };
+
+
+
+
+
+
+
 
   return (
     <>
@@ -323,13 +333,16 @@ const AggregateTaskView = ({
         );
       })}
       {
-        <AddTaskModal
-          projectName={project.projectName}
-          open={addTaskDialogOpen}
-          onClose={handleCloseAddTaskDialog}
-          onSaveFetchProjects={defaultSaveFetchProjects} // Pass the default function
-          onTaskSaved={handleTaskSaved}
-        />
+
+        !isArchiveView && (
+          <AddTaskModal
+            projectName={project.projectName}
+            open={addTaskDialogOpen}
+            onClose={handleCloseAddTaskDialog}
+            onSaveFetchProjects={defaultSaveFetchProjects} // Pass the default function
+            onTaskSaved={handleTaskSaved}
+          />
+        )
       }
       {showAssignTask && (
         <ShowAssignTask
