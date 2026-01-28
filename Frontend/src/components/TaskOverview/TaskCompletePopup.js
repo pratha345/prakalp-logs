@@ -26,6 +26,7 @@ const TaskCompletePopup = ({
   completionLog,
   completionStatus,
   fetchTaskTimings,
+  onSaveFetchProjects
 }) => {
   const [taskComplete, setTaskComplete] = useState(false);
   const [taskInProgress, setTaskInProgress] = useState(false);
@@ -125,6 +126,7 @@ const TaskCompletePopup = ({
         if (response.data === "Success") {
           fetchTaskTimings();
           toast.success("Changes saved successfully.");
+          onSaveFetchProjects();
           setTimeout(handleClose, 2500);
         } else {
           toast.error("Error saving task data");

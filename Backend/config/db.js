@@ -14,7 +14,6 @@ const db = mysql.createPool({
   enableKeepAlive: true,             
 });
 
-
 db.getConnection((err, connection) => {
   if (err) {
     switch (err.code) {

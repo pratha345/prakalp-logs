@@ -232,7 +232,7 @@ function EmployeeOverview() {
     try {
       setLoading(true); // Start loading
       const response = await fetch(
-        `${process.env.REACT_APP_API_BASE_URL}/taskOverview1`,
+        `${process.env.REACT_APP_API_BASE_URL}/employeeOverview`,
         {
           method: "POST",
           headers: {
@@ -395,6 +395,7 @@ function EmployeeOverview() {
   const handleDownloadModalClose = () => {
     setDownloadLogsModal(false);
   };
+
 
   return (
     <>
