@@ -93,10 +93,13 @@ function TaskOverview() {
     }
   }, [navigate]);
 
-  const [showComplete, setShowComplete] = useState(() => {
-    const storedValue = localStorage.getItem("showComplete");
-    return storedValue ? JSON.parse(storedValue) : true;
-  });
+  // const [showComplete, setShowComplete] = useState(() => {
+  //   const storedValue = localStorage.getItem("showComplete");
+  //   return storedValue ? JSON.parse(storedValue) : false;
+  // });
+
+
+  const [showComplete, setShowComplete] = useState(false);
   const [showTimeComplete, setShowTimeComplete] = useState(true);
   const [isFunnelFilled, setIsFunnelFilled] = useState(false);
   const [taskDetailsWidth, setTaskDetailsWidth] = useState(0);
@@ -134,8 +137,13 @@ function TaskOverview() {
 
   const employeeTaskLastDate = useSelector((state) => state.task_overview.employeeTaskLastDate);
 
+  const taskFilterDetails = useSelector((state) => state.task_overview.taskFilterDetails);
+
+
   const userData = getUserDataFromToken();
   const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
+
+
 
   useEffect(() => {
     const justLoggedIn = sessionStorage.getItem("justLoggedIn");
@@ -533,11 +541,66 @@ function TaskOverview() {
     setLoading(true);
   }, []);
 
+  const activeFilters = taskFilterDetails?.filter(item => item.check);
 
 
+const getFilteredTasks = () => {
+  const enabledFilters = activeFilters?.map(f => f.name);
+  const totalFilters = taskFilterDetails?.length;
 
-  console.log("projects are ", projects)
+  // ✅ ALL filters selected
+  if (totalFilters > 2 && activeFilters?.length === totalFilters) {
+    return projects.flatMap(p => p.tasks ?? []);
+  }
 
+  return projects.flatMap(project => {
+    const tasks = project.tasks ?? [];
+
+    return tasks.filter(task => {
+      const isIncomplete = task.taskStatus === "2" || task.taskStatus === "";
+      const isComplete = task.taskStatus === "1";
+      const isApproved = task.taskAproved === 1;
+
+      // 🔥 default → incomplete
+      if (!enabledFilters?.length) {
+        return isIncomplete;
+      }
+
+      // ✅ complete + incomplete → show all
+      if (
+        enabledFilters.includes("complete") &&
+        enabledFilters.includes("incomplete")
+      ) {
+        return true;
+      }
+
+      // 🔥 complete + approved
+      if (
+        enabledFilters.includes("complete") &&
+        enabledFilters.includes("approved")
+      ) {
+        return isComplete && isApproved;
+      }
+
+      // ✅ approved only
+      if (enabledFilters.includes("approved")) {
+        return isApproved;
+      }
+
+      // ✅ complete only
+      if (enabledFilters.includes("complete")) {
+        return isComplete;
+      }
+
+      // ✅ incomplete only
+      if (enabledFilters.includes("incomplete")) {
+        return isIncomplete;
+      }
+
+      return false;
+    });
+  });
+};
 
   return (
     <div>
@@ -837,24 +900,20 @@ function TaskOverview() {
                     {project.assigntaskpresent && (
                       <>
                         {expandedProjects[project.projectId] ? (
-                          project.tasks
-                            .filter(
-                              (task) => showComplete || task.taskAproved !== 1
-                            )
-                            .map((task) => (
-                              <IndividualTaskView
-                                key={task.taskId}
-                                project={project}
-                                employee={{ id: userData.id }}
-                                task={task}
-                                dates={dates}
-                                toggleShowTimeComplete={toggleShowTimeComplete}
-                                seconds2dayhrmin={seconds2dayhrmin}
-                                tableWidth={tableWidth}
-                                taskDetailsWidth={taskDetailsWidth}
-                                onSaveFetchProjects={handlefetchProjects}
-                              />
-                            ))
+                          getFilteredTasks(project.tasks).map((task) => (
+                            <IndividualTaskView
+                              key={task.taskId}
+                              project={project}
+                              employee={{ id: userData.id }}
+                              task={task}
+                              dates={dates}
+                              toggleShowTimeComplete={toggleShowTimeComplete}
+                              seconds2dayhrmin={seconds2dayhrmin}
+                              tableWidth={tableWidth}
+                              taskDetailsWidth={taskDetailsWidth}
+                              onSaveFetchProjects={handlefetchProjects}
+                            />
+                          ))
                         ) : (
                           <AggregateTaskView
                             project={project}
@@ -960,6 +1019,7 @@ function TaskOverview() {
         showComplete && (
           <ToggleApprovedCompletedIncompleteTaskModal
             isOpen={showComplete}
+            onSaveFetchProjects={fetchProjects}
             onClose={() => setShowComplete(false)}
           />
         )

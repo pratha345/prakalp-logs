@@ -14,8 +14,8 @@ const rootReducer = combineReducers({
 
 const persistConfig = {
   key: "root",
-  storage,
-  whitelist: ["task_overview"], 
+  storage
+
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

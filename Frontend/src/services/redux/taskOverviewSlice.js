@@ -6,7 +6,13 @@ const initialState = {
   selectedProjectSalesOrder: "",
   isAdmin: false,
   archiveProjectName: "",
-  employeeTaskLastDate: ""
+  employeeTaskLastDate: "",
+  taskFilterDetails: [
+    { name: "approved", value: "1", check: false },
+    { name: "complete", value: "1", check: false },
+    { name: "incomplete", value: "2", check: false }
+  ]
+
 };
 
 // Slice
@@ -33,10 +39,31 @@ const taskOverviewSlice = createSlice({
     },
     setEmployeeTaskLastDate: (state, action) => {
       state.employeeTaskLastDate = action.payload;
+    },
+
+    setCheckTaskDetailsFilter: (state, action) => {
+      const index = action.payload;
+
+      // Toggle the selected one
+      state.taskFilterDetails[index].check = !state.taskFilterDetails[index].check;
+
+
+    },
+    setTaskDetailsFilters: (state, action) => {
+      state.taskFilterDetails = action.payload;
     }
   },
 });
 
-export const { setIsArchiveView, toggleArchiveView, setSelectedProjectSalesOrder, setArchiveProjectName, setIsAdmin, setEmployeeTaskLastDate } = taskOverviewSlice.actions;
+export const {
+  setIsArchiveView,
+  toggleArchiveView,
+  setSelectedProjectSalesOrder,
+  setArchiveProjectName,
+  setIsAdmin,
+  setEmployeeTaskLastDate,
+  setCheckTaskDetailsFilter,
+  setTaskDetailsFilters
+} = taskOverviewSlice.actions;
 
 export default taskOverviewSlice.reducer;
