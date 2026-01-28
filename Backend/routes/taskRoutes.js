@@ -4,7 +4,7 @@ const taskController = require("../controllers/taskController");
 
 router.post('/createTask', taskController.createTask);
 router.post('/taskOverview', taskController.taskOverview);
-router.post('/taskOverview1', taskController.taskOverview1);
+router.post('/employeeOverview', taskController.taskOverview1);
 
 router.post('/aggViewPATimes', taskController.aggViewPATimes);
 router.post('/indViewPATimes', taskController.indViewPATimes);
@@ -17,7 +17,7 @@ router.get('/empOverviewTaskDtlsIndAggView', taskController.empOverviewTaskDtlsI
 router.get('/empOverviewIndAggPATimes', taskController.empOverviewIndAggPATimes);
 router.get('/task', taskController.task);
 router.post('/assignTask', taskController.assignTask);
-router.post('/employeeLogs',taskController.employeeLogs);
+router.post('/employeeLogs', taskController.employeeLogs);
 router.get('/empOverviewTaskDtlsIndIndView', taskController.empOverviewTaskDtlsIndIndView);
 router.get('/empOverviewIndIndPATimes', taskController.empOverviewIndIndPATimes);
 router.post('/deleteTask', taskController.deleteTask);

@@ -43,7 +43,6 @@ const IndividualTaskView = ({
   onSaveFetchProjects,
 }) => {
 
-  console.log("IndividualTaskView 🔥🔥", dates);
   const [localShowTimeDetails, setLocalShowTimeDetails] = useState(false);
   const [taskInfoDialogOpen, setTaskInfoDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState({});
@@ -79,7 +78,6 @@ const IndividualTaskView = ({
   };
 
 
-  console.log("DATES ARE", dates);
 
   const seconds2hrmin = (ss) => {
     const h = Math.floor(ss / 3600); // Total hours
@@ -390,6 +388,7 @@ const IndividualTaskView = ({
 
           {taskCompleteOpen && !isArchiveValue && (
             <TaskCompletePopup
+              onSaveFetchProjects = {onSaveFetchProjects}
               open={taskCompleteOpen}
               task={task}
               handleClose={handleCloseTaskCompleteDialog}

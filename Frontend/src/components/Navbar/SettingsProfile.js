@@ -197,7 +197,7 @@ const SettingsProfile = ({
         {/* Settings */}
         <button
           className="dropdown-item d-flex align-items-center"
-          onClick={handleItemClick(handleOpenSettingsDialog)}
+         onClick={onOpenSettingsDialog}
         >
           <div className="mr-3">
             <div className="icon-circle bg-secondary">

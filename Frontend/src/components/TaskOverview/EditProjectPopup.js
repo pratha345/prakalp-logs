@@ -140,7 +140,6 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
 
 
 
-  console.log("Project Details", projectDetails);
 
 
   return (
