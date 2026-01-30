@@ -24,11 +24,14 @@ import {
   CircularProgress,
 } from "@mui/material";
 
-const DownloadLogsAllEmployeePerProjectModal = ({ 
-  isOpen, 
-  onClose, 
-  projectName 
+const DownloadLogsAllEmployeePerProjectModal = ({
+  isOpen,
+  onClose,
+  projectName
 }) => {
+
+
+  console.log("👆👆👆👆")
   const dispatch = useDispatch();
   const isDownloadingRef = useRef(false);
   const previousLogsDataRef = useRef();
@@ -56,11 +59,11 @@ const DownloadLogsAllEmployeePerProjectModal = ({
   );
 
   const isDateRangeValid = new Date(fromDate) <= new Date(toDate);
-  const isFormValid = 
-    employee && 
-    project && 
-    fromDate && 
-    toDate && 
+  const isFormValid =
+    employee &&
+    project &&
+    fromDate &&
+    toDate &&
     isDateRangeValid;
 
   // Reset form when dialog opens
@@ -103,7 +106,7 @@ const DownloadLogsAllEmployeePerProjectModal = ({
 
     isDownloadingRef.current = true;
     setIsDownloading(true);
-    
+
     try {
       // Clear previous data
       previousLogsDataRef.current = employeeLogsDataToDownload;
@@ -185,10 +188,10 @@ const DownloadLogsAllEmployeePerProjectModal = ({
   }, [onClose, isDownloading, dispatch, getFirstDateOfCurrentMonth, getCurrentDate]);
 
   return (
-    <Dialog 
-      open={isOpen} 
-      onClose={handleClose} 
-      fullWidth 
+    <Dialog
+      open={isOpen}
+      onClose={handleClose}
+      fullWidth
       maxWidth="sm"
       disableEscapeKeyDown={isDownloading}
     >
@@ -271,9 +274,9 @@ const DownloadLogsAllEmployeePerProjectModal = ({
           </Grid>
 
           <Grid item xs={12}>
-            <Typography 
-              variant="body2" 
-              sx={{ 
+            <Typography
+              variant="body2"
+              sx={{
                 color: "text.secondary",
                 fontStyle: "italic",
                 mt: 1

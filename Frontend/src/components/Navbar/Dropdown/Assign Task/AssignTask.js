@@ -22,6 +22,7 @@ import { toast } from "react-toastify";
 import DeleteAssignTask from "./DeleteAssignTask";
 import { useCallback } from "react";
 import AssignMultipleTaskDialog from "../AssignMultipleTaskDialog";
+import { useSelector } from "react-redux";
 
 const theme = createTheme({
   typography: {
@@ -41,6 +42,11 @@ const AssignTaskDialog = ({
   onSaveFetchProjects,
   task,
 }) => {
+
+
+
+
+
 
 
   const [selectedProject, setSelectedProject] = useState("");
@@ -67,7 +73,101 @@ const AssignTaskDialog = ({
   const [allEmployeesSelected, setAllEmployeesSelected] = useState(false);
   const [multipleEmployees, setMultipleEmployees] = useState(false);
 
+
+
+  const editAssignTaskMode = useSelector((state) => state.task_overview.editAssignTask);
+
   const [showAssignSubtaskModal, setAssignSubtaskModal] = useState(false);
+
+
+  const handleMoveExistingTask = () => {
+    const checkEmployeeSelected = employees.every((element) => element.checked === false);
+
+    if (checkEmployeeSelected === true && employees.length > 2) {
+      toast.warn("Please select some of the employees");
+      return;
+    }
+
+    if (!selectedTask) {
+      toast.error("Please select a task.");
+      return;
+    }
+    if (!employees) {
+      toast.error("Please select an employee.");
+      return;
+    }
+    if (!activity.trim()) {
+      // Ensure activity is not empty
+      toast.error("Please enter activity details.");
+      return;
+    }
+    if (hours < 0 || hours > 8 || minutes < 0 || minutes > 59) {
+      toast.error("Expected time range: hour (0 - 8); minutes (0 - 59)");
+      return;
+    }
+    if (!hours && !minutes) {
+      toast.error("Time is required.");
+      return;
+    }
+
+    const taskObj = tasks.find((task) => task.id == selectedTask);
+    const taskName = taskObj ? taskObj.TaskName : "";
+    if (!taskName) {
+      toast.error("Selected task name is not available.");
+      return;
+    }
+
+    const newTimingSeconds =
+      parseInt(hours, 10) * 3600 + parseInt(minutes, 10) * 60;
+    const newAssignedDatetime = `${newAssignDate} 00:00:01`;
+
+    const payload = {
+      valuetask: selectedTask,
+      taskName,
+      projectName: selectedProject,
+      employeeId: selectedEmployeeId,
+      sendEmail,
+      updateTask: true,
+      oldTiming: timingId,
+      newTiming: newTimingSeconds,
+      oldAssignDate: tasktimeemp,
+      newAssignDate: date,
+      oldActivity: Activity,
+      newActivity: activity,
+      token: localStorage.getItem("token"),
+    };
+
+
+
+    axios
+      .post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, payload)
+      .then((response) => {
+        onSaveFetchProjects();
+        toast.success(response.data);
+      })
+      .catch((error) => {
+        console.error("Error assigning task:", error);
+        toast.error("Failed to assign task. Please try again.");
+      })
+      .finally(() => {
+        setSelectedProject([]);
+        setSelectedEmployeeId([]);
+        setSelectedEmployeeName("");
+        setHours(0);
+        setMinutes(0);
+        setNewAssignDate(new Date().toISOString().substr(0, 10));
+        setNewActivity("");
+        setActivity("");
+        setSelectedTask("");
+        setSendEmail(false);
+        setUpdateTask(false);
+        onSaveFetchProjects();
+        onClose();
+      });
+
+
+  };
+
 
   const handleSave = () => {
 
@@ -153,6 +253,8 @@ const AssignTaskDialog = ({
         setSelectedTask("");
         setSendEmail(false);
         setUpdateTask(false);
+        onSaveFetchProjects();
+        onClose();
       });
   };
 
@@ -190,8 +292,10 @@ const AssignTaskDialog = ({
         (emp) => String(emp.id) === String(empid)
       );
       if (selectedEmployee) {
+
+        console.log("selectedEmployee 1", selectedEmployee);
         setSelectedEmployeeId([empid]);
-        setSelectedEmployeeName(selectedEmployee.Name);
+        setSelectedEmployeeName(selectedEmployee.name);
       }
     }
     if (tasktimeemp) {
@@ -220,6 +324,7 @@ const AssignTaskDialog = ({
   }, [employees, tasktimeemp, Activity]); // Make sure the effect depends on the 'employees' list
 
   useEffect(() => {
+
     if (selectedProject) {
       axios
         .get(`${process.env.REACT_APP_API_BASE_URL}/task`, {
@@ -229,6 +334,8 @@ const AssignTaskDialog = ({
         })
         .then((response) => {
           if (Array.isArray(response.data)) {
+
+            console.log("response is", response);
             setTasks(response.data); // Populate tasks state with the response data
           } else {
             console.error("Received data is not an array:", response.data);
@@ -270,6 +377,8 @@ const AssignTaskDialog = ({
 
 
       if (data.length === 2) {
+
+        console.log("data 2", data);
         setSelectedEmployeeId([data[1].id]);
         setSelectedEmployeeName(data[1].name);
       }
@@ -356,6 +465,8 @@ const AssignTaskDialog = ({
 
 
 
+  console.log("selectedEmployeeName", selectedEmployeeName);
+
   return (
     <ThemeProvider theme={theme}>
       <Dialog
@@ -391,7 +502,21 @@ const AssignTaskDialog = ({
               p: 0, // remove default padding
             }}
           >
-            Assign Task
+
+            {
+              editAssignTaskMode === true ? (
+                <span>
+                  Edit Assign Task
+                </span>
+              ) :
+                (
+                  <span>
+                    Assign Task
+                  </span>
+
+
+                )
+            }
           </DialogTitle>
 
           <Button
@@ -598,7 +723,7 @@ const AssignTaskDialog = ({
             />
           </div>
 
-          {(selectedEmployeeName || employees.length > 2) && (
+          {(selectedEmployeeName) && (
             <>
               <div
                 style={{
@@ -674,15 +799,7 @@ const AssignTaskDialog = ({
                   }
                   label="Send Email Notification"
                 />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={updateTask}
-                      onChange={(e) => setUpdateTask(e.target.checked)}
-                    />
-                  }
-                  label="Update subtask details"
-                />
+
               </div>
             </>
           )}
@@ -720,6 +837,22 @@ const AssignTaskDialog = ({
               Remove
             </Button>
           )}
+
+
+          {editAssignTaskMode && (
+            <Button
+              style={{
+                fontFamily: "Nunito",
+                backgroundColor: "#7C3AED",
+                color: "#FFFFFF",
+                textTransform: "none",
+              }}
+              onClick={handleMoveExistingTask}
+            >
+              Move
+            </Button>
+          )}
+
           {selectedTask && (
             <Button
               style={{

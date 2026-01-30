@@ -316,9 +316,7 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
             </FormControl>
 
             <FormControl fullWidth size="small">
-              <InputLabel id="selempdrop-label">
-                Select Employees
-              </InputLabel>
+              <InputLabel id="selempdrop-label">Select Employees</InputLabel>
 
               <Select
                 labelId="selempdrop-label"
@@ -351,18 +349,23 @@ const AddTaskModal = ({ projectName, open, onClose, onSaveFetchProjects, onTaskS
                   </MenuItem>
                 )}
 
-                {employees.map((employee) => (
-                  <MenuItem key={employee.id} value={employee}>
-                    {employees.length > 1 && (
-                      <Checkbox
-                        checked={selectedEmployees.some(
-                          (emp) => emp.id === employee.id
-                        )}
-                      />
-                    )}
-                    <ListItemText primary={employee.Name} />
-                  </MenuItem>
-                ))}
+                {employees
+                  .slice()
+                  .sort((a, b) => {
+                    const aSelected = selectedEmployees.some((emp) => emp.id === a.id);
+                    const bSelected = selectedEmployees.some((emp) => emp.id === b.id);
+                    return aSelected === bSelected ? 0 : aSelected ? -1 : 1;
+                  })
+                  .map((employee) => (
+                    <MenuItem key={employee.id} value={employee}>
+                      {employees.length > 1 && (
+                        <Checkbox
+                          checked={selectedEmployees.some((emp) => emp.id === employee.id)}
+                        />
+                      )}
+                      <ListItemText primary={employee.Name} />
+                    </MenuItem>
+                  ))}
               </Select>
             </FormControl>
 

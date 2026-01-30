@@ -11,7 +11,8 @@ const initialState = {
     { name: "approved", value: "1", check: false },
     { name: "complete", value: "1", check: false },
     { name: "incomplete", value: "2", check: false }
-  ]
+  ],
+  editAssignTask: false
 
 };
 
@@ -51,6 +52,9 @@ const taskOverviewSlice = createSlice({
     },
     setTaskDetailsFilters: (state, action) => {
       state.taskFilterDetails = action.payload;
+    },
+     setEditAssignTask: (state, action) => {
+      state.editAssignTask = action.payload;
     }
   },
 });
@@ -63,7 +67,8 @@ export const {
   setIsAdmin,
   setEmployeeTaskLastDate,
   setCheckTaskDetailsFilter,
-  setTaskDetailsFilters
+  setTaskDetailsFilters,
+  setEditAssignTask
 } = taskOverviewSlice.actions;
 
 export default taskOverviewSlice.reducer;

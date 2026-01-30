@@ -658,22 +658,35 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
               renderInput={(params) => <TextField {...params} />}
             />
           </LocalizationProvider>
-          {location.pathname === "/task" && !isArchiveView ? (
-            <div className="navbar_icon">
-              <Link title='Employee Overview' to="/employeeOverview"><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-              <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-            </div>
-          ) : location.pathname === "/employeeOverview" ? (
-            <div className="navbar_icon">
-              <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-              <Link title='Task Overview' onClick={handleTaskOverviewNavigate}><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-            </div>
-          ) : location.pathname === "/project" ? (
-            <div className="navbar_icon">
-              <Link title='Employee Overview' to='/employeeOverview'><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-              <Link title='Task Overview' to='/task'><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-            </div>
-          ) : <div className="placeholder-class"></div>}
+
+          {
+            isArchiveView ? (
+              <div className='navbar_icon'>
+                <Link title='Task Overview' onClick={handleTaskOverviewNavigate}><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+              </div>
+
+            ) : (
+
+              location.pathname === "/task" ? (
+                <div className="navbar_icon">
+                  <Link title='Employee Overview' to="/employeeOverview"><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+                  <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+                </div>
+              ) : location.pathname === "/employeeOverview" ? (
+                <div className="navbar_icon">
+                  <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+                  <Link title='Task Overview' onClick={handleTaskOverviewNavigate}><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+                </div>
+              ) : location.pathname === "/project" ? (
+                <div className="navbar_icon">
+                  <Link title='Employee Overview' to='/employeeOverview'><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+                  <Link title='Task Overview' to='/task'><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+                </div>
+              ) : <div className="placeholder-class"></div>
+
+            )
+          }
+
           <div className='dropdown'>
             <button title='Setting Menu' className='home_bg' onClick={() => handleMenuButtonClick('menu')}>
               <FontAwesomeIcon icon={faBars} style={{ fontSize: '1.6rem' }} color='white' />

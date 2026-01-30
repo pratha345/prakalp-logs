@@ -404,9 +404,7 @@ Prakalp Task Management System v2.0
     }
 }
 
-
 exports.taskOverview = (req, res) => {
-
     const token = req.body.token;
     const is_complete = req.body.is_complete;
     const amc = req.body.amc;
@@ -692,14 +690,20 @@ WHERE 1=1
                         selectProjectQuery += ` AND (latest_dates.latest_task_date IS NULL OR latest_dates.latest_task_date >= DATE_SUB(NOW(), INTERVAL 7 DAY))`;
                     }
 
-                    // FIXED: Improved A-Z sorting that extracts the first letter from the project name
+                    // Custom sorting logic
                     if (aToZ) {
                         // Extract first alphabetical character and sort by it, then by the full name
                         selectProjectQuery += ` ORDER BY 
                             LOWER(REGEXP_SUBSTR(p.ProjectName, '[A-Za-z]')) ASC,
                             p.ProjectName ASC`;
                     } else {
-                        selectProjectQuery += ` ORDER BY p.sales_order ASC`;
+                        // Sort by sales_order numerically first, then alphabetically for non-numeric values
+                        selectProjectQuery += ` ORDER BY 
+                            CASE 
+                                WHEN p.sales_order REGEXP '^[0-9]+$' THEN CAST(p.sales_order AS UNSIGNED)
+                                ELSE 999999999
+                            END ASC,
+                            p.sales_order ASC`;
                     }
 
                 } else {
@@ -752,13 +756,19 @@ WHERE te.AssignedTo_emp = ?
                         selectProjectQuery += ` AND (latest_te.latest_tasktimeemp IS NULL OR latest_te.latest_tasktimeemp >= DATE_SUB(NOW(), INTERVAL 7 DAY))`;
                     }
 
-                    // FIXED: Improved A-Z sorting for Employee query too
+                    // Custom sorting logic for employees
                     if (aToZ) {
                         selectProjectQuery += ` ORDER BY 
                             LOWER(REGEXP_SUBSTR(p.ProjectName, '[A-Za-z]')) ASC,
                             p.ProjectName ASC`;
                     } else {
-                        selectProjectQuery += ` ORDER BY p.sales_order ASC`;
+                        // Sort by sales_order numerically first, then alphabetically for non-numeric values
+                        selectProjectQuery += ` ORDER BY 
+                            CASE 
+                                WHEN p.sales_order REGEXP '^[0-9]+$' THEN CAST(p.sales_order AS UNSIGNED)
+                                ELSE 999999999
+                            END ASC,
+                            p.sales_order ASC`;
                     }
 
                 }
@@ -902,8 +912,24 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
 
                                     count++;
                                     if (count === projectResults.length) {
-                                        res.json({
-                                            projects: response,
+                                        // Sort the response array by sales_order
+                                        // Simple string comparison for proper alphanumeric sorting
+                                        const sortedResponse = response.sort((a, b) => {
+                                            const salesOrderA = a.projectSalesOrder || '';
+                                            const salesOrderB = b.projectSalesOrder || '';
+
+                                            // For pure numeric comparison when both are numbers
+                                            // This handles cases like "210123", "220033" correctly
+                                            if (/^\d+$/.test(salesOrderA) && /^\d+$/.test(salesOrderB)) {
+                                                return parseInt(salesOrderA, 10) - parseInt(salesOrderB, 10);
+                                            }
+
+                                            // For mixed content, use localeCompare for proper string sorting
+                                            return salesOrderA.localeCompare(salesOrderB);
+                                        });
+
+                                        return res.json({
+                                            projects: sortedResponse,
                                             pagination: {
                                                 currentPage: page,
                                                 totalPages: totalPages,
@@ -922,7 +948,6 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
         });
     }
 };
-
 
 
 exports.taskOverview1 = (req, res) => {

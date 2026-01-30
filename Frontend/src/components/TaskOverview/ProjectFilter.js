@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import {
   Dialog,
@@ -17,11 +17,20 @@ const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions 
     },
   });
 
-  const handleExclusiveChange = (event) => {
-    const { name, checked } = event.target;
+  // Local state to track checkbox changes before saving
+  const [localFilterOptions, setLocalFilterOptions] = useState(filterOptions);
 
+  // Update local state when filterOptions prop changes (when dialog opens)
+  React.useEffect(() => {
+    setLocalFilterOptions(filterOptions);
+  }, [filterOptions]);
+
+  const handleCheckboxChange = (event) => {
+    const { name, checked } = event.target;
+    
+    // For exclusive behavior (only one filter can be selected at a time)
     if (checked) {
-      setFilterOptions({
+      setLocalFilterOptions({
         amc: false,
         internal: false,
         lessThanTenTasks: false,
@@ -32,7 +41,7 @@ const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions 
       });
     } else {
       // Allow clearing all filters if unchecking the currently selected one
-      setFilterOptions({
+      setLocalFilterOptions({
         amc: false,
         internal: false,
         lessThanTenTasks: false,
@@ -44,7 +53,7 @@ const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions 
   };
 
   const handleClearAll = () => {
-    setFilterOptions({
+    setLocalFilterOptions({
       amc: false,
       internal: false,
       lessThanTenTasks: false,
@@ -55,13 +64,21 @@ const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions 
   };
 
   const handleSave = () => {
-    onSave(filterOptions);
+    // Apply filters only when Save is clicked
+    setFilterOptions(localFilterOptions);
+    onSave(localFilterOptions);
+    onClose();
+  };
+
+  const handleClose = () => {
+    // Reset local state to original filterOptions when closing without saving
+    setLocalFilterOptions(filterOptions);
     onClose();
   };
 
   return (
     <ThemeProvider theme={theme}>
-      <Dialog open={open} onClose={onClose}>
+      <Dialog open={open} onClose={handleClose}>
         <DialogTitle>Filter projects</DialogTitle>
         <DialogContent>
           {[
@@ -77,8 +94,8 @@ const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions 
               control={
                 <Checkbox
                   name={name}
-                  checked={!!filterOptions[name]}
-                  onChange={handleExclusiveChange}
+                  checked={!!localFilterOptions[name]}
+                  onChange={handleCheckboxChange}
                 />
               }
               label={label}

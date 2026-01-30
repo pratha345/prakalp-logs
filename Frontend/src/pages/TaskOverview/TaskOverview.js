@@ -93,12 +93,6 @@ function TaskOverview() {
     }
   }, [navigate]);
 
-  // const [showComplete, setShowComplete] = useState(() => {
-  //   const storedValue = localStorage.getItem("showComplete");
-  //   return storedValue ? JSON.parse(storedValue) : false;
-  // });
-
-
   const [showComplete, setShowComplete] = useState(false);
   const [showTimeComplete, setShowTimeComplete] = useState(true);
   const [isFunnelFilled, setIsFunnelFilled] = useState(false);
@@ -187,7 +181,7 @@ function TaskOverview() {
 
 
 
-
+      console.log("PAYLOAD is", requestBody);
 
       const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
@@ -543,20 +537,20 @@ function TaskOverview() {
 
   const activeFilters = taskFilterDetails?.filter(item => item.check);
 
+  // FIXED: Updated getFilteredTasks to accept projectTasks parameter
+  const getFilteredTasks = (projectTasks) => {
+    const enabledFilters = activeFilters?.map(f => f.name);
+    const totalFilters = taskFilterDetails?.length;
 
-const getFilteredTasks = () => {
-  const enabledFilters = activeFilters?.map(f => f.name);
-  const totalFilters = taskFilterDetails?.length;
+    // If no tasks, return empty array
+    if (!projectTasks || projectTasks.length === 0) return [];
 
-  // ✅ ALL filters selected
-  if (totalFilters > 2 && activeFilters?.length === totalFilters) {
-    return projects.flatMap(p => p.tasks ?? []);
-  }
+    // ✅ ALL filters selected
+    if (totalFilters > 2 && activeFilters?.length === totalFilters) {
+      return projectTasks;
+    }
 
-  return projects.flatMap(project => {
-    const tasks = project.tasks ?? [];
-
-    return tasks.filter(task => {
+    return projectTasks.filter(task => {
       const isIncomplete = task.taskStatus === "2" || task.taskStatus === "";
       const isComplete = task.taskStatus === "1";
       const isApproved = task.taskAproved === 1;
@@ -599,8 +593,7 @@ const getFilteredTasks = () => {
 
       return false;
     });
-  });
-};
+  };
 
   return (
     <div>
@@ -900,6 +893,7 @@ const getFilteredTasks = () => {
                     {project.assigntaskpresent && (
                       <>
                         {expandedProjects[project.projectId] ? (
+                          // FIXED: Pass project.tasks to getFilteredTasks
                           getFilteredTasks(project.tasks).map((task) => (
                             <IndividualTaskView
                               key={task.taskId}

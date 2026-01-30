@@ -32,11 +32,11 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
   empName,
   projects,
 }) => {
+
   const getFirstDateOfCurrentMonth = useCallback(() => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1)
-      .toISOString()
-      .split("T")[0];
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    return yesterday.toISOString().split("T")[0];
   }, []);
 
   const getCurrentDate = useCallback(() => {
@@ -56,6 +56,29 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
   const isFormValid = downloadAllProjects
     ? employee && fromDate && toDate && isDateRangeValid
     : employee && project && fromDate && toDate && isDateRangeValid;
+
+
+
+  useEffect(()=> {
+
+    const fetchFromDate = async () => {
+      try{
+
+        const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/projectAssignFromDate`);
+
+            if(response.status === 200)
+            {
+              console.log("download logs from date", response);
+            }
+      }catch(error)
+      {
+        console.error("error fetching from date");
+      }
+    }
+
+    fetchFromDate()
+
+  })
 
   useEffect(() => {
     if (isOpen) {
@@ -92,7 +115,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
       console.error("Error fetching logs data:", error);
       throw new Error(
         error.response?.data?.message ||
-          "Failed to fetch logs data. Please try again."
+        "Failed to fetch logs data. Please try again."
       );
     }
   }, []);
@@ -109,7 +132,7 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
       console.error("Error fetching all project logs:", error);
       throw new Error(
         error.response?.data?.message ||
-          "Failed to fetch all project logs. Please try again."
+        "Failed to fetch all project logs. Please try again."
       );
     }
   }, []);
