@@ -32,12 +32,12 @@ const DownloadLogsAllEmployeePerProjectModal = ({
   const isDownloadingRef = useRef(false);
 
   // Memoized date functions
-  const getFirstDateOfCurrentMonth = useCallback(() => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1)
-      .toISOString()
-      .split("T")[0];
-  }, []);
+const getFirstDateOfCurrentMonth = useCallback(() => {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  return yesterday.toISOString().split("T")[0];
+}, []);
+
 
   const getCurrentDate = useCallback(() => {
     return new Date().toISOString().split("T")[0];

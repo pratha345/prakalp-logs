@@ -20,6 +20,9 @@ import AssignTaskDialog from "../Navbar/Dropdown/Assign Task/AssignTask";
 import { format } from "date-fns";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import { useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
+import { setEditAssignTask } from "../../services/redux/taskOverviewSlice";
+
 
 function getTaskStatusColor(status, approved) {
   if (approved === 1) {
@@ -67,7 +70,9 @@ const IndividualTaskView = ({
 
   const { allProjects } = useSelector((state) => state.task_overview);
 
-  const isArchiveValue = useSelector((state) => state.task_overview.isArchiveView)
+  const isArchiveValue = useSelector((state) => state.task_overview.isArchiveView);
+
+  const dispatch = useDispatch();
 
   const location = useLocation();
   const currentPage =
@@ -208,6 +213,13 @@ const IndividualTaskView = ({
     timingId = "",
     currentDate = null
   ) => {
+
+
+    if (tasktimeemp !== null) {
+      dispatch(setEditAssignTask(true));
+    }
+
+
     setAssignTaskDialogOpen(true);
     setAssignProject(project.projectName);
     setAssignTask(task.taskId);
@@ -227,6 +239,7 @@ const IndividualTaskView = ({
   };
 
   const handleCloseAssignTaskDialog = () => {
+    dispatch(setEditAssignTask(false));
     setAssignTaskDialogOpen(false);
   };
 
@@ -296,21 +309,21 @@ const IndividualTaskView = ({
             )}
 
             {
-              !isArchiveValue && ( <FontAwesomeIcon
-              icon={faPencilAlt}
-              title="Edit Task"
-              style={{
-                float: "right",
-                cursor: "pointer",
-                color: "#4e73df",
-                paddingTop: "0.2rem",
-                paddingLeft: "0.5rem",
-              }}
-              onClick={handleOpenEditTaskDialog}
-            />
+              !isArchiveValue && (<FontAwesomeIcon
+                icon={faPencilAlt}
+                title="Edit Task"
+                style={{
+                  float: "right",
+                  cursor: "pointer",
+                  color: "#4e73df",
+                  paddingTop: "0.2rem",
+                  paddingLeft: "0.5rem",
+                }}
+                onClick={handleOpenEditTaskDialog}
+              />
               )
             }
-        
+
             {(task.taskStatus === "1" && !isArchiveValue) && (
               <FontAwesomeIcon
                 icon={faCopyright}
@@ -388,7 +401,7 @@ const IndividualTaskView = ({
 
           {taskCompleteOpen && !isArchiveValue && (
             <TaskCompletePopup
-              onSaveFetchProjects = {onSaveFetchProjects}
+              onSaveFetchProjects={onSaveFetchProjects}
               open={taskCompleteOpen}
               task={task}
               handleClose={handleCloseTaskCompleteDialog}
@@ -538,6 +551,8 @@ const IndividualTaskView = ({
                               style={{ cursor: "pointer" }}
                               onClick={(e) => {
                                 e.stopPropagation(); // Prevent triggering the TD click
+
+                                setAssignTaskDialogOpen(true);
                                 handleOpenAssignTaskDialog(
                                   timing.empid,
                                   timing.tasktimeemp,

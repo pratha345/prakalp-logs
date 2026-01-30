@@ -33,6 +33,7 @@ import EditEmployee from "../../components/Navbar/Dropdown/Manage Employee/EditE
 import { toast } from "react-toastify";
 import { getUserDataFromToken } from "../../utils/tokenUtils";
 import DownloadLogsPerEmployeeAllProjectModal from "../../components/TaskOverview/DownloadLogsPerEmployeeAllProjectModal";
+import { BiSortAZ } from "react-icons/bi";
 
 function EmployeeOverview() {
   const LogsPopup = lazy(() =>
@@ -421,7 +422,7 @@ function EmployeeOverview() {
         <thead className="text-white" id="theader" style={{ fontSize: '13px' }}>
           <tr className="text-center small" style={{ position: 'sticky', top: '2.45rem', zIndex: '5' }}>
             <th style={{ width: '13%', verticalAlign: 'revert', color: 'white', cursor: 'pointer' }} onClick={handleSort}>Employee Name
-              <span>{sortAsc === 'asc' ? ' ▲' : ' ▼'}</span>
+              <span><BiSortAZ size={24} /></span>
             </th>
             <th ref={projectRef} style={{ width: '16%', verticalAlign: 'revert', color: 'white' }}>Projects</th>
             <th ref={taskDetailsRef} style={{ width: '16.5%', verticalAlign: 'revert', color: 'white', position: 'relative' }}>

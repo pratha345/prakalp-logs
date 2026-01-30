@@ -1541,3 +1541,28 @@ exports.searchProjects = async (req, res) => {
   }
 
 }
+
+
+exports.projectAssignFromDate = async (req, res) => {
+  try {
+    const requestParams = req.params;
+
+    const { projectName } = requestParams;
+
+
+    
+
+
+
+
+    return res.status(200).json({
+      success: "success",
+      message: `Successfully fetched the project ${projectName} first assign date`
+    })
+  } catch (error) {
+    return res.status(500).json({
+      success: "success",
+      message: "Successfully assigned the project from date"
+    })
+  }
+}

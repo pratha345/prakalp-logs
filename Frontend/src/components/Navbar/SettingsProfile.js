@@ -154,21 +154,6 @@ const SettingsProfile = ({
         )}
 
 
-
-        {/* Task Overview */}
-        <button
-          className="dropdown-item d-flex align-items-center"
-          onClick={handleTaskOverviewSection}
-        >
-          <div className="mr-3">
-            <div className="icon-circle bg-warning">
-              <FontAwesomeIcon icon={faTasksAlt} style={{ color: "white" }} />
-            </div>
-          </div>
-          <div>Task Overview</div>
-        </button>
-        <hr />
-
         {/* Archive Projects */}
 
 
@@ -197,7 +182,7 @@ const SettingsProfile = ({
         {/* Settings */}
         <button
           className="dropdown-item d-flex align-items-center"
-         onClick={onOpenSettingsDialog}
+          onClick={onOpenSettingsDialog}
         >
           <div className="mr-3">
             <div className="icon-circle bg-secondary">
