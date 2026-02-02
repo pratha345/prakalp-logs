@@ -22,6 +22,7 @@ import { getUserDataFromToken } from "../../utils/tokenUtils";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
 import { setEditAssignTask } from "../../services/redux/taskOverviewSlice";
+import AssignMultipleTaskDialog from "../Navbar/Dropdown/AssignMultipleTaskDialog";
 
 
 function getTaskStatusColor(status, approved) {
@@ -71,6 +72,8 @@ const IndividualTaskView = ({
   const { allProjects } = useSelector((state) => state.task_overview);
 
   const isArchiveValue = useSelector((state) => state.task_overview.isArchiveView);
+
+  const editAssignTaskMode = useSelector((state) => state.task_overview.editAssignTask);
 
   const dispatch = useDispatch();
 
@@ -412,7 +415,7 @@ const IndividualTaskView = ({
               fetchTaskTimings={fetchTaskTimings}
             />
           )}
-          {assignTaskDialogOpen && !isArchiveValue && (
+          {assignTaskDialogOpen && !isArchiveValue && editAssignTaskMode === true ? (
             <AssignTaskDialog
               open={assignTaskDialogOpen}
               onClose={handleCloseAssignTaskDialog}
@@ -425,7 +428,21 @@ const IndividualTaskView = ({
               onSaveFetchProjects={onSaveFetchProjects}
               task={task}
             />
+          ) : (
+            <AssignMultipleTaskDialog
+              open={assignTaskDialogOpen}
+              onClose={handleCloseAssignTaskDialog}
+              projectData={assignProject}
+              taskData={assignTask}
+              empid={assignEmpName}
+              tasktimeemp={assignDate}
+              Activity={assignActivity}
+              timingId={assignTime}
+              onSaveFetchProjects={onSaveFetchProjects}
+              task={task}
+            />
           )}
+
 
           {localShowTimeDetails && (
             <div

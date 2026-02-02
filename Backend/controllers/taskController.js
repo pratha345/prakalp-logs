@@ -435,8 +435,8 @@ exports.taskOverview = (req, res) => {
 
     // Determine table names based on archive view
     const projectsTable = isArchiveView ? 'projects_archive' : 'projects';
-    const taskTable = isArchiveView ? 'task_archive' : 'Task';
-    const taskempTable = isArchiveView ? 'taskemp_archive' : 'Taskemp';
+    const taskTable = isArchiveView ? 'Task_archive' : 'Task';
+    const taskempTable = isArchiveView ? 'Taskemp_archive' : 'Taskemp';
 
     if (U_type === "Admin") {
         taskCount = 1;
@@ -968,8 +968,8 @@ exports.taskOverview1 = (req, res) => {
 
     // Determine table names based on archive view
     const projectsTable = isArchiveView ? 'projects_archive' : 'projects';
-    const taskTable = isArchiveView ? 'task_archive' : 'Task';
-    const taskempTable = isArchiveView ? 'taskemp_archive' : 'Taskemp';
+    const taskTable = isArchiveView ? 'Task_archive' : 'Task';
+    const taskempTable = isArchiveView ? 'Taskemp_archive' : 'Taskemp';
 
     if (U_type === "Admin") {
         taskCount = 1;
@@ -1315,8 +1315,8 @@ exports.indViewPATimes = (req, res) => {
 
 
     // Determine table names based on archive flag
-    const taskTable = isArchiveValue ? "task_archive" : "task";
-    const taskempTable = isArchiveValue ? "taskemp_archive" : "taskemp";
+    const taskTable = isArchiveValue ? "Task_archive" : "Task";
+    const taskempTable = isArchiveValue ? "Taskemp_archive" : "Taskemp";
 
     const sqlGetTaskIds = `
         SELECT id
@@ -1837,8 +1837,8 @@ AND AssignedTo_emp = ?;
 exports.empOverviewIndAggPATimes = (req, res) => {
     const { projectName, userId, assignRole, startDate, sourcePage, isArchiveView } = req.query;
 
-    const taskTable = isArchiveView === 'true' ? 'task_archive' : 'Task';
-    const taskempTable = isArchiveView === 'true' ? 'taskemp_archive' : 'Taskemp';
+    const taskTable = isArchiveView === 'true' ? 'Task_archive' : 'Task';
+    const taskempTable = isArchiveView === 'true' ? 'Taskemp_archive' : 'Taskemp';
 
     const taskIdQuery = `
 SELECT id

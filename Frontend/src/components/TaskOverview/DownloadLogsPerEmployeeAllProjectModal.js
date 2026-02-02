@@ -59,26 +59,26 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
 
 
 
-  useEffect(()=> {
+  // useEffect(()=> {
 
-    const fetchFromDate = async () => {
-      try{
+  //   const fetchFromDate = async () => {
+  //     try{
 
-        const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/projectAssignFromDate`);
+  //       const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/projectAssignFromDate`);
 
-            if(response.status === 200)
-            {
-              console.log("download logs from date", response);
-            }
-      }catch(error)
-      {
-        console.error("error fetching from date");
-      }
-    }
+  //           if(response.status === 200)
+  //           {
+  //             console.log("download logs from date", response);
+  //           }
+  //     }catch(error)
+  //     {
+  //       console.error("error fetching from date");
+  //     }
+  //   }
 
-    fetchFromDate()
+  //   fetchFromDate()
 
-  })
+  // })
 
   useEffect(() => {
     if (isOpen) {

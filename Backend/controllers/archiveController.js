@@ -28,13 +28,13 @@ exports.archiveProjects = (req, res) => {
 
       const queries = isArchive
         ? [
-          `INSERT INTO taskemp_archive
+          `INSERT INTO Taskemp_archive
              SELECT te.* FROM Taskemp te
              JOIN Task t ON te.taskid = t.id
              JOIN projects p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
-          `INSERT INTO task_archive
+          `INSERT INTO Task_archive
              SELECT t.* FROM Task t
              JOIN projects p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
@@ -61,24 +61,24 @@ exports.archiveProjects = (req, res) => {
              WHERE sales_order = ?`,
 
           `INSERT INTO Task
-             SELECT t.* FROM task_archive t
+             SELECT t.* FROM Task_archive t
              JOIN projects_archive p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
           `INSERT INTO Taskemp
-             SELECT te.* FROM taskemp_archive te
-             JOIN task_archive t ON te.taskid = t.id
+             SELECT te.* FROM Taskemp_archive te
+             JOIN Task_archive t ON te.taskid = t.id
              JOIN projects_archive p ON t.projectName = p.ProjectName
              WHERE p.sales_order = ?`,
 
-          `DELETE FROM taskemp_archive
+          `DELETE FROM Taskemp_archive
              WHERE taskid IN (
-               SELECT t.id FROM task_archive t
+               SELECT t.id FROM Task_archive t
                JOIN projects_archive p ON t.projectName = p.ProjectName
                WHERE p.sales_order = ?
              )`,
 
-          `DELETE FROM task_archive
+          `DELETE FROM Task_archive
              WHERE projectName IN (
                SELECT ProjectName FROM projects_archive
                WHERE sales_order = ?
@@ -157,9 +157,9 @@ exports.archiveProjectEmployeeLastTask = (req, res) => {
     const query = `
       SELECT te.created_at
             FROM projects_archive p
-      JOIN task_archive t 
+      JOIN Task_archive t 
       ON t.projectName = p.ProjectName
-      JOIN taskemp_archive te 
+      JOIN Taskemp_archive te 
       ON te.taskid = t.id
         WHERE p.sales_order = ?
       AND p.ProjectName = ?

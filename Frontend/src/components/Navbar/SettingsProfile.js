@@ -7,6 +7,7 @@ import {
   faDownload,
   faBoxArchive,
   faTasksAlt,
+  faTasks,
 } from "@fortawesome/free-solid-svg-icons";
 import { useSelector, useDispatch } from "react-redux";
 import { setIsArchiveView } from "../../services/redux/taskOverviewSlice";
@@ -144,10 +145,10 @@ const SettingsProfile = ({
             >
               <div className="mr-3">
                 <div className="icon-circle bg-warning">
-                  <FontAwesomeIcon icon={faSquarePlus} style={{ color: "white" }} />
+                  <FontAwesomeIcon icon={faTasks} style={{ color: "white" }} />
                 </div>
               </div>
-              <div>Assign Task</div>
+              <div>Assign Multiple Task</div>
             </button>
             <hr />
           </>

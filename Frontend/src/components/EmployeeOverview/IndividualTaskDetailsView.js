@@ -9,6 +9,7 @@ import AssignTaskDialog from '../Navbar/Dropdown/Assign Task/AssignTask';
 import TaskCompletePopup from '../TaskOverview/TaskCompletePopup';
 import { CircularProgress } from '@mui/material';
 import { useSelector } from 'react-redux';
+import AssignMultipleTaskDialog from '../Navbar/Dropdown/AssignMultipleTaskDialog';
 
 function GradientCircularProgress() {
     return (
@@ -288,7 +289,7 @@ function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localSh
                                         ))}
                                     </tr>
                                     {assignTaskOpen && !isArchiveView && (
-                                        <AssignTaskDialog key="assign_task" open={assignTaskOpen} onClose={handleCloseAssignTaskDialog} />
+                                        <AssignMultipleTaskDialog key="assign_task" open={assignTaskOpen} onClose={handleCloseAssignTaskDialog} />
                                     )}
                                 </tbody>
                             </table>
