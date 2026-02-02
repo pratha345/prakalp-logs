@@ -36,6 +36,8 @@ import Pagination from '@mui/material/Pagination';
 import { istConvertor } from "../../handler.js";
 import { useMemo } from "react";
 import ToggleApprovedCompletedIncompleteTaskModal from "../../components/models/ToggleApprovedCompletedIncompleteTaskModal.js";
+import PaginationFooter from "../../components/Pagination.js";
+
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -218,7 +220,7 @@ function TaskOverview() {
       const timer = setTimeout(() => {
         fetchProjects(filterOptions, page);
       }, 300);
-      
+
       return () => clearTimeout(timer);
     }
   }, [filterOptions, page, searchProject]);
@@ -229,11 +231,11 @@ function TaskOverview() {
       setIsSwitchingArchive(true);
       setLoading(true);
       setPage(1);
-      
+
       const timer = setTimeout(() => {
         fetchProjects(filterOptions, 1);
       }, 300);
-      
+
       return () => clearTimeout(timer);
     }
   }, [isArchiveView]);
@@ -659,7 +661,7 @@ function TaskOverview() {
               onOpenSettingsDialog={handleOpenSettingsDialog}
             />
           )}
-          
+
           {/* Try-catch wrapper for table rendering */}
           {(() => {
             try {
@@ -744,7 +746,7 @@ function TaskOverview() {
                         const currentDate = new Date(date.date);
                         currentDate.setHours(0, 0, 0, 0);
                         const isSunday = currentDate.getDay() === 0;
-                        
+
                         let isHighlightDate = false;
                         if (isArchiveView && employeeTaskLastDateAsiaFormat) {
                           const lastTaskDate = new Date(employeeTaskLastDateAsiaFormat);
@@ -934,7 +936,7 @@ function TaskOverview() {
               return null;
             }
           })()}
-          
+
           {showAddTaskModal && !isArchiveView && (
             <AddTaskModal
               open={showAddTaskModal}
@@ -985,17 +987,40 @@ function TaskOverview() {
         </>
       )}
 
+
       {paginationInfo?.totalPages > 1 && (
-        <div style={{ display: "flex", justifyContent: "center", margin: "20px 0" }}>
-          <Pagination
-            count={paginationInfo.totalPages}
-            page={page}
-            onChange={handlePageChange}
-            variant="outlined"
-            color="primary"
-          />
+        <div
+          style={{
+            position: "sticky",
+            bottom: 0,
+            left: 0,
+            width: "100%",
+            backgroundColor: "white",
+            zIndex: 10,
+            boxShadow: "0 -1px 3px rgba(0,0,0,0.05)",
+            padding: "6px 0",
+            borderTop: "1px solid #f0f0f0"
+          }}
+        >
+          <div style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            maxWidth: "1200px",
+            margin: "0 auto",
+            padding: "0 12px"
+          }}>
+            <PaginationFooter
+              count={paginationInfo.totalPages}
+              page={page}
+              handlePageChange={handlePageChange}
+            />
+          </div>
+
+          <Footer />
         </div>
       )}
+
 
       {showComplete && (
         <ToggleApprovedCompletedIncompleteTaskModal
@@ -1004,7 +1029,7 @@ function TaskOverview() {
           onClose={() => setShowComplete(false)}
         />
       )}
-      <Footer />
+
     </div>
   );
 }

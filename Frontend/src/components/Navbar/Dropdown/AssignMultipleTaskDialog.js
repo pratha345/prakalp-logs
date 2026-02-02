@@ -401,7 +401,7 @@ const AssignMultipleTaskDialog = ({
   const shouldDisableTaskSelect = hasTask || !selectedProject || loadingTasks;
 
 
-  console.log("task groups are", taskGroups);
+
   return (
     <ThemeProvider theme={theme}>
       <Dialog

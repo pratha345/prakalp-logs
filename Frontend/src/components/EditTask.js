@@ -61,7 +61,7 @@ const EditTask = ({ onClose, taskData, updateTaskList }) => {
       .catch((error) => {
         console.error('Error editing task:', error);
       });
-      window.alert('Task updated successfully');
+    window.alert('Task updated successfully');
   };
   
 

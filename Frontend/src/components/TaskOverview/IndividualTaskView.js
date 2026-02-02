@@ -246,6 +246,8 @@ const IndividualTaskView = ({
     setAssignTaskDialogOpen(false);
   };
 
+  console.log("TASK IS", task);
+
   return (
     <div
       className="task-container"
@@ -327,11 +329,14 @@ const IndividualTaskView = ({
               )
             }
 
-            {(task.taskStatus === "1" && !isArchiveValue) && (
+
+
+            {
+
               <FontAwesomeIcon
                 icon={faCopyright}
-                color="#1cc88a"
-                title="Marked as Complete"
+                color={task.taskAproved === 1 ? "#1cc88a" : "#f6c23e"}
+                title={task.taskAproved === 1 ? "Marked as Complete" : "In Progress"}
                 style={{
                   float: "right",
                   paddingTop: "0.2rem",
@@ -339,7 +344,8 @@ const IndividualTaskView = ({
                   verticalAlign: "middle",
                 }}
               />
-            )}
+            }
+
             <FontAwesomeIcon
               icon={faCircleInfo}
               title="Task Info"
