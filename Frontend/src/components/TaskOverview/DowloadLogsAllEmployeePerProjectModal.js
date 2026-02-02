@@ -31,7 +31,6 @@ const DownloadLogsAllEmployeePerProjectModal = ({
 }) => {
 
 
-  console.log("👆👆👆👆")
   const dispatch = useDispatch();
   const isDownloadingRef = useRef(false);
   const previousLogsDataRef = useRef();

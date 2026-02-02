@@ -126,18 +126,13 @@ function TaskOverview() {
   const [page, setPage] = useState(1);
   const [searchProject, setSearchProject] = useState("");
   const [isSwitchingArchive, setIsSwitchingArchive] = useState(false);
+  const [hasInitialLoadCompleted, setHasInitialLoadCompleted] = useState(false);
 
   const selectedProjectSalesOrder = useSelector((state) => state.task_overview.selectedProjectSalesOrder);
-
   const employeeTaskLastDate = useSelector((state) => state.task_overview.employeeTaskLastDate);
-
   const taskFilterDetails = useSelector((state) => state.task_overview.taskFilterDetails);
-
-
   const userData = getUserDataFromToken();
   const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
-
-
 
   useEffect(() => {
     const justLoggedIn = sessionStorage.getItem("justLoggedIn");
@@ -148,7 +143,6 @@ function TaskOverview() {
   }, []);
 
   const fetchProjects = useCallback(async (filters = filterOptions, currentPage = page) => {
-
     const superUserRoles = new Set(["Admin", "Team Leader"]);
     const normalizedEmail = userData?.Type;
     const isAdminUser = superUserRoles.has(normalizedEmail);
@@ -180,17 +174,12 @@ function TaskOverview() {
       };
 
 
-
-      console.log("PAYLOAD is", requestBody);
-
       const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/taskOverview`,
         requestBody
       );
 
-
       const data = response.data;
-
 
       if (data.message === "No Task Assign") {
         setNoTaskMessage(data.message);
@@ -202,8 +191,6 @@ function TaskOverview() {
         setNoTaskMessage("");
       }
 
-
-
     } catch (error) {
       console.error("Error:", error);
       setNoTaskMessage("Error loading projects");
@@ -212,56 +199,62 @@ function TaskOverview() {
     } finally {
       setLoading(false);
       setIsSwitchingArchive(false);
-
+      setHasInitialLoadCompleted(true);
     }
   }, [userData?.Type, searchProject, isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate]);
 
-
-
-  // Effect for initial load and data changes
+  // Initial load effect - only runs once on mount
   useEffect(() => {
-    setLoading(true);
-    fetchProjects(filterOptions, page);
-  }, [fetchProjects, page, filterOptions]);
+    if (!hasInitialLoadCompleted) {
+      setLoading(true);
+      fetchProjects(filterOptions, 1);
+    }
+  }, []);
 
-  // Effect for isArchiveView changes
+  // Effect for filter/page changes
   useEffect(() => {
-    if (isArchiveView !== undefined) {
-      // Clear projects and reset to first page
-      setProjects([]);
-      setPage(1);
+    if (hasInitialLoadCompleted) {
+      setLoading(true);
+      const timer = setTimeout(() => {
+        fetchProjects(filterOptions, page);
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [filterOptions, page, searchProject]);
+
+  // Effect for archive view changes
+  useEffect(() => {
+    if (hasInitialLoadCompleted && isArchiveView !== undefined) {
       setIsSwitchingArchive(true);
       setLoading(true);
-
-      // Use setTimeout to ensure state is fully updated
-
-      fetchProjects(filterOptions, 1);
-
-
+      setPage(1);
+      
+      const timer = setTimeout(() => {
+        fetchProjects(filterOptions, 1);
+      }, 300);
+      
+      return () => clearTimeout(timer);
     }
   }, [isArchiveView]);
 
+  // Remove the problematic initial loading animation effect
+  // This was conflicting with the actual data loading
   useEffect(() => {
-    // Only run the loading animation on initial component mount
-    const timer = setInterval(() => {
-      setProgress((prevProgress) => {
-        const nextProgress = prevProgress + 10;
-        return nextProgress > 100 ? 100 : nextProgress;
-      });
-    }, 600);
-
+    // Set a maximum loading time to prevent infinite loading
     const timeout = setTimeout(() => {
-      setLoading(false);
-      clearInterval(timer);
-    }, 7000);
+      if (loading) {
+        console.warn("Loading timeout - forcing display");
+        setLoading(false);
+        setHasInitialLoadCompleted(true);
+      }
+    }, 10000); // 10 second timeout
 
-    return () => {
-      clearInterval(timer);
-      clearTimeout(timeout);
-    };
-  }, []);
+    return () => clearTimeout(timeout);
+  }, [loading]);
 
   const handlefetchProjects = useCallback(() => {
+    setLoading(true);
     fetchProjects(filterOptions, page);
   }, [fetchProjects, filterOptions, page]);
 
@@ -281,7 +274,6 @@ function TaskOverview() {
     }));
   }, []);
 
-
   useEffect(() => {
     const initialProjectTimeDetails = {};
     projects.forEach((project) => {
@@ -292,13 +284,7 @@ function TaskOverview() {
 
   const [dates, setDates] = useState([]);
   const [startDateIndex, setStartDateIndex] = useState(0);
-
-
-
-
-
   const [startDate, setStartDate] = useState(today);
-
 
   const employeeTaskLastDateAsiaFormat = useMemo(() => {
     if (!employeeTaskLastDate) return null;
@@ -311,13 +297,12 @@ function TaskOverview() {
     } else {
       setStartDate(today);
     }
-  }, [isArchiveView, selectedProjectSalesOrder, employeeTaskLastDate]);
+  }, [isArchiveView, employeeTaskLastDateAsiaFormat]);
 
   useEffect(() => {
     const newDates = [];
-
-    // Determine base date based on archive view
     let baseDate;
+
     if (isArchiveView && employeeTaskLastDateAsiaFormat) {
       baseDate = new Date(employeeTaskLastDateAsiaFormat);
     } else {
@@ -346,7 +331,7 @@ function TaskOverview() {
     }
 
     setDates(newDates);
-  }, [startDateIndex, isArchiveView, employeeTaskLastDate]); // Add dependencies
+  }, [startDateIndex, isArchiveView, employeeTaskLastDateAsiaFormat]);
 
   const handleExpandTasks = useCallback((projectId) => {
     setExpandedProjects((prevState) => ({
@@ -523,8 +508,8 @@ function TaskOverview() {
     setPage(1);
     setLoading(true);
     setFilterOptions(newFilterOptions);
-    fetchProjects(newFilterOptions, 1);
-  }, [fetchProjects]);
+    // Fetch will be triggered by useEffect
+  }, []);
 
   const handleTaskSaved = useCallback(() => {
     // This function does nothing but prevents errors when passed as a prop
@@ -532,20 +517,17 @@ function TaskOverview() {
 
   const handlePageChange = useCallback((event, value) => {
     setPage(value);
-    setLoading(true);
+    // Loading will be set by useEffect
   }, []);
 
   const activeFilters = taskFilterDetails?.filter(item => item.check);
 
-  // FIXED: Updated getFilteredTasks to accept projectTasks parameter
   const getFilteredTasks = (projectTasks) => {
     const enabledFilters = activeFilters?.map(f => f.name);
     const totalFilters = taskFilterDetails?.length;
 
-    // If no tasks, return empty array
     if (!projectTasks || projectTasks.length === 0) return [];
 
-    // ✅ ALL filters selected
     if (totalFilters > 2 && activeFilters?.length === totalFilters) {
       return projectTasks;
     }
@@ -555,12 +537,10 @@ function TaskOverview() {
       const isComplete = task.taskStatus === "1";
       const isApproved = task.taskAproved === 1;
 
-      // 🔥 default → incomplete
       if (!enabledFilters?.length) {
         return isIncomplete;
       }
 
-      // ✅ complete + incomplete → show all
       if (
         enabledFilters.includes("complete") &&
         enabledFilters.includes("incomplete")
@@ -568,7 +548,6 @@ function TaskOverview() {
         return true;
       }
 
-      // 🔥 complete + approved
       if (
         enabledFilters.includes("complete") &&
         enabledFilters.includes("approved")
@@ -576,17 +555,14 @@ function TaskOverview() {
         return isComplete && isApproved;
       }
 
-      // ✅ approved only
       if (enabledFilters.includes("approved")) {
         return isApproved;
       }
 
-      // ✅ complete only
       if (enabledFilters.includes("complete")) {
         return isComplete;
       }
 
-      // ✅ incomplete only
       if (enabledFilters.includes("incomplete")) {
         return isIncomplete;
       }
@@ -595,9 +571,20 @@ function TaskOverview() {
     });
   };
 
+  // Add error boundary state
+  const [hasError, setHasError] = useState(false);
+
+  if (hasError) {
+    return (
+      <div style={{ padding: "20px", textAlign: "center" }}>
+        <h3>Something went wrong loading the task overview</h3>
+        <button onClick={() => window.location.reload()}>Reload Page</button>
+      </div>
+    );
+  }
+
   return (
     <div>
-      {/* Archive switching overlay */}
       {isSwitchingArchive && (
         <div
           style={{
@@ -672,279 +659,282 @@ function TaskOverview() {
               onOpenSettingsDialog={handleOpenSettingsDialog}
             />
           )}
-          <table
-            className="table table-bordered text-dark"
-            width="100%"
-            cellSpacing="0"
-            style={{
-              marginTop: "38px",
-              fontFamily: "Nunito",
-              tableLayout: "fixed",
-            }}
-          >
-            <thead
-              className="text-white"
-              id="theader"
-              style={{ fontSize: "13px" }}
-            >
-              <tr
-                className="text-center small"
-                style={{ position: "sticky", top: "2.4rem", zIndex: "5" }}
-              >
-                <th
+          
+          {/* Try-catch wrapper for table rendering */}
+          {(() => {
+            try {
+              return (
+                <table
+                  className="table table-bordered text-dark"
+                  width="100%"
+                  cellSpacing="0"
                   style={{
-                    width: "25%",
-                    verticalAlign: "revert",
-                    color: "white",
+                    marginTop: "38px",
+                    fontFamily: "Nunito",
+                    tableLayout: "fixed",
                   }}
                 >
-                  Projects
-
-
-                  {!isArchiveView && (
-                    <img
-                      title="Filter & Sort projects"
-                      src={isFunnelFilled ? funnelFilled : funnel}
-                      className="taskeye"
-                      alt="Funnel Icon"
-                      style={{
-                        float: "right",
-                        zIndex: "2",
-                        height: "1.4rem",
-                        marginRight: "0.5rem",
-                        cursor: "pointer",
-                      }}
-                      onClick={handleOpenFilterProjectDialog}
-                    />
-                  )}
-
-                </th>
-                <th
-                  ref={taskDetailsRef}
-                  style={{
-                    width: "25%",
-                    verticalAlign: "revert",
-                    color: "white",
-                    position: "relative",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      position: "relative",
-                    }}
+                  <thead
+                    className="text-white"
+                    id="theader"
+                    style={{ fontSize: "13px" }}
                   >
-                    <span style={{ textAlign: "center" }}>Task Details</span>
-                    <div
-                      className="taskEye"
-                      title="Show/Hide Approved Task(s)"
-                      style={{ position: "absolute", right: "1rem" }}
+                    <tr
+                      className="text-center small"
+                      style={{ position: "sticky", top: "2.4rem", zIndex: "5" }}
                     >
-
-
-
-                      <FontAwesomeIcon
-                        icon={showComplete ? faEye : faEyeSlash}
-                        className="eyeicon"
-                        style={{ cursor: "pointer", color: "white" }}
-                        onClick={toggleShowComplete}
-                      />
-                    </div>
-                  </div>
-                </th>
-                {dates.map((date, index) => {
-                  const currentDate = new Date(date.date);
-                  currentDate.setHours(0, 0, 0, 0);
-
-                  const isSunday = currentDate.getDay() === 0;
-
-                  // In archive view, highlight the employee's last task date
-                  // In normal view, highlight today's date
-                  let isHighlightDate = false;
-                  if (isArchiveView && employeeTaskLastDateAsiaFormat) {
-                    const lastTaskDate = new Date(employeeTaskLastDateAsiaFormat);
-                    lastTaskDate.setHours(0, 0, 0, 0);
-                    isHighlightDate = currentDate.getTime() === lastTaskDate.getTime();
-                  } else {
-                    isHighlightDate = currentDate.getTime() === today.getTime();
-                  }
-
-                  return (
-                    <th
-                      ref={tableRef}
-                      key={index}
-                      className={isSunday ? "th1th" : `th${date.day}`}
-                      style={{
-                        backgroundColor: isHighlightDate
-                          ? "rgba(4, 255, 0, 0.98)"
-                          : isSunday
-                            ? "red"
-                            : "",
-                        color: "white",
-                        width: `${100 / dates.length}%`,
-                        minWidth: "80px",
-                      }}
-                    >
-                      {currentDate.toLocaleString("default", {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                      <br />[{" "}
-                      {currentDate.toLocaleString("default", {
-                        weekday: "short",
-                      })}{" "}
-                      ]
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody id="projectviewtbody">
-              {noTaskMessage ? (
-                <tr>
-                  <td
-                    colSpan="12"
-                    className="text-center"
-                    style={{ fontSize: "16px", fontWeight: "400" }}
-                  >
-                    {noTaskMessage}
-                  </td>
-                </tr>
-              ) : (
-                projects.length > 0 &&
-                projects?.map((project, index) => (
-                  <tr key={index}>
-                    <td
-                      className="text-left"
-                      style={{
-                        backgroundColor: getBackgroundColor(
-                          project.proj_status
-                        ),
-                        color: "black",
-                        padding: "0 0 0 0.5rem",
-                        fontSize: "13.44px",
-                      }}
-                    >
-                      {project.assigntaskpresent && (
-                        <FontAwesomeIcon
-                          icon={
-                            expandedProjects[project.projectId]
-                              ? faMinus
-                              : faPlus
-                          }
-                          style={{ cursor: "pointer" }}
-                          title="Expand/Collapse Tasks"
-                          onClick={() => handleExpandTasks(project.projectId)}
-                        />
-                      )}
-                      [{project.projectSalesOrder}]
-                      {(userData.Type !== "Employee" && isArchiveView === false) && (
-                        <a
-                          className="deleteproj p-1"
-                          style={{ float: "right", cursor: "pointer" }}
-                          title="Delete project"
-                          name={project.proid}
-                          onClick={() =>
-                            handleOpenDeleteProjectDialog(
-                              project.projectId,
-                              project.projectName
-                            )
-                          }
-                        >
-                          <FontAwesomeIcon
-                            icon={faTrashAlt}
-                            className="text-danger"
-                          />
-                        </a>
-                      )}
-                      {userData.Type !== "Employee" && (
-                        <a
-                          className="editproj p-1"
-                          style={{ float: "right", cursor: "pointer" }}
-                          title="Download Logs"
-                          id={project.projectId}
-                          onClick={() => handleDownloadLogs(project)}
-                        >
-                          <FontAwesomeIcon
-                            icon={faDownload}
-                            className="text-success"
-                          />
-                        </a>
-                      )}
-                      <a
-                        className="editproj p-1"
-                        style={{ float: "right", cursor: "pointer" }}
-                        title="Edit project"
-                        id={project.projectId}
-                        name={project.projectName}
-                        value={project.proj_status}
-                        onClick={() => handleOpenEditProjectDialog(project)}
+                      <th
+                        style={{
+                          width: "25%",
+                          verticalAlign: "revert",
+                          color: "white",
+                        }}
                       >
-                        <FontAwesomeIcon
-                          icon={faPencilAlt}
-                          className="text-primary"
-                        />
-                      </a>
-                      <br />
-                      {project.projectName}
-                    </td>
-                    {project.assigntaskpresent && (
-                      <>
-                        {expandedProjects[project.projectId] ? (
-                          // FIXED: Pass project.tasks to getFilteredTasks
-                          getFilteredTasks(project.tasks).map((task) => (
-                            <IndividualTaskView
-                              key={task.taskId}
-                              project={project}
-                              employee={{ id: userData.id }}
-                              task={task}
-                              dates={dates}
-                              toggleShowTimeComplete={toggleShowTimeComplete}
-                              seconds2dayhrmin={seconds2dayhrmin}
-                              tableWidth={tableWidth}
-                              taskDetailsWidth={taskDetailsWidth}
-                              onSaveFetchProjects={handlefetchProjects}
-                            />
-                          ))
-                        ) : (
-                          <AggregateTaskView
-                            project={project}
-                            dates={dates}
-                            toggleShowTimeComplete={() =>
-                              toggleShowTimeComplete(project.projectId)
-                            }
-                            seconds2dayhrmin={seconds2dayhrmin}
-                            showComplete={showComplete}
+                        Projects
+                        {!isArchiveView && (
+                          <img
+                            title="Filter & Sort projects"
+                            src={isFunnelFilled ? funnelFilled : funnel}
+                            className="taskeye"
+                            alt="Funnel Icon"
+                            style={{
+                              float: "right",
+                              zIndex: "2",
+                              height: "1.4rem",
+                              marginRight: "0.5rem",
+                              cursor: "pointer",
+                            }}
+                            onClick={handleOpenFilterProjectDialog}
                           />
                         )}
-                      </>
-                    )}
-                    {!project.assigntaskpresent && (
-                      <td
-                        title="Create new Task"
-                        className="text-center addtask"
-                        name={project.projectName}
+                      </th>
+                      <th
+                        ref={taskDetailsRef}
                         style={{
-                          fontSize: "13.44px",
-                          verticalAlign: "middle",
-                          cursor: "pointer",
-                          textDecoration: "none",
+                          width: "25%",
+                          verticalAlign: "revert",
+                          color: "white",
+                          position: "relative",
                         }}
-                        onClick={() =>
-                          handleOpenAddTaskModal(project.projectName)
-                        }
-                        colSpan="9"
                       >
-                        No Task Found.
-                      </td>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            position: "relative",
+                          }}
+                        >
+                          <span style={{ textAlign: "center" }}>Task Details</span>
+                          <div
+                            className="taskEye"
+                            title="Show/Hide Approved Task(s)"
+                            style={{ position: "absolute", right: "1rem" }}
+                          >
+                            <FontAwesomeIcon
+                              icon={showComplete ? faEye : faEyeSlash}
+                              className="eyeicon"
+                              style={{ cursor: "pointer", color: "white" }}
+                              onClick={toggleShowComplete}
+                            />
+                          </div>
+                        </div>
+                      </th>
+                      {dates.map((date, index) => {
+                        const currentDate = new Date(date.date);
+                        currentDate.setHours(0, 0, 0, 0);
+                        const isSunday = currentDate.getDay() === 0;
+                        
+                        let isHighlightDate = false;
+                        if (isArchiveView && employeeTaskLastDateAsiaFormat) {
+                          const lastTaskDate = new Date(employeeTaskLastDateAsiaFormat);
+                          lastTaskDate.setHours(0, 0, 0, 0);
+                          isHighlightDate = currentDate.getTime() === lastTaskDate.getTime();
+                        } else {
+                          isHighlightDate = currentDate.getTime() === today.getTime();
+                        }
+
+                        return (
+                          <th
+                            ref={tableRef}
+                            key={index}
+                            className={isSunday ? "th1th" : `th${date.day}`}
+                            style={{
+                              backgroundColor: isHighlightDate
+                                ? "rgba(4, 255, 0, 0.98)"
+                                : isSunday
+                                  ? "red"
+                                  : "",
+                              color: "white",
+                              width: `${100 / dates.length}%`,
+                              minWidth: "80px",
+                            }}
+                          >
+                            {currentDate.toLocaleString("default", {
+                              month: "short",
+                              day: "numeric",
+                            })}
+                            <br />[{" "}
+                            {currentDate.toLocaleString("default", {
+                              weekday: "short",
+                            })}{" "}
+                            ]
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody id="projectviewtbody">
+                    {noTaskMessage ? (
+                      <tr>
+                        <td
+                          colSpan="12"
+                          className="text-center"
+                          style={{ fontSize: "16px", fontWeight: "400" }}
+                        >
+                          {noTaskMessage}
+                        </td>
+                      </tr>
+                    ) : (
+                      projects.length > 0 &&
+                      projects?.map((project, index) => (
+                        <tr key={index}>
+                          <td
+                            className="text-left"
+                            style={{
+                              backgroundColor: getBackgroundColor(
+                                project.proj_status
+                              ),
+                              color: "black",
+                              padding: "0 0 0 0.5rem",
+                              fontSize: "13.44px",
+                            }}
+                          >
+                            {project.assigntaskpresent && (
+                              <FontAwesomeIcon
+                                icon={
+                                  expandedProjects[project.projectId]
+                                    ? faMinus
+                                    : faPlus
+                                }
+                                style={{ cursor: "pointer" }}
+                                title="Expand/Collapse Tasks"
+                                onClick={() => handleExpandTasks(project.projectId)}
+                              />
+                            )}
+                            [{project.projectSalesOrder}]
+                            {(userData.Type !== "Employee" && isArchiveView === false) && (
+                              <a
+                                className="deleteproj p-1"
+                                style={{ float: "right", cursor: "pointer" }}
+                                title="Delete project"
+                                name={project.proid}
+                                onClick={() =>
+                                  handleOpenDeleteProjectDialog(
+                                    project.projectId,
+                                    project.projectName
+                                  )
+                                }
+                              >
+                                <FontAwesomeIcon
+                                  icon={faTrashAlt}
+                                  className="text-danger"
+                                />
+                              </a>
+                            )}
+                            {userData.Type !== "Employee" && (
+                              <a
+                                className="editproj p-1"
+                                style={{ float: "right", cursor: "pointer" }}
+                                title="Download Logs"
+                                id={project.projectId}
+                                onClick={() => handleDownloadLogs(project)}
+                              >
+                                <FontAwesomeIcon
+                                  icon={faDownload}
+                                  className="text-success"
+                                />
+                              </a>
+                            )}
+                            <a
+                              className="editproj p-1"
+                              style={{ float: "right", cursor: "pointer" }}
+                              title="Edit project"
+                              id={project.projectId}
+                              name={project.projectName}
+                              value={project.proj_status}
+                              onClick={() => handleOpenEditProjectDialog(project)}
+                            >
+                              <FontAwesomeIcon
+                                icon={faPencilAlt}
+                                className="text-primary"
+                              />
+                            </a>
+                            <br />
+                            {project.projectName}
+                          </td>
+                          {project.assigntaskpresent && (
+                            <>
+                              {expandedProjects[project.projectId] ? (
+                                getFilteredTasks(project.tasks).map((task) => (
+                                  <IndividualTaskView
+                                    key={task.taskId}
+                                    project={project}
+                                    employee={{ id: userData.id }}
+                                    task={task}
+                                    dates={dates}
+                                    toggleShowTimeComplete={toggleShowTimeComplete}
+                                    seconds2dayhrmin={seconds2dayhrmin}
+                                    tableWidth={tableWidth}
+                                    taskDetailsWidth={taskDetailsWidth}
+                                    onSaveFetchProjects={handlefetchProjects}
+                                  />
+                                ))
+                              ) : (
+                                <AggregateTaskView
+                                  project={project}
+                                  dates={dates}
+                                  toggleShowTimeComplete={() =>
+                                    toggleShowTimeComplete(project.projectId)
+                                  }
+                                  seconds2dayhrmin={seconds2dayhrmin}
+                                  showComplete={showComplete}
+                                />
+                              )}
+                            </>
+                          )}
+                          {!project.assigntaskpresent && (
+                            <td
+                              title="Create new Task"
+                              className="text-center addtask"
+                              name={project.projectName}
+                              style={{
+                                fontSize: "13.44px",
+                                verticalAlign: "middle",
+                                cursor: "pointer",
+                                textDecoration: "none",
+                              }}
+                              onClick={() =>
+                                handleOpenAddTaskModal(project.projectName)
+                              }
+                              colSpan="9"
+                            >
+                              No Task Found.
+                            </td>
+                          )}
+                        </tr>
+                      ))
                     )}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                  </tbody>
+                </table>
+              );
+            } catch (error) {
+              console.error("Error rendering table:", error);
+              setHasError(true);
+              return null;
+            }
+          })()}
+          
           {showAddTaskModal && !isArchiveView && (
             <AddTaskModal
               open={showAddTaskModal}
@@ -995,7 +985,6 @@ function TaskOverview() {
         </>
       )}
 
-      {/* Fixed pagination - use paginationInfo from backend */}
       {paginationInfo?.totalPages > 1 && (
         <div style={{ display: "flex", justifyContent: "center", margin: "20px 0" }}>
           <Pagination
@@ -1008,16 +997,13 @@ function TaskOverview() {
         </div>
       )}
 
-      {
-
-        showComplete && (
-          <ToggleApprovedCompletedIncompleteTaskModal
-            isOpen={showComplete}
-            onSaveFetchProjects={fetchProjects}
-            onClose={() => setShowComplete(false)}
-          />
-        )
-      }
+      {showComplete && (
+        <ToggleApprovedCompletedIncompleteTaskModal
+          isOpen={showComplete}
+          onSaveFetchProjects={fetchProjects}
+          onClose={() => setShowComplete(false)}
+        />
+      )}
       <Footer />
     </div>
   );

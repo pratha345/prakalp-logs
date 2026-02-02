@@ -42,13 +42,6 @@ const AssignTaskDialog = ({
   onSaveFetchProjects,
   task,
 }) => {
-
-
-
-
-
-
-
   const [selectedProject, setSelectedProject] = useState("");
   const [selectedEmployeeId, setSelectedEmployeeId] = useState([]);
   const [selectedEmployeeName, setSelectedEmployeeName] = useState("");
@@ -58,6 +51,7 @@ const AssignTaskDialog = ({
   const [activity, setActivity] = useState("");
   const [projects, setProjects] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [sortedEmployees, setSortedEmployees] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [sendEmail, setSendEmail] = useState(false);
   const [updateTask, setUpdateTask] = useState(false);
@@ -71,14 +65,41 @@ const AssignTaskDialog = ({
   const [oldActivity, setOldActivity] = useState("");
   const [newActivity, setNewActivity] = useState("");
   const [allEmployeesSelected, setAllEmployeesSelected] = useState(false);
-  const [multipleEmployees, setMultipleEmployees] = useState(false);
-
-
+  const [selectOpen, setSelectOpen] = useState(false);
+  const [sortedSelectedEmployees, setSortedSelectedEmployees] = useState([]);
 
   const editAssignTaskMode = useSelector((state) => state.task_overview.editAssignTask);
-
   const [showAssignSubtaskModal, setAssignSubtaskModal] = useState(false);
 
+  // Determine if we should show single employee view
+  const shouldShowSingleEmployee = empid || editAssignTaskMode || selectedEmployeeId.length === 1;
+
+  // Sort employees: checked first (alphabetically), then unchecked (alphabetically)
+  const sortEmployeesForDisplay = useCallback((employeesList) => {
+    if (!employeesList || employeesList.length === 0) return [];
+
+    // Separate checked and unchecked employees
+    const checkedEmployees = employeesList
+      .filter(emp => emp.checked && emp.id !== 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const uncheckedEmployees = employeesList
+      .filter(emp => !emp.checked && emp.id !== 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    // Get Select All (always first)
+    const selectAll = employeesList.find(emp => emp.id === 0);
+
+    // Return: Select All, then checked employees, then unchecked employees
+    return selectAll ? [selectAll, ...checkedEmployees, ...uncheckedEmployees] : [...checkedEmployees, ...uncheckedEmployees];
+  }, []);
+
+  // Sort only selected employees alphabetically
+  const sortSelectedEmployees = useCallback((employeesList) => {
+    return employeesList
+      .filter(emp => emp.checked && emp.id !== 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, []);
 
   const handleMoveExistingTask = () => {
     const checkEmployeeSelected = employees.every((element) => element.checked === false);
@@ -97,7 +118,6 @@ const AssignTaskDialog = ({
       return;
     }
     if (!activity.trim()) {
-      // Ensure activity is not empty
       toast.error("Please enter activity details.");
       return;
     }
@@ -119,7 +139,6 @@ const AssignTaskDialog = ({
 
     const newTimingSeconds =
       parseInt(hours, 10) * 3600 + parseInt(minutes, 10) * 60;
-    const newAssignedDatetime = `${newAssignDate} 00:00:01`;
 
     const payload = {
       valuetask: selectedTask,
@@ -136,8 +155,6 @@ const AssignTaskDialog = ({
       newActivity: activity,
       token: localStorage.getItem("token"),
     };
-
-
 
     axios
       .post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, payload)
@@ -164,16 +181,10 @@ const AssignTaskDialog = ({
         onSaveFetchProjects();
         onClose();
       });
-
-
   };
 
-
   const handleSave = () => {
-
     const checkEmployeeSelected = employees.every((element) => element.checked === false);
-
-
 
     if (checkEmployeeSelected === true && employees.length > 2) {
       toast.warn("Please select some of the employees");
@@ -189,7 +200,6 @@ const AssignTaskDialog = ({
       return;
     }
     if (!activity.trim()) {
-      // Ensure activity is not empty
       toast.error("Please enter activity details.");
       return;
     }
@@ -211,7 +221,6 @@ const AssignTaskDialog = ({
 
     const newTimingSeconds =
       parseInt(hours, 10) * 3600 + parseInt(minutes, 10) * 60;
-    const newAssignedDatetime = `${newAssignDate} 00:00:01`;
 
     const payload = {
       valuetask: selectedTask,
@@ -228,8 +237,6 @@ const AssignTaskDialog = ({
       newActivity: activity,
       token: localStorage.getItem("token"),
     };
-
-
 
     axios
       .post(`${process.env.REACT_APP_API_BASE_URL}/assignTask`, payload)
@@ -272,7 +279,6 @@ const AssignTaskDialog = ({
     onClose();
   };
 
-  // Select project API
   useEffect(() => {
     fetchProjects();
     fetchEmployees();
@@ -287,15 +293,21 @@ const AssignTaskDialog = ({
       setSelectedTask(taskData);
     }
     if (empid && employees.length) {
-      // Ensure employees are loaded before matching
       const selectedEmployee = employees.find(
         (emp) => String(emp.id) === String(empid)
       );
       if (selectedEmployee) {
-
-        console.log("selectedEmployee 1", selectedEmployee);
         setSelectedEmployeeId([empid]);
         setSelectedEmployeeName(selectedEmployee.name);
+
+        // Mark the employee as checked in the employees array
+        setEmployees(prev =>
+          prev.map(emp =>
+            emp.id === empid
+              ? { ...emp, checked: true }
+              : emp
+          )
+        );
       }
     }
     if (tasktimeemp) {
@@ -306,12 +318,12 @@ const AssignTaskDialog = ({
     if (Activity) {
       setActivity(Activity);
       setOldActivity(Activity);
-      setNewActivity(Activity); // Default to same value initially
+      setNewActivity(Activity);
     }
     if (timingId) {
       const seconds2hrmin = (ss) => {
-        const h = Math.floor(ss / 3600); // Total hours
-        const m = Math.floor((ss % 3600) / 60); // Remaining minutes
+        const h = Math.floor(ss / 3600);
+        const m = Math.floor((ss % 3600) / 60);
 
         const formattedH = h < 10 ? "0" + h : h;
         const formattedM = m < 10 ? "0" + m : m;
@@ -321,22 +333,19 @@ const AssignTaskDialog = ({
       };
       seconds2hrmin(timingId);
     }
-  }, [employees, tasktimeemp, Activity]); // Make sure the effect depends on the 'employees' list
+  }, [employees, tasktimeemp, Activity]);
 
   useEffect(() => {
-
     if (selectedProject) {
       axios
         .get(`${process.env.REACT_APP_API_BASE_URL}/task`, {
           params: {
-            projectName: selectedProject, // Automatically handles encoding
+            projectName: selectedProject,
           },
         })
         .then((response) => {
           if (Array.isArray(response.data)) {
-
-            console.log("response is", response);
-            setTasks(response.data); // Populate tasks state with the response data
+            setTasks(response.data);
           } else {
             console.error("Received data is not an array:", response.data);
           }
@@ -347,7 +356,15 @@ const AssignTaskDialog = ({
     }
   }, [selectedProject]);
 
+  // Update sorted employees display whenever employees change
+  useEffect(() => {
+    const sorted = sortEmployeesForDisplay(employees);
+    setSortedEmployees(sorted);
 
+    // Also update sorted selected employees
+    const sortedSelected = sortSelectedEmployees(employees);
+    setSortedSelectedEmployees(sortedSelected);
+  }, [employees, sortEmployeesForDisplay, sortSelectedEmployees]);
 
   const fetchProjects = async () => {
     try {
@@ -360,7 +377,6 @@ const AssignTaskDialog = ({
     }
   };
 
-  // API to fetch employees
   const fetchEmployees = async () => {
     try {
       const response = await axios.post(
@@ -372,13 +388,9 @@ const AssignTaskDialog = ({
       setSelectedEmployeeId([]);
       setSelectedEmployeeName([]);
 
-
       const data = formattedEmployees(response.data);
 
-
       if (data.length === 2) {
-
-        console.log("data 2", data);
         setSelectedEmployeeId([data[1].id]);
         setSelectedEmployeeName(data[1].name);
       }
@@ -388,8 +400,6 @@ const AssignTaskDialog = ({
       console.error("Error fetching employees:", error);
     }
   };
-
-
 
   const formattedEmployees = useCallback((data) => {
     const selectAllObject = {
@@ -404,10 +414,11 @@ const AssignTaskDialog = ({
       checked: false,
     }));
 
+    // Initial sort employees alphabetically
+    employeeNames.sort((a, b) => a.name.localeCompare(b.name));
+
     return [selectAllObject, ...employeeNames];
   }, []);
-
-
 
   const handleEmployeeChange = (e) => {
     const selectedId = e.target.value;
@@ -417,15 +428,19 @@ const AssignTaskDialog = ({
   };
 
   const handleOpenDeleteAssignTask = () => {
-    setDeleteAssignTaskOpen(true); // Open the DeleteAssignTask popup immediately
+    setDeleteAssignTaskOpen(true);
   };
 
   const handleCloseDeleteAssignTask = () => {
-    setDeleteAssignTaskOpen(false); // Close the DeleteAssignTask popup
+    setDeleteAssignTaskOpen(false);
   };
 
+  const checkEmployeeHandler = useCallback((id, event) => {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
 
-  const checkEmployeeHandler = useCallback((id) => {
     setEmployees(prev => {
       let updated;
 
@@ -462,10 +477,57 @@ const AssignTaskDialog = ({
     });
   }, []);
 
+  // Custom render value for the Select component
+  const renderValue = () => {
+    if (allEmployeesSelected) {
+      return "All Employees Selected";
+    }
 
+    const selectedEmployees = sortedSelectedEmployees.map(emp => emp.name);
 
+    if (selectedEmployees.length === 0) {
+      return "Select Employees";
+    }
 
-  console.log("selectedEmployeeName", selectedEmployeeName);
+    // Show first 3 names and count for more
+    if (selectedEmployees.length > 3) {
+      return `${selectedEmployees.slice(0, 3).join(", ")} + ${selectedEmployees.length - 3} more`;
+    }
+
+    return selectedEmployees.join(", ");
+  };
+
+  // Handle click on MenuItem to prevent dropdown from closing
+  const handleMenuItemClick = (employeeId, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    checkEmployeeHandler(employeeId, event);
+  };
+
+  // Handle checkbox click
+  const handleCheckboxClick = (employeeId, event) => {
+    event.stopPropagation();
+    checkEmployeeHandler(employeeId, event);
+  };
+
+  // Get the employee name to display in single employee view
+  const getSingleEmployeeName = () => {
+    if (selectedEmployeeName) {
+      return selectedEmployeeName;
+    }
+
+    if (selectedEmployeeId.length === 1) {
+      const employee = employees.find(emp => emp.id === selectedEmployeeId[0]);
+      return employee ? employee.name : '';
+    }
+
+    if (empid && employees.length) {
+      const employee = employees.find(emp => String(emp.id) === String(empid));
+      return employee ? employee.name : '';
+    }
+
+    return '';
+  };
 
   return (
     <ThemeProvider theme={theme}>
@@ -499,24 +561,14 @@ const AssignTaskDialog = ({
               color: "#4e73df",
               fontWeight: 700,
               fontSize: "2rem",
-              p: 0, // remove default padding
+              p: 0,
             }}
           >
-
-            {
-              editAssignTaskMode === true ? (
-                <span>
-                  Edit Assign Task
-                </span>
-              ) :
-                (
-                  <span>
-                    Assign Task
-                  </span>
-
-
-                )
-            }
+            {editAssignTaskMode === true ? (
+              <span>Edit Assign Task</span>
+            ) : (
+              <span>Assign Task</span>
+            )}
           </DialogTitle>
 
           <Button
@@ -580,77 +632,71 @@ const AssignTaskDialog = ({
               </Select>
             </FormControl>
 
-
-            {
-
-              employees.length !== 2 ? (
-                <FormControl style={{ minWidth: "200px", flex: "1" }}>
-                  <Select
-                    size="small"
-                    displayEmpty
-                    renderValue={() =>
-                      allEmployeesSelected ? "All Employees Selected" : "Select Employees"
-                    }
-                  >
-                    {employees.map(employee => (
-                      <MenuItem
-                        key={employee.id}
-                        value={employee.id}
-                        onClick={() => checkEmployeeHandler(employee.id)}
-                        dense
-                      >
-                        <Checkbox size="small" checked={employee.checked} />
-                        {employee.name}
-                      </MenuItem>
-                    ))}
-                  </Select>
-
-
-                </FormControl>
-
-              ) : (
-                // <FormControl style={{ minWidth: "200px", flex: 1 }}>
-                //   <TextField
-                //     label="Select Employee"
-                //     size="small"
-                //     value={employees?.[1]?.name || ""}
-                //     onChange={handleEmployeeChange}
-                //     style={{fontFamily: "Nunito", width: "100%"}}
-                //     disabled
-                //   />
-                // </FormControl>
-
-                <TextField
-                  label="Selected Employee"
-                  size="small"
-                  value={selectedEmployeeName}
-                  style={{ fontFamily: "Nunito", width: "100%" }}
-                  disabled
-                />
-
-
-              )
-            }
-
-
-            {/* <FormControl style={{ minWidth: "200px", flex: "1" }}>
-              <InputLabel>Select Employee</InputLabel>
-              <Select
-                id="selempdrop"
-                label="Select Employee"
+            {/* Employee Selection - Show single employee TextField when editing or when only one employee */}
+            {shouldShowSingleEmployee ? (
+              <TextField
+                label="Selected Employee"
                 size="small"
-                value={selectedEmployeeId}
-                onChange={handleEmployeeChange}
-                disabled={!!empid}
+                value={getSingleEmployeeName()}
                 style={{ fontFamily: "Nunito", width: "100%" }}
-              >
-                {employees.map((employee) => (
-                  <MenuItem key={employee.id} value={employee.id} dense>
-                    {employee.Name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl> */}
+                disabled
+              />
+            ) : (
+              <FormControl style={{ minWidth: "200px", flex: "1" }}>
+                <Select
+                  size="small"
+                  displayEmpty
+                  multiple
+                  open={selectOpen}
+                  onOpen={() => setSelectOpen(true)}
+                  onClose={() => setSelectOpen(false)}
+                  value={sortedSelectedEmployees.map(emp => emp.id)}
+                  renderValue={renderValue}
+                  MenuProps={{
+                    disableAutoFocusItem: true,
+                    PaperProps: {
+                      style: {
+                        maxHeight: 300,
+                      },
+                    },
+                    onClick: (e) => e.stopPropagation(),
+                  }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setSelectOpen(true);
+                  }}
+                >
+                  {sortedEmployees.map(employee => (
+                    <MenuItem
+                      key={employee.id}
+                      value={employee.id}
+                      dense
+                      sx={{ padding: "2px 8px" }}
+                      onClick={(e) => handleMenuItemClick(employee.id, e)}
+                    >
+                      <Checkbox
+                        size="small"
+                        checked={employee.checked}
+                        onClick={(e) => handleCheckboxClick(employee.id, e)}
+                        sx={{ padding: "4px" }}
+                      />
+                      <span style={{ marginLeft: "4px" }}>{employee.name}</span>
+                      {employee.id === 0 && sortedSelectedEmployees.length > 0 && (
+                        <span style={{
+                          marginLeft: "8px",
+                          fontSize: "0.75rem",
+                          color: "#666",
+                          fontStyle: "italic"
+                        }}>
+                          ({sortedSelectedEmployees.length} selected)
+                        </span>
+                      )}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
           </div>
 
           <InputLabel
@@ -723,7 +769,7 @@ const AssignTaskDialog = ({
             />
           </div>
 
-          {(selectedEmployeeName) && (
+          {(selectedEmployeeId.length > 0 || selectedEmployeeName || empid) && (
             <>
               <div
                 style={{
@@ -739,9 +785,10 @@ const AssignTaskDialog = ({
                     fontFamily: "Nunito",
                     fontWeight: "700",
                     fontSize: "18px",
+                    minWidth: "150px",
                   }}
                 >
-                  {selectedEmployeeName}
+                  Time
                 </InputLabel>
                 <TextField
                   margin="dense"
@@ -799,7 +846,6 @@ const AssignTaskDialog = ({
                   }
                   label="Send Email Notification"
                 />
-
               </div>
             </>
           )}
@@ -837,7 +883,6 @@ const AssignTaskDialog = ({
               Remove
             </Button>
           )}
-
 
           {editAssignTaskMode && (
             <Button
@@ -890,7 +935,6 @@ const AssignTaskDialog = ({
           onSaveFetchProjects={onSaveFetchProjects}
         />
       )}
-
     </ThemeProvider>
   );
 };
