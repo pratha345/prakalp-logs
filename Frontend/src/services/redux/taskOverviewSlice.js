@@ -10,7 +10,7 @@ const initialState = {
   taskFilterDetails: [
     { name: "approved", value: "1", check: false },
     { name: "complete", value: "1", check: false },
-    { name: "incomplete", value: "2", check: false }
+    { name: "incomplete", value: "2", check: true }
   ],
   editAssignTask: false
 
@@ -53,7 +53,7 @@ const taskOverviewSlice = createSlice({
     setTaskDetailsFilters: (state, action) => {
       state.taskFilterDetails = action.payload;
     },
-     setEditAssignTask: (state, action) => {
+    setEditAssignTask: (state, action) => {
       state.editAssignTask = action.payload;
     }
   },

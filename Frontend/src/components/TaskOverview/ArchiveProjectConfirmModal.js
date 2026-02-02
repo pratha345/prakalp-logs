@@ -51,6 +51,7 @@ const ArchiveProjectConfirmModal = ({
       }
 
     } catch (error) {
+
       toast.error("Something went wrong 1");
     }
   }
