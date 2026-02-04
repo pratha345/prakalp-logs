@@ -6,7 +6,7 @@ import createMigrate from "redux-persist/lib/createMigrate";
 import addEmployeeReducer from "./AddEmployeeSlice";
 import downloadLogsReducer from "./downloadLogsSlice";
 import taskOverviewReducer from "./taskOverviewSlice";
-
+import profileReducer from "./profileSlice";
 
 const migrations = {
   0: (state) => {
@@ -43,12 +43,12 @@ const rootReducer = combineReducers({
   addEmployee: addEmployeeReducer,
   downloadLogsReducer: downloadLogsReducer,
   task_overview: taskOverviewReducer,
+  profile: profileReducer
 });
 
 const persistConfig = {
   key: "root",
   storage,
-  migrate: createMigrate(migrations, { debug: false })
 
 }
 

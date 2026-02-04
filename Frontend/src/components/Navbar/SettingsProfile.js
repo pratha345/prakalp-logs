@@ -148,7 +148,7 @@ const SettingsProfile = ({
                   <FontAwesomeIcon icon={faTasks} style={{ color: "white" }} />
                 </div>
               </div>
-              <div>Assign Multiple Task</div>
+              <div>Assign Tasks</div>
             </button>
             <hr />
           </>

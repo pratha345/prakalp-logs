@@ -10,6 +10,8 @@ import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 import { toast } from "react-toastify";
 import { setIsAdmin } from "../../services/redux/taskOverviewSlice";
 import { useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
+import { setProfileDetails } from "../../services/redux/profileSlice";
 
 function Login() {
   const [password, setPassword] = useState("");
@@ -44,13 +46,20 @@ function Login() {
     }
   };
 
+
+  const handleToken = (userData) => {
+
+    dispatch(setProfileDetails(userData));
+    generateToken(userData);
+  }
+
   const generateToken = (userData) => {
-
-    const isAdmin = userData[0]?.Type === "Admin";
     const userDataString = JSON.stringify(userData);
+    const isAdmin = userData[0]?.Type === "Admin";
     const token = Buffer.from(userDataString).toString("base64");
-    dispatch(setIsAdmin(isAdmin));
 
+    dispatch(setProfileDetails(userData));
+    dispatch(setIsAdmin(isAdmin));
     localStorage.setItem("token", token);
   };
 
@@ -132,7 +141,7 @@ function Login() {
         }
 
         // Generate and store token
-        generateToken(userData);
+        handleToken(userData);
         setLoginSession();
         saveCredentials();
 
@@ -171,7 +180,7 @@ function Login() {
 
         // **Store the token in localStorage**
         setLoginSession();
-        generateToken(userData);
+        handleToken(userData);
         saveCredentials();
 
         // Extract project sorting values

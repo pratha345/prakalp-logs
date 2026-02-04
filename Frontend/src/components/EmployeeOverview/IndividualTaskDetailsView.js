@@ -289,7 +289,7 @@ function IndividualTaskDetailsView({ project, taskInfo, employee, dates, localSh
                                         ))}
                                     </tr>
                                     {assignTaskOpen && !isArchiveView && (
-                                        <AssignMultipleTaskDialog key="assign_task" open={assignTaskOpen} onClose={handleCloseAssignTaskDialog} />
+                                        <AssignMultipleTaskDialog key="assign_task" open={assignTaskOpen} onClose={handleCloseAssignTaskDialog} tasktimeemp={tasktimeemp} />
                                     )}
                                 </tbody>
                             </table>
