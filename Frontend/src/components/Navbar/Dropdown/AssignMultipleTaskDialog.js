@@ -18,12 +18,14 @@ import {
   Grid,
   Box,
   Typography,
+  Tooltip,
   Paper,
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
-import { Close, Delete } from "@mui/icons-material";
+import { Add, Close, Delete, Remove } from "@mui/icons-material";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { useSelector } from "react-redux";
 
 const theme = createTheme({
   typography: { fontFamily: "Nunito, sans-serif" },
@@ -51,10 +53,13 @@ const AssignMultipleTaskDialog = ({
   onClose,
   projectData,
   taskData,
+  tasktimeemp,
   empid,
   task,
   onSaveFetchProjects,
 }) => {
+
+  console.log("tasktimeemp", tasktimeemp);
   const [selectedProject, setSelectedProject] = useState("");
   const [selectedTask, setSelectedTask] = useState("");
   const [projects, setProjects] = useState([]);
@@ -62,6 +67,11 @@ const AssignMultipleTaskDialog = ({
   const [employees, setEmployees] = useState([]);
   const [sendEmail, setSendEmail] = useState(false);
   const [loadingTasks, setLoadingTasks] = useState(false);
+  const [initialAutoSelectDone, setInitialAutoSelectDone] = useState(false);
+
+  const [date, setDate] = useState(new Date().toISOString().substr(0, 10));
+
+  const userName = useSelector((state) => state.profile.profileDetails[0]?.Name);
 
   // Initialize with today's date
   const getTodayDate = () => new Date().toISOString().split('T')[0];
@@ -83,8 +93,38 @@ const AssignMultipleTaskDialog = ({
     if (open) {
       fetchProjects();
       fetchEmployees();
+      setInitialAutoSelectDone(false);
     }
   }, [open]);
+
+
+  useEffect(() => {
+    if (tasktimeemp && open) {
+      setTaskGroups(prev =>
+        prev.map(group => ({
+          ...group,
+          date: tasktimeemp, // must be YYYY-MM-DD
+        }))
+      );
+    }
+  }, [tasktimeemp, open]);
+
+  // Auto-select employees whose Name matches userName
+  useEffect(() => {
+    if (userName && employees.length > 0 && !initialAutoSelectDone && open) {
+      const matchingEmployeeIds = employees
+        .filter(emp => emp.Name === userName)
+        .map(emp => emp.id);
+
+      if (matchingEmployeeIds.length > 0) {
+        setTaskGroups(prev => prev.map(group => ({
+          ...group,
+          employeeId: [...matchingEmployeeIds]
+        })));
+        setInitialAutoSelectDone(true);
+      }
+    }
+  }, [userName, employees, open, initialAutoSelectDone]);
 
   // Initialize selectedProject with projectData if provided
   useEffect(() => {
@@ -96,16 +136,11 @@ const AssignMultipleTaskDialog = ({
   // Initialize selectedTask with task if provided
   useEffect(() => {
     if (task && task.taskName && open) {
-      // If we have task object with taskName, create a synthetic task entry
       const syntheticTask = {
         id: task.taskId || `temp-${Date.now()}`,
         TaskName: task.taskName,
       };
-
-      // Set the tasks array with just this synthetic task
       setTasks([syntheticTask]);
-
-      // Set the selected task
       setSelectedTask(syntheticTask.id);
     }
   }, [task, open]);
@@ -149,17 +184,6 @@ const AssignMultipleTaskDialog = ({
     }
   };
 
-  // Auto-select single employee for all groups when employees are loaded or change
-  useEffect(() => {
-    if (employees.length === 1 && taskGroups.length > 0) {
-      const singleEmployeeId = employees[0].id;
-      setTaskGroups(prev => prev.map(group => ({
-        ...group,
-        employeeId: [singleEmployeeId]
-      })));
-    }
-  }, [employees]);
-
   const fetchProjects = async () => {
     try {
       const res = await axios.get(
@@ -179,17 +203,14 @@ const AssignMultipleTaskDialog = ({
           token: localStorage.getItem("token"),
         }
       );
-      setEmployees(res.data);
-
-      // Auto-select employee if there's only one
-      if (res.data.length === 1) {
-        const singleEmployeeId = res.data[0].id;
-        setTaskGroups(prev => prev.map(group => ({
-          ...group,
-          employeeId: [singleEmployeeId]
-        })));
+      if (Array.isArray(res.data)) {
+        setEmployees(res.data);
+      } else {
+        console.error("Invalid employees data received:", res.data);
+        toast.error("Invalid employees data received");
       }
-    } catch {
+    } catch (error) {
+      console.error("Error fetching employees:", error);
       toast.error("Failed to load employees");
     }
   };
@@ -200,16 +221,13 @@ const AssignMultipleTaskDialog = ({
       return;
     }
 
-    // Find the task object - could be from fetched tasks or synthetic task
     let taskObj;
     if (task && task.taskName) {
-      // Use the task prop data
       taskObj = {
         id: selectedTask,
         TaskName: task.taskName,
       };
     } else {
-      // Find in fetched tasks
       taskObj = tasks.find((t) => t.id === selectedTask);
     }
 
@@ -218,7 +236,6 @@ const AssignMultipleTaskDialog = ({
       return;
     }
 
-    // Check if any row is missing required fields
     for (let i = 0; i < taskGroups.length; i++) {
       const group = taskGroups[i];
       if (!group.date || !group.activity || group.employeeId.length === 0) {
@@ -232,7 +249,6 @@ const AssignMultipleTaskDialog = ({
     }
 
     try {
-      // Create payload for each employee in each group
       const payload = [];
       taskGroups.forEach((group) => {
         const { date, activity, employeeId, hours, minutes } = group;
@@ -266,7 +282,6 @@ const AssignMultipleTaskDialog = ({
     }
   };
 
-  // Helper function to get label for employee field
   const getEmployeeFieldLabel = (employeeCount) => {
     if (employeeCount === 1) {
       return "Employee (auto-selected)";
@@ -274,7 +289,6 @@ const AssignMultipleTaskDialog = ({
     return "Select Employee(s)";
   };
 
-  // Helper function to sort employees - checked employees first, then alphabetically
   const getSortedEmployees = useMemo(() => {
     return (currentGroupIndex) => {
       const currentGroup = taskGroups[currentGroupIndex];
@@ -293,7 +307,6 @@ const AssignMultipleTaskDialog = ({
     };
   }, [employees, taskGroups]);
 
-  // Check if all employees are selected for a specific group
   const isAllSelected = (groupIndex) => {
     const group = taskGroups[groupIndex];
     if (employees.length === 1) {
@@ -302,7 +315,6 @@ const AssignMultipleTaskDialog = ({
     return group.employeeId.length === employees.length && employees.length > 0;
   };
 
-  // Handle select all for a specific group
   const handleSelectAll = (groupIndex) => {
     setTaskGroups((prev) => {
       const updated = [...prev];
@@ -317,13 +329,20 @@ const AssignMultipleTaskDialog = ({
 
   const handleAddGroup = () => {
     const today = getTodayDate();
+
+    // Find employees whose Name matches userName
+    const matchingEmployeeIds = employees
+      .filter(emp => emp.Name === userName)
+      .map(emp => emp.id);
+
     const newGroup = {
       date: today,
       activity: "",
-      employeeId: employees.length === 1 ? [employees[0].id] : [],
+      employeeId: matchingEmployeeIds.length > 0 ? [...matchingEmployeeIds] : [],
       hours: 0,
       minutes: 30,
     };
+
     setTaskGroups((prev) => [...prev, newGroup]);
   };
 
@@ -333,15 +352,11 @@ const AssignMultipleTaskDialog = ({
 
       if (field === "employeeId") {
         if (employees.length === 1) {
-          // For single employee, ensure it's an array
           updated[index].employeeId = Array.isArray(value) ? value : [value];
         } else {
-          // For multiple employees
           const filteredValue = value.filter(val => val !== "select-all");
 
-          // Check if "select-all" was in the value array
           if (value.includes("select-all")) {
-            // Toggle select all
             if (isAllSelected(index)) {
               updated[index].employeeId = [];
             } else {
@@ -364,6 +379,7 @@ const AssignMultipleTaskDialog = ({
     setSelectedTask("");
     setTasks([]);
     setSendEmail(false);
+    setInitialAutoSelectDone(false);
     const today = getTodayDate();
     setTaskGroups([
       {
@@ -385,22 +401,16 @@ const AssignMultipleTaskDialog = ({
     setTaskGroups((prev) => prev.filter((_, index) => index !== indexToRemove));
   };
 
-  // Handle project change
   const handleProjectChange = (value) => {
     setSelectedProject(value);
-    setSelectedTask(""); // Reset task when project changes
+    setSelectedTask("");
     if (!task) {
-      setTasks([]); // Clear tasks if no task prop
+      setTasks([]);
     }
   };
 
-  // Check if we have task prop (meaning we should show pre-filled task)
   const hasTask = task && task.taskName;
-
-  // Check if we should disable task selection
   const shouldDisableTaskSelect = hasTask || !selectedProject || loadingTasks;
-
-
 
   return (
     <ThemeProvider theme={theme}>
@@ -433,7 +443,7 @@ const AssignMultipleTaskDialog = ({
           }}
         >
           <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main' }}>
-            Assign Multiple Tasks
+            Assign Tasks
           </Typography>
           <Button
             onClick={handleClose}
@@ -445,7 +455,6 @@ const AssignMultipleTaskDialog = ({
         </DialogTitle>
 
         <DialogContent sx={{ p: 3, overflow: 'auto' }}>
-          {/* Header Section */}
           <Paper elevation={0} sx={{ p: 2, mb: 3, bgcolor: '#f8f9fc', borderRadius: 2 }}>
             <Grid container alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 600, color: 'primary.main' }}>
@@ -466,7 +475,7 @@ const AssignMultipleTaskDialog = ({
                     label="Project *"
                     value={selectedProject}
                     onChange={(e) => handleProjectChange(e.target.value)}
-                    disabled={!!projectData} // Disable if projectData is provided
+                    disabled={!!projectData}
                   >
                     {projectData ? (
                       <MenuItem value={projectData}>
@@ -494,14 +503,12 @@ const AssignMultipleTaskDialog = ({
                     disabled={shouldDisableTaskSelect}
                   >
                     {hasTask || tasks.length <= 1 ? (
-                      // Show task.taskName when we have task prop or tasks.length is not greater than 1
                       <MenuItem value={selectedTask}>
                         {task?.taskName || (tasks[0]?.TaskName || "No task available")}
                       </MenuItem>
                     ) : loadingTasks ? (
                       <MenuItem disabled>Loading tasks...</MenuItem>
                     ) : tasks.length > 0 ? (
-                      // Show multiple tasks when tasks.length > 1 and no task prop
                       tasks.map((t) => (
                         <MenuItem key={t.id} value={t.id}>
                           {t.TaskName}
@@ -514,18 +521,6 @@ const AssignMultipleTaskDialog = ({
                     )}
                   </Select>
                 </FormControl>
-              </Grid>
-
-              <Grid item xs={12} md={2}>
-                <Button
-                  onClick={handleAddGroup}
-                  variant="contained"
-                  color="primary"
-                  fullWidth
-                  startIcon={<span>+</span>}
-                >
-                  Add Row
-                </Button>
               </Grid>
             </Grid>
             <Box sx={{ mt: 1 }}>
@@ -543,7 +538,6 @@ const AssignMultipleTaskDialog = ({
             </Box>
           </Paper>
 
-          {/* Task Groups Table */}
           <Box sx={{ mb: 3 }}>
             <Grid container alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 600, color: 'primary.main' }}>
@@ -556,7 +550,6 @@ const AssignMultipleTaskDialog = ({
               )}
             </Grid>
 
-            {/* Table Header */}
             <Grid container spacing={1} sx={{ mb: 1, px: 1 }}>
               <Grid item xs={12} md={2}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#6c757d' }}>
@@ -590,7 +583,6 @@ const AssignMultipleTaskDialog = ({
               </Grid>
             </Grid>
 
-            {/* Task Rows */}
             {taskGroups.map((group, idx) => {
               const sortedEmployees = getSortedEmployees(idx);
               const allSelected = isAllSelected(idx);
@@ -612,7 +604,6 @@ const AssignMultipleTaskDialog = ({
                   }}
                 >
                   <Grid container spacing={2} alignItems="center">
-                    {/* Date Field */}
                     <Grid item xs={12} md={2}>
                       <TextField
                         type="date"
@@ -624,7 +615,6 @@ const AssignMultipleTaskDialog = ({
                       />
                     </Grid>
 
-                    {/* Activity Field */}
                     <Grid item xs={12} md={2.5}>
                       <TextField
                         size="small"
@@ -636,12 +626,10 @@ const AssignMultipleTaskDialog = ({
                       />
                     </Grid>
 
-                    {/* Employee Field */}
                     <Grid item xs={12} md={3}>
                       <FormControl fullWidth size="small">
                         <InputLabel>{getEmployeeFieldLabel(employees.length)}</InputLabel>
                         {hasSingleEmployee ? (
-                          // Single employee - use regular Select (not multiple)
                           <Select
                             value={group.employeeId[0] || ""}
                             onChange={(e) => handleGroupChange(idx, "employeeId", [e.target.value])}
@@ -657,7 +645,6 @@ const AssignMultipleTaskDialog = ({
                             ))}
                           </Select>
                         ) : (
-                          // Multiple employees - use multiple Select with Select All option
                           <Select
                             multiple
                             value={group.employeeId}
@@ -712,7 +699,6 @@ const AssignMultipleTaskDialog = ({
                       </FormControl>
                     </Grid>
 
-                    {/* Hours Field */}
                     <Grid item xs={6} md={1.5}>
                       <TextField
                         type="number"
@@ -762,7 +748,6 @@ const AssignMultipleTaskDialog = ({
                       />
                     </Grid>
 
-                    {/* Minutes Field */}
                     <Grid item xs={6} md={1.5}>
                       <TextField
                         type="number"
@@ -812,37 +797,45 @@ const AssignMultipleTaskDialog = ({
                       />
                     </Grid>
 
-                    {/* Actions */}
                     <Grid item xs={12} md={1.5}>
-                      <Button
-                        onClick={() => handleRemoveGroup(idx)}
-                        color="error"
-                        variant="outlined"
-                        size="small"
-                        startIcon={<Delete />}
-                        fullWidth
-                        disabled={taskGroups.length === 1}
+                      <Box
+                        sx={{
+                          display: "flex",
+                          flexDirection: "row",
+                          gap: 1,
+                          alignItems: "center",
+                        }}
                       >
-                        Remove
-                      </Button>
+
+                        <Tooltip title="Remove activity">
+                          <Button
+                            onClick={() => handleRemoveGroup(idx)}
+                            color="error"
+                            variant="outlined"
+                            size="small"
+                            startIcon={<Remove />}
+                            disabled={taskGroups.length === 1}
+                            sx={{ fontWeight: "bolder" }}
+                          />
+
+                        </Tooltip>
+
+
+                        <Tooltip title="Add activity" arrow>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={handleAddGroup}
+                            startIcon={<Add />}
+                            sx={{ fontWeight: "bolder" }}
+                          />
+                        </Tooltip>
+                      </Box>
                     </Grid>
                   </Grid>
                 </Paper>
               );
             })}
-          </Box>
-
-          {/* Quick Add Button */}
-          <Box sx={{ textAlign: 'center', mt: 2 }}>
-            <Button
-              onClick={handleAddGroup}
-              variant="outlined"
-              color="primary"
-              startIcon={<span>+</span>}
-              sx={{ px: 4 }}
-            >
-              Add Another Task Row
-            </Button>
           </Box>
         </DialogContent>
 

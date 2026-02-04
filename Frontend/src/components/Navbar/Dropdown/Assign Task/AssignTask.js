@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -20,7 +20,6 @@ import axios from "axios";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { toast } from "react-toastify";
 import DeleteAssignTask from "./DeleteAssignTask";
-import { useCallback } from "react";
 import AssignMultipleTaskDialog from "../AssignMultipleTaskDialog";
 import { useSelector } from "react-redux";
 
@@ -29,6 +28,26 @@ const theme = createTheme({
     fontFamily: "Nunito, sans-serif",
   },
 });
+
+// Move formattedEmployees outside component - it doesn't need to be a hook
+const formattedEmployees = (data) => {
+  const selectAllObject = {
+    id: 0,
+    name: "Select All",
+    checked: false,
+  };
+
+  const employeeNames = data.map(employee => ({
+    id: employee.id,
+    name: employee.Name,
+    checked: false,
+  }));
+
+  // Initial sort employees alphabetically
+  employeeNames.sort((a, b) => a.name.localeCompare(b.name));
+
+  return [selectAllObject, ...employeeNames];
+};
 
 const AssignTaskDialog = ({
   open,
@@ -72,48 +91,59 @@ const AssignTaskDialog = ({
   const [showAssignSubtaskModal, setAssignSubtaskModal] = useState(false);
 
   // Determine if we should show single employee view
-  const shouldShowSingleEmployee = empid || editAssignTaskMode || selectedEmployeeId.length === 1;
+  // Show single employee field when:
+  // 1. There's a default employee (empid) - always show as single disabled field
+  // 2. Only one employee selected and not in edit mode
+  const shouldShowSingleEmployee = empid ||
+    (selectedEmployeeId.length === 1 && !editAssignTaskMode);
 
-  // Sort employees: checked first (alphabetically), then unchecked (alphabetically)
-  const sortEmployeesForDisplay = useCallback((employeesList) => {
-    if (!employeesList || employeesList.length === 0) return [];
+  // Memoize sorting functions to prevent recreation on every render
+  const sortEmployeesForDisplay = useMemo(() => {
+    return (employeesList) => {
+      if (!employeesList || employeesList.length === 0) return [];
 
-    // Separate checked and unchecked employees
-    const checkedEmployees = employeesList
-      .filter(emp => emp.checked && emp.id !== 0)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      // Separate checked and unchecked employees
+      const checkedEmployees = employeesList
+        .filter(emp => emp.checked && emp.id !== 0)
+        .sort((a, b) => a.name.localeCompare(b.name));
 
-    const uncheckedEmployees = employeesList
-      .filter(emp => !emp.checked && emp.id !== 0)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      const uncheckedEmployees = employeesList
+        .filter(emp => !emp.checked && emp.id !== 0)
+        .sort((a, b) => a.name.localeCompare(b.name));
 
-    // Get Select All (always first)
-    const selectAll = employeesList.find(emp => emp.id === 0);
+      // Get Select All (always first)
+      const selectAll = employeesList.find(emp => emp.id === 0);
 
-    // Return: Select All, then checked employees, then unchecked employees
-    return selectAll ? [selectAll, ...checkedEmployees, ...uncheckedEmployees] : [...checkedEmployees, ...uncheckedEmployees];
+      // Return: Select All, then checked employees, then unchecked employees
+      return selectAll ? [selectAll, ...checkedEmployees, ...uncheckedEmployees] : [...checkedEmployees, ...uncheckedEmployees];
+    };
   }, []);
 
-  // Sort only selected employees alphabetically
-  const sortSelectedEmployees = useCallback((employeesList) => {
-    return employeesList
-      .filter(emp => emp.checked && emp.id !== 0)
-      .sort((a, b) => a.name.localeCompare(b.name));
+  // Memoize sort selected employees function
+  const sortSelectedEmployees = useMemo(() => {
+    return (employeesList) => {
+      return employeesList
+        .filter(emp => emp.checked && emp.id !== 0)
+        .sort((a, b) => a.name.localeCompare(b.name));
+    };
   }, []);
 
-  const handleMoveExistingTask = () => {
-    const checkEmployeeSelected = employees.every((element) => element.checked === false);
+  const handleMoveExistingTask = useCallback(() => {
+    // Only check for employee selection if there's no default employee (empid)
+    if (!empid) {
+      const checkEmployeeSelected = employees.every((element) => element.checked === false);
 
-    if (checkEmployeeSelected === true && employees.length > 2) {
-      toast.warn("Please select some of the employees");
-      return;
+      if (checkEmployeeSelected === true && employees.length > 2) {
+        toast.warn("Please select some of the employees");
+        return;
+      }
     }
 
     if (!selectedTask) {
       toast.error("Please select a task.");
       return;
     }
-    if (!employees) {
+    if (!selectedEmployeeId || selectedEmployeeId.length === 0) {
       toast.error("Please select an employee.");
       return;
     }
@@ -181,21 +211,24 @@ const AssignTaskDialog = ({
         onSaveFetchProjects();
         onClose();
       });
-  };
+  }, [empid, employees, selectedTask, activity, hours, minutes, tasks, selectedProject, selectedEmployeeId, sendEmail, timingId, tasktimeemp, date, Activity, onSaveFetchProjects, onClose]);
 
-  const handleSave = () => {
-    const checkEmployeeSelected = employees.every((element) => element.checked === false);
+  const handleSave = useCallback(() => {
+    // Only check for employee selection if there's no default employee (empid)
+    if (!empid) {
+      const checkEmployeeSelected = employees.every((element) => element.checked === false);
 
-    if (checkEmployeeSelected === true && employees.length > 2) {
-      toast.warn("Please select some of the employees");
-      return;
+      if (checkEmployeeSelected === true && employees.length > 2) {
+        toast.warn("Please select some of the employees");
+        return;
+      }
     }
 
     if (!selectedTask) {
       toast.error("Please select a task.");
       return;
     }
-    if (!employees) {
+    if (!selectedEmployeeId || selectedEmployeeId.length === 0) {
       toast.error("Please select an employee.");
       return;
     }
@@ -263,9 +296,9 @@ const AssignTaskDialog = ({
         onSaveFetchProjects();
         onClose();
       });
-  };
+  }, [empid, employees, selectedTask, activity, hours, minutes, tasks, selectedProject, selectedEmployeeId, sendEmail, updateTask, timingId, tasktimeemp, date, Activity, onSaveFetchProjects, onClose]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setSelectedProject("");
     setSelectedEmployeeId([]);
     setSelectedEmployeeName("");
@@ -277,13 +310,48 @@ const AssignTaskDialog = ({
     setSendEmail(false);
     setUpdateTask(false);
     onClose();
-  };
+  }, [onClose]);
 
+  // Fetch projects and employees only once on mount
   useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_API_BASE_URL}/getProjectNames`
+        );
+        setProjects(response.data);
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
+    };
+
+    const fetchEmployees = async () => {
+      try {
+        const response = await axios.post(
+          `${process.env.REACT_APP_API_BASE_URL}/empDropdown`,
+          {
+            token: localStorage.getItem("token"),
+          }
+        );
+
+        const data = formattedEmployees(response.data);
+
+        if (data.length === 2) {
+          setSelectedEmployeeId([data[1].id]);
+          setSelectedEmployeeName(data[1].name);
+        }
+
+        setEmployees(data);
+      } catch (error) {
+        console.error("Error fetching employees:", error);
+      }
+    };
+
     fetchProjects();
     fetchEmployees();
   }, []);
 
+  // Handle initial data population - optimized to prevent infinite loops
   useEffect(() => {
     if (projectData) {
       setSelectedProject(projectData);
@@ -291,24 +359,6 @@ const AssignTaskDialog = ({
     }
     if (taskData) {
       setSelectedTask(taskData);
-    }
-    if (empid && employees.length) {
-      const selectedEmployee = employees.find(
-        (emp) => String(emp.id) === String(empid)
-      );
-      if (selectedEmployee) {
-        setSelectedEmployeeId([empid]);
-        setSelectedEmployeeName(selectedEmployee.name);
-
-        // Mark the employee as checked in the employees array
-        setEmployees(prev =>
-          prev.map(emp =>
-            emp.id === empid
-              ? { ...emp, checked: true }
-              : emp
-          )
-        );
-      }
     }
     if (tasktimeemp) {
       setOldAssignDate(tasktimeemp);
@@ -321,20 +371,40 @@ const AssignTaskDialog = ({
       setNewActivity(Activity);
     }
     if (timingId) {
-      const seconds2hrmin = (ss) => {
-        const h = Math.floor(ss / 3600);
-        const m = Math.floor((ss % 3600) / 60);
+      const h = Math.floor(timingId / 3600);
+      const m = Math.floor((timingId % 3600) / 60);
 
-        const formattedH = h < 10 ? "0" + h : h;
-        const formattedM = m < 10 ? "0" + m : m;
+      const formattedH = h < 10 ? "0" + h : h;
+      const formattedM = m < 10 ? "0" + m : m;
 
-        setHours(formattedH);
-        setMinutes(formattedM);
-      };
-      seconds2hrmin(timingId);
+      setHours(formattedH);
+      setMinutes(formattedM);
     }
-  }, [employees, tasktimeemp, Activity]);
+  }, [projectData, taskData, tasktimeemp, Activity, timingId]);
 
+  // Handle empid separately to avoid infinite loops with employees
+  useEffect(() => {
+    if (empid && employees.length > 0) {
+      const selectedEmployee = employees.find(
+        (emp) => String(emp.id) === String(empid)
+      );
+      if (selectedEmployee) {
+        setSelectedEmployeeId([empid]);
+        setSelectedEmployeeName(selectedEmployee.name);
+
+        // Mark the employee as checked in the employees array
+        setEmployees(prev =>
+          prev.map(emp =>
+            String(emp.id) === String(empid)
+              ? { ...emp, checked: true }
+              : emp
+          )
+        );
+      }
+    }
+  }, [empid, employees.length]); // Only depend on empid and length, not entire employees array
+
+  // Fetch tasks when project changes
   useEffect(() => {
     if (selectedProject) {
       axios
@@ -357,84 +427,33 @@ const AssignTaskDialog = ({
   }, [selectedProject]);
 
   // Update sorted employees display whenever employees change
+  // Optimized to prevent unnecessary updates
   useEffect(() => {
     const sorted = sortEmployeesForDisplay(employees);
-    setSortedEmployees(sorted);
-
-    // Also update sorted selected employees
     const sortedSelected = sortSelectedEmployees(employees);
-    setSortedSelectedEmployees(sortedSelected);
+
+    setSortedEmployees(prev => {
+      // Only update if actually different
+      if (JSON.stringify(prev) === JSON.stringify(sorted)) return prev;
+      return sorted;
+    });
+
+    setSortedSelectedEmployees(prev => {
+      // Only update if actually different
+      if (JSON.stringify(prev) === JSON.stringify(sortedSelected)) return prev;
+      return sortedSelected;
+    });
   }, [employees, sortEmployeesForDisplay, sortSelectedEmployees]);
 
-  const fetchProjects = async () => {
-    try {
-      const response = await axios.get(
-        `${process.env.REACT_APP_API_BASE_URL}/getProjectNames`
-      );
-      setProjects(response.data);
-    } catch (error) {
-      console.error("Error fetching projects:", error);
-    }
-  };
-
-  const fetchEmployees = async () => {
-    try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_BASE_URL}/empDropdown`,
-        {
-          token: localStorage.getItem("token"),
-        }
-      );
-      setSelectedEmployeeId([]);
-      setSelectedEmployeeName([]);
-
-      const data = formattedEmployees(response.data);
-
-      if (data.length === 2) {
-        setSelectedEmployeeId([data[1].id]);
-        setSelectedEmployeeName(data[1].name);
-      }
-
-      setEmployees(data);
-    } catch (error) {
-      console.error("Error fetching employees:", error);
-    }
-  };
-
-  const formattedEmployees = useCallback((data) => {
-    const selectAllObject = {
-      id: 0,
-      name: "Select All",
-      checked: false,
-    };
-
-    const employeeNames = data.map(employee => ({
-      id: employee.id,
-      name: employee.Name,
-      checked: false,
-    }));
-
-    // Initial sort employees alphabetically
-    employeeNames.sort((a, b) => a.name.localeCompare(b.name));
-
-    return [selectAllObject, ...employeeNames];
+  const handleOpenDeleteAssignTask = useCallback(() => {
+    setDeleteAssignTaskOpen(true);
   }, []);
 
-  const handleEmployeeChange = (e) => {
-    const selectedId = e.target.value;
-    const employee = employees.find((emp) => emp.id === selectedId);
-    setSelectedEmployeeId(selectedId);
-    setSelectedEmployeeName(employee ? employee.Name : "");
-  };
-
-  const handleOpenDeleteAssignTask = () => {
-    setDeleteAssignTaskOpen(true);
-  };
-
-  const handleCloseDeleteAssignTask = () => {
+  const handleCloseDeleteAssignTask = useCallback(() => {
     setDeleteAssignTaskOpen(false);
-  };
+  }, []);
 
+  // Optimized checkEmployeeHandler with batched state updates
   const checkEmployeeHandler = useCallback((id, event) => {
     if (event) {
       event.stopPropagation();
@@ -461,7 +480,7 @@ const AssignTaskDialog = ({
         );
       }
 
-      // ✅ exclude id === 0
+      // Calculate derived state
       const selectedEmployeeIds = updated
         .filter(emp => emp.checked && emp.id !== 0)
         .map(emp => emp.id);
@@ -470,15 +489,18 @@ const AssignTaskDialog = ({
         updated.length > 0 &&
         updated.filter(emp => emp.id !== 0).every(emp => emp.checked);
 
-      setSelectedEmployeeId(selectedEmployeeIds);
-      setAllEmployeesSelected(allSelected);
+      // Batch state updates
+      requestAnimationFrame(() => {
+        setSelectedEmployeeId(selectedEmployeeIds);
+        setAllEmployeesSelected(allSelected);
+      });
 
       return updated;
     });
   }, []);
 
   // Custom render value for the Select component
-  const renderValue = () => {
+  const renderValue = useCallback(() => {
     if (allEmployeesSelected) {
       return "All Employees Selected";
     }
@@ -495,23 +517,23 @@ const AssignTaskDialog = ({
     }
 
     return selectedEmployees.join(", ");
-  };
+  }, [allEmployeesSelected, sortedSelectedEmployees]);
 
   // Handle click on MenuItem to prevent dropdown from closing
-  const handleMenuItemClick = (employeeId, event) => {
+  const handleMenuItemClick = useCallback((employeeId, event) => {
     event.preventDefault();
     event.stopPropagation();
     checkEmployeeHandler(employeeId, event);
-  };
+  }, [checkEmployeeHandler]);
 
   // Handle checkbox click
-  const handleCheckboxClick = (employeeId, event) => {
+  const handleCheckboxClick = useCallback((employeeId, event) => {
     event.stopPropagation();
     checkEmployeeHandler(employeeId, event);
-  };
+  }, [checkEmployeeHandler]);
 
   // Get the employee name to display in single employee view
-  const getSingleEmployeeName = () => {
+  const getSingleEmployeeName = useCallback(() => {
     if (selectedEmployeeName) {
       return selectedEmployeeName;
     }
@@ -527,7 +549,7 @@ const AssignTaskDialog = ({
     }
 
     return '';
-  };
+  }, [selectedEmployeeName, selectedEmployeeId, employees, empid]);
 
   return (
     <ThemeProvider theme={theme}>
@@ -638,7 +660,7 @@ const AssignTaskDialog = ({
                 label="Selected Employee"
                 size="small"
                 value={getSingleEmployeeName()}
-                style={{ fontFamily: "Nunito", width: "100%" }}
+                style={{ fontFamily: "Nunito", width: "100%", minWidth: "200px", flex: "1" }}
                 disabled
               />
             ) : (
@@ -939,4 +961,5 @@ const AssignTaskDialog = ({
   );
 };
 
-export default AssignTaskDialog;
+// Wrap with React.memo to prevent unnecessary rerenders from parent
+export default React.memo(AssignTaskDialog);

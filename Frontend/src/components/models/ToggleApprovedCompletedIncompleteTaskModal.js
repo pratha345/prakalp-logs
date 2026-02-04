@@ -32,7 +32,7 @@ export default function ToggleApprovedCompletedIncompleteTaskModal({
     if (isOpen) {
       setLocalFilters(taskFilterDetails);
     }
-  }, [isOpen, taskFilterDetails]);
+  }, [isOpen]);
 
   const handleCheckboxChange = (index) => {
     setLocalFilters((prev) =>

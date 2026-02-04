@@ -331,12 +331,11 @@ const IndividualTaskView = ({
 
 
 
-            {
-
+            {task.taskAproved === 1 ? (
               <FontAwesomeIcon
                 icon={faCopyright}
-                color={task.taskAproved === 1 ? "#1cc88a" : "#f6c23e"}
-                title={task.taskAproved === 1 ? "Marked as Complete" : "In Progress"}
+                color="#1cc88a"
+                title="Marked as Complete"
                 style={{
                   float: "right",
                   paddingTop: "0.2rem",
@@ -344,7 +343,20 @@ const IndividualTaskView = ({
                   verticalAlign: "middle",
                 }}
               />
-            }
+            ) : task.taskStatus === "1" ? (
+              <FontAwesomeIcon
+                icon={faCopyright}
+                color="#f6c23e"
+                title="In Progress"
+                style={{
+                  float: "right",
+                  paddingTop: "0.2rem",
+                  marginLeft: "0.4rem",
+                  verticalAlign: "middle",
+                }}
+              />
+            ) : null}
+
 
             <FontAwesomeIcon
               icon={faCircleInfo}

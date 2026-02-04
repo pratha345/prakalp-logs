@@ -2172,6 +2172,14 @@ function sendEmailNotification(
     Dateassign,
     activity
 ) {
+
+    console.log("email notification");
+    const user = process.env.EMAIL_USER;
+    const password = process.env.EMAIL_PASSWORD;
+
+    console.log("user", user);
+    console.log("password", password);
+
     let transporter = nodemailer.createTransport({
         service: "gmail",
         auth: {
