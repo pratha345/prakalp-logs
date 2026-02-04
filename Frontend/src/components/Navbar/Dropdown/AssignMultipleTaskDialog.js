@@ -59,7 +59,6 @@ const AssignMultipleTaskDialog = ({
   onSaveFetchProjects,
 }) => {
 
-  console.log("tasktimeemp", tasktimeemp);
   const [selectedProject, setSelectedProject] = useState("");
   const [selectedTask, setSelectedTask] = useState("");
   const [projects, setProjects] = useState([]);

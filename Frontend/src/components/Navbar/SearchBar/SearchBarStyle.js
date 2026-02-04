@@ -194,9 +194,24 @@ export const NoResults = styled.div`
 
 export const SearchIcon = styled.span`
   position: absolute;
-  left: 12px;
-  color: #8c9ba5;
-  font-size: 16px;
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  &::before {
+    content: "🔍";
+    font-size: 20px;
+    font-weight: bold;
+  }
+
+  &:hover {
+    color: #333;
+  }
 `;
 
 

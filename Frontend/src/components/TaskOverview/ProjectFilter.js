@@ -9,7 +9,6 @@ import {
   FormControlLabel,
   Button,
 } from '@mui/material';
-
 const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions }) => {
   const theme = createTheme({
     typography: {
@@ -27,29 +26,12 @@ const ProjectFilter = ({ open, onClose, onSave, filterOptions, setFilterOptions 
 
   const handleCheckboxChange = (event) => {
     const { name, checked } = event.target;
-    
-    // For exclusive behavior (only one filter can be selected at a time)
-    if (checked) {
-      setLocalFilterOptions({
-        amc: false,
-        internal: false,
-        lessThanTenTasks: false,
-        aToZ: false,
-        hrProjects: false,
-        inactiveprojects: false,
-        [name]: true,
-      });
-    } else {
-      // Allow clearing all filters if unchecking the currently selected one
-      setLocalFilterOptions({
-        amc: false,
-        internal: false,
-        lessThanTenTasks: false,
-        aToZ: false,
-        hrProjects: false,
-        inactiveprojects: false,
-      });
-    }
+
+    // Simply toggle the specific checkbox that was clicked
+    setLocalFilterOptions(prev => ({
+      ...prev,
+      [name]: checked,
+    }));
   };
 
   const handleClearAll = () => {

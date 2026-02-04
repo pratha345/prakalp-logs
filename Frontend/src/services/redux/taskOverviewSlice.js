@@ -12,7 +12,8 @@ const initialState = {
     { name: "complete", value: "1", check: false },
     { name: "incomplete", value: "2", check: true }
   ],
-  editAssignTask: false
+  editAssignTask: false,
+  searchProjectName: ""
 
 };
 
@@ -55,6 +56,10 @@ const taskOverviewSlice = createSlice({
     },
     setEditAssignTask: (state, action) => {
       state.editAssignTask = action.payload;
+    },
+
+    setSearchProjectName: (state, action) => {
+      state.searchProjectName = action.payload
     }
   },
 });
@@ -68,7 +73,8 @@ export const {
   setEmployeeTaskLastDate,
   setCheckTaskDetailsFilter,
   setTaskDetailsFilters,
-  setEditAssignTask
+  setEditAssignTask,
+  setSearchProjectName
 } = taskOverviewSlice.actions;
 
 export default taskOverviewSlice.reducer;
