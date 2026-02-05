@@ -7,7 +7,15 @@ const projectRoutes = require('./routes/projectRoutes');
 const archiveRoutes = require('./routes/archiveRoutes');
 
 const app = express();
-app.use(cors()); 
+app.use(cors({
+  origin: [
+    "https://prakalp2.mydashboard.site",
+    "http://localhost:3000"
+  ],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
 app.use(bodyParser.json());
 
 app.use('/', profileRoutes);
