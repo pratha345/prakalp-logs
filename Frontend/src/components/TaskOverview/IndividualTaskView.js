@@ -246,7 +246,6 @@ const IndividualTaskView = ({
     setAssignTaskDialogOpen(false);
   };
 
-  console.log("TASK IS", task);
 
   return (
     <div

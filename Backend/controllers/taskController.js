@@ -294,7 +294,6 @@ Copyright © ${new Date().getFullYear()} Protovec Technologies Pvt. Ltd. All rig
             if (error) {
                 return console.error("Error sending email:", error);
             }
-            console.log("Email sent successfully:", info.messageId);
         });
     }
 };
@@ -396,7 +395,6 @@ Prakalp Task Management System v2.0
         };
 
         const info = await transporter.sendMail(mailOptions);
-        console.log(`Email sent successfully to ${emails.length} recipient(s):`, info.messageId);
 
     } catch (error) {
         console.error("Error sending email:", error);
@@ -526,6 +524,7 @@ OR te.AssignedTo_emp = ?`;
                 projectFilter.push("p.ProjectName LIKE 'HR %'");
             }
 
+            // Modified: Always apply project_name filter to projects table
             if (project_name) {
                 projectFilter.push(
                     `(p.ProjectName LIKE '%${project_name}%' OR p.sales_order LIKE '%${project_name}%')`
@@ -587,7 +586,46 @@ WHERE 1=1
                 }
 
             } else {
-                countQuery = `
+                // MODIFIED: For employees, we should still show projects that match the project_name filter
+                // even if they don't have tasks assigned to the employee
+                if (project_name) {
+                    // When filtering by project_name, show all matching projects regardless of task assignment
+                    countQuery = `
+SELECT COUNT(DISTINCT p.id) as total
+FROM ${projectsTable} p
+LEFT JOIN ${taskTable} t ON p.ProjectName = t.projectName
+LEFT JOIN ${taskempTable} te ON te.taskid = t.id AND te.AssignedTo_emp = ?
+LEFT JOIN (
+SELECT t.projectName, COUNT(t.id) as task_count
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
+WHERE te.AssignedTo_emp = ?
+GROUP BY t.projectName
+) task_counts ON p.ProjectName = task_counts.projectName
+LEFT JOIN (
+SELECT t.projectName, MAX(te.tasktimeemp) as latest_task_date
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
+WHERE te.AssignedTo_emp = ?
+GROUP BY t.projectName
+) latest_dates ON p.ProjectName = latest_dates.projectName
+WHERE 1=1
+`;
+                    countParams = [u_id, u_id, u_id];
+
+                    if (filterClause) {
+                        countQuery += ` AND ${filterClause}`;
+                        countParams.push(...filterParams);
+                    }
+
+                    if (proj_sort_str !== "") {
+                        const placeholders = proj_sort.map(() => "?").join(", ");
+                        countQuery += ` AND p.Status IN (${placeholders})`;
+                        countParams.push(...proj_sort);
+                    }
+                } else {
+                    // Original logic when NOT filtering by project_name
+                    countQuery = `
 SELECT COUNT(DISTINCT p.id) as total
 FROM ${projectsTable} p
 JOIN ${taskTable} t ON p.ProjectName = t.projectName
@@ -608,17 +646,18 @@ GROUP BY t.projectName
 ) latest_dates ON p.ProjectName = latest_dates.projectName
 WHERE te.AssignedTo_emp = ?
 `;
-                countParams = [u_id, u_id, u_id];
+                    countParams = [u_id, u_id, u_id];
 
-                if (filterClause) {
-                    countQuery += ` AND ${filterClause}`;
-                    countParams.push(...filterParams);
-                }
+                    if (filterClause) {
+                        countQuery += ` AND ${filterClause}`;
+                        countParams.push(...filterParams);
+                    }
 
-                if (proj_sort_str !== "") {
-                    const placeholders = proj_sort.map(() => "?").join(", ");
-                    countQuery += ` AND p.Status IN (${placeholders})`;
-                    countParams.push(...proj_sort);
+                    if (proj_sort_str !== "") {
+                        const placeholders = proj_sort.map(() => "?").join(", ");
+                        countQuery += ` AND p.Status IN (${placeholders})`;
+                        countParams.push(...proj_sort);
+                    }
                 }
 
                 // Less than 10 tasks filter for employees
@@ -707,7 +746,51 @@ WHERE 1=1
                     }
 
                 } else {
-                    selectProjectQuery = `
+                    // MODIFIED: For employees, handle project_name filter differently
+                    if (project_name) {
+                        // When filtering by project_name, show all matching projects
+                        selectProjectQuery = `
+SELECT DISTINCT
+p.*,
+latest_te.latest_tasktimeemp as max_subtask_date,
+task_counts.task_count
+FROM ${projectsTable} p
+LEFT JOIN ${taskTable} t ON p.ProjectName = t.projectName
+LEFT JOIN ${taskempTable} te ON te.taskid = t.id AND te.AssignedTo_emp = ?
+LEFT JOIN (
+SELECT
+t.projectName,
+MAX(te.tasktimeemp) AS latest_tasktimeemp
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON te.taskid = t.id
+WHERE te.AssignedTo_emp = ?
+GROUP BY t.projectName
+) AS latest_te ON latest_te.projectName = t.projectName
+LEFT JOIN (
+SELECT t.projectName, COUNT(t.id) as task_count
+FROM ${taskTable} t
+JOIN ${taskempTable} te ON t.id = te.taskid
+WHERE te.AssignedTo_emp = ?
+GROUP BY t.projectName
+) task_counts ON p.ProjectName = task_counts.projectName
+WHERE 1=1
+`;
+                        projectFilterParams = [u_id, u_id, u_id];
+
+                        if (filterClause) {
+                            selectProjectQuery += ` AND ${filterClause}`;
+                            projectFilterParams.push(...filterParams);
+                        }
+
+                        if (proj_sort_str !== "") {
+                            const placeholders = proj_sort.map(() => "?").join(", ");
+                            const sort_Status = ` AND p.Status IN (${placeholders})`;
+                            selectProjectQuery += sort_Status;
+                            projectFilterParams.push(...proj_sort);
+                        }
+                    } else {
+                        // Original logic when NOT filtering by project_name
+                        selectProjectQuery = `
 SELECT DISTINCT
 p.*,
 latest_te.latest_tasktimeemp as max_subtask_date,
@@ -733,18 +816,19 @@ GROUP BY t.projectName
 ) task_counts ON p.ProjectName = task_counts.projectName
 WHERE te.AssignedTo_emp = ?
 `;
-                    projectFilterParams = [u_id, u_id, u_id];
+                        projectFilterParams = [u_id, u_id, u_id];
 
-                    if (filterClause) {
-                        selectProjectQuery += ` AND ${filterClause}`;
-                        projectFilterParams.push(...filterParams);
-                    }
+                        if (filterClause) {
+                            selectProjectQuery += ` AND ${filterClause}`;
+                            projectFilterParams.push(...filterParams);
+                        }
 
-                    if (proj_sort_str !== "") {
-                        const placeholders = proj_sort.map(() => "?").join(", ");
-                        const sort_Status = ` AND p.Status IN (${placeholders})`;
-                        selectProjectQuery += sort_Status;
-                        projectFilterParams.push(...proj_sort);
+                        if (proj_sort_str !== "") {
+                            const placeholders = proj_sort.map(() => "?").join(", ");
+                            const sort_Status = ` AND p.Status IN (${placeholders})`;
+                            selectProjectQuery += sort_Status;
+                            projectFilterParams.push(...proj_sort);
+                        }
                     }
 
                     // Apply additional filters for employees
@@ -948,7 +1032,6 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
         });
     }
 };
-
 
 exports.taskOverview1 = (req, res) => {
     const token = req.body.token;
