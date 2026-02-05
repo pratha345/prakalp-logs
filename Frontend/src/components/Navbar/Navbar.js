@@ -430,10 +430,13 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
                 }
               </div>
             ) : location.pathname === "/employeeOverview" ? (
+
               <div className="navbar_icon">
                 <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='black' /></Link>
                 <Link title='Task Overview' to="/task"><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='black' /></Link>
               </div>
+
+
             ) : location.pathname === "/project" ? (
               <div className="navbar_icon">
                 <Link title='Employee Overview' to='/employeeOverview'><FontAwesomeIcon icon={faUsers} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='black' /></Link>
@@ -675,7 +678,7 @@ function Navbar({ loading, setLoading, onDateChange, onTodayClick, startDate, on
               ) : location.pathname === "/employeeOverview" ? (
                 <div className="navbar_icon">
                   <Link title='Project Overview' to="/project"><FontAwesomeIcon icon={faDiagramProject} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
-                  <Link title='Task Overview' onClick={handleTaskOverviewNavigate}><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
+                  <Link title='Task Overview' to= "/task" onClick={handleTaskOverviewNavigate}><FontAwesomeIcon icon={faHouse} style={{ fontSize: '1.6rem', paddingLeft: '1rem' }} color='white' /></Link>
                 </div>
               ) : location.pathname === "/project" ? (
                 <div className="navbar_icon">
