@@ -215,6 +215,13 @@ const AssignTaskDialog = ({
 
   const handleSave = useCallback(() => {
     // Only check for employee selection if there's no default employee (empid)
+
+    if (tasktimeemp === date) {
+      handleMoveExistingTask();
+      return;
+    }
+
+
     if (!empid) {
       const checkEmployeeSelected = employees.every((element) => element.checked === false);
 
