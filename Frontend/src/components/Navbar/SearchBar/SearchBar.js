@@ -74,9 +74,9 @@ const SearchBar = ({
   // Custom search function with debounce
   const searchProjects = useMemo(() => {
     return (searchQuery) => {
-      if (!searchQuery.trim()) return [];
+      if (!searchQuery?.trim()) return [];
 
-      const normalizedQuery = searchQuery.toLowerCase().trim();
+      const normalizedQuery = searchQuery?.toLowerCase()?.trim();
 
       // Exact match first
       const exactMatches = uniqueProjects.filter(project =>
@@ -116,7 +116,7 @@ const SearchBar = ({
 
   // Debounced search effect
   useEffect(() => {
-    if (!searchProjectName.trim()) {
+    if (!searchProjectName?.trim()) {
       setResults([]);
       setOpenSearchBar(false);
       setSelectedIndex(-1);
@@ -182,7 +182,7 @@ const SearchBar = ({
 
   const handleKeyPress = (e) => {
     // Backspace - Clear results when input is empty
-    if (e.key === "Backspace" && !searchProjectName.trim()) {
+    if (e.key === "Backspace" && !searchProjectName?.trim()) {
       e.preventDefault();
       handleClear();
       return;
@@ -224,7 +224,7 @@ const SearchBar = ({
 
         // Trigger search with first project
         setSearchProject(results[0].projectName);
-      } else if (searchProjectName.trim()) {
+      } else if (searchProjectName?.trim()) {
         // Trigger search with current input
         handleSearch();
       }
@@ -238,7 +238,7 @@ const SearchBar = ({
   };
 
   const handleInputFocus = () => {
-    if (searchProjectName.trim() && results.length > 0) {
+    if (searchProjectName?.trim() && results.length > 0) {
       setOpenSearchBar(true);
     }
   };
