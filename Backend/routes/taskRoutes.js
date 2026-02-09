@@ -29,6 +29,6 @@ router.get('/getPendingTasks', taskController.getPendingTasks);
 router.get('/logsDownload', taskController.logsDownload);
 router.get('/showAssignTask', taskController.showAssignTask);
 router.post("/employee_overview/fetchAllProjectLogsPerEmployee", taskController.fetchAllProjectLogsPerEmployee);
-
+router.post("/downloadLogsFromDate", taskController.downloadLogsFromDate);
 
 module.exports = router;

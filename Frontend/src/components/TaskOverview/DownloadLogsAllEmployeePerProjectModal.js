@@ -31,26 +31,58 @@ const DownloadLogsAllEmployeePerProjectModal = ({
 }) => {
   const isDownloadingRef = useRef(false);
 
-  // Memoized date functions
-const getFirstDateOfCurrentMonth = useCallback(() => {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  return yesterday.toISOString().split("T")[0];
-}, []);
+  /* ================= DATE HELPERS ================= */
 
+  const getFirstDateOfCurrentMonth = useCallback(() => {
+    const date = new Date();
+    date.setDate(1);
+    return date.toISOString().split("T")[0];
+  }, []);
 
   const getCurrentDate = useCallback(() => {
     return new Date().toISOString().split("T")[0];
   }, []);
 
+  /* ================= STATE ================= */
+
   const [employee, setEmployee] = useState("");
-  const [project, setProject] = useState("");
   const [fromDate, setFromDate] = useState(getFirstDateOfCurrentMonth());
   const [toDate, setToDate] = useState(getCurrentDate());
   const [isDownloading, setIsDownloading] = useState(false);
   const [employees, setEmployees] = useState([]);
 
+  /* ================= FETCH PROJECT FROM DATE ================= */
+
   useEffect(() => {
+    if (!projectName || !isOpen) return;
+
+    const fetchDownloadLogsFromDate = async () => {
+      try {
+        const response = await axios.post(
+          `${API}/downloadLogsFromDate`,
+          { projectName }
+        );
+
+        if (response.status === 200) {
+          const data = response.data?.results;
+
+          if (data?.fromDate) {
+            setFromDate(data.fromDate); // ✅ API-based fromDate
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching download logs from date:", error);
+      }
+    };
+
+    fetchDownloadLogsFromDate();
+  }, [projectName, isOpen]);
+
+  /* ================= FETCH EMPLOYEES ================= */
+
+  useEffect(() => {
+    if (!isOpen) return;
+
     const fetchEmployees = async () => {
       try {
         const response = await axios.get(`${API}/getAllEmployees`);
@@ -63,40 +95,43 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
       }
     };
 
-    if (isOpen) {
-      fetchEmployees();
-    }
+    fetchEmployees();
   }, [isOpen, onClose]);
 
-  const isDateRangeValid = new Date(fromDate) <= new Date(toDate);
-  const isFormValid =
-    employee && project && fromDate && toDate && isDateRangeValid;
+  /* ================= RESET ON OPEN ================= */
 
-  // Reset form when dialog opens
   useEffect(() => {
-    if (isOpen) {
-      try {
-        const encodedToken = localStorage.getItem("token");
-        if (encodedToken) {
-          const tokenDecoded = Buffer.from(encodedToken, "base64").toString(
-            "utf-8"
-          );
-          const tokenObject = JSON.parse(tokenDecoded);
-          const emp = tokenObject[0]?.Name;
-          setEmployee(emp || "");
-        }
-      } catch (error) {
-        console.error("Error decoding token:", error);
-        setEmployee("");
-      }
+    if (!isOpen) return;
 
-      setProject(projectName || "");
-      setFromDate(getFirstDateOfCurrentMonth());
-      setToDate(getCurrentDate());
-      setIsDownloading(false);
-      isDownloadingRef.current = false;
+    try {
+      const encodedToken = localStorage.getItem("token");
+      if (encodedToken) {
+        const decoded = Buffer.from(encodedToken, "base64").toString("utf-8");
+        const tokenObj = JSON.parse(decoded);
+        setEmployee(tokenObj[0]?.Name || "");
+      }
+    } catch (error) {
+      console.error("Token decode error:", error);
+      setEmployee("");
     }
-  }, [isOpen, projectName, getFirstDateOfCurrentMonth, getCurrentDate]);
+
+    setToDate(getCurrentDate());
+    setIsDownloading(false);
+    isDownloadingRef.current = false;
+  }, [isOpen, getCurrentDate]);
+
+  /* ================= VALIDATION ================= */
+
+  const isDateRangeValid = new Date(fromDate) <= new Date(toDate);
+
+  const isFormValid =
+    employee &&
+    projectName &&
+    fromDate &&
+    toDate &&
+    isDateRangeValid;
+
+  /* ================= API FETCH ================= */
 
   const fetchLogsData = async (
     from_date,
@@ -113,18 +148,18 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
           projectName,
         },
       });
-      return response.data.data;
+      return response.data?.data || [];
     } catch (error) {
       console.error("Error fetching logs:", error);
       toast.error("Failed to fetch logs data");
-      throw error; // Re-throw to handle in the main function
+      throw error;
     }
   };
 
+  /* ================= DOWNLOAD HANDLER ================= */
+
   const handleFetchLogs = async () => {
-    if (isDownloadingRef.current) {
-      return;
-    }
+    if (isDownloadingRef.current) return;
 
     if (!isDateRangeValid) {
       toast.error("To date cannot be before from date");
@@ -140,27 +175,22 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
     setIsDownloading(true);
 
     try {
-      const data = await fetchLogsData(fromDate, toDate, employee, project);
+      const data = await fetchLogsData(
+        fromDate,
+        toDate,
+        employee,
+        projectName
+      );
 
-      if (data && data.length > 0) {
-        const fileName = `${project}_${employee}Logs_${fromDate}_to_${toDate}`;
-
-        // Direct export after fetching data
-        try {
-          await exportToExcel(data, fileName);
-          toast.success("Logs downloaded successfully");
-
-          setAllProjectsLogs([]);
-        } catch (exportError) {
-          console.error("Error in exportToExcel:", exportError);
-
-          toast.error("Failed to export to Excel format");
-        }
+      if (data.length > 0) {
+        const fileName = `${projectName}_${employee}_Logs_${fromDate}_to_${toDate}`;
+        await exportToExcel(data, fileName);
+        toast.success("Logs downloaded successfully");
+        setAllProjectsLogs([]);
       } else {
-        toast.info("No logs found for the selected criteria");
+        toast.info("No logs found for selected criteria");
       }
     } catch (error) {
-      console.error("Error in handleFetchLogs:", error);
       toast.error("Failed to download logs");
     } finally {
       setIsDownloading(false);
@@ -168,18 +198,21 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
     }
   };
 
+  /* ================= CLOSE ================= */
+
   const handleClose = useCallback(() => {
-    if (!isDownloading) {
-      setEmployee("");
-      setProject("");
-      setFromDate(getFirstDateOfCurrentMonth());
-      setToDate(getCurrentDate());
-      setIsDownloading(false);
-      isDownloadingRef.current = false;
-      setAllProjectsLogs([]);
-      onClose();
-    }
+    if (isDownloading) return;
+
+    setEmployee("");
+    setFromDate(getFirstDateOfCurrentMonth());
+    setToDate(getCurrentDate());
+    setIsDownloading(false);
+    isDownloadingRef.current = false;
+    setAllProjectsLogs([]);
+    onClose();
   }, [onClose, isDownloading, getFirstDateOfCurrentMonth, getCurrentDate]);
+
+  /* ================= UI ================= */
 
   return (
     <Dialog
@@ -196,12 +229,11 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
 
       <DialogContent dividers>
         <Grid container spacing={2}>
-          {/* Employee Dropdown */}
+          {/* Employee */}
           <Grid item xs={12} sm={6}>
-            <FormControl fullWidth variant="outlined" margin="normal">
-              <InputLabel id="employeeSelect">Select Employee</InputLabel>
+            <FormControl fullWidth margin="normal">
+              <InputLabel>Select Employee</InputLabel>
               <Select
-                labelId="employeeSelect"
                 value={employee}
                 onChange={(e) => setEmployee(e.target.value)}
                 label="Select Employee"
@@ -219,15 +251,14 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
             </FormControl>
           </Grid>
 
-          {/* Project Name Display (Read-only) */}
+          {/* Project */}
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth margin="normal">
               <InputLabel shrink>Project</InputLabel>
               <OutlinedInput
-                value={project || "No project selected"}
-                label="Project"
+                value={projectName || "No project selected"}
                 readOnly
-                disabled={isDownloading}
+                disabled
               />
             </FormControl>
           </Grid>
@@ -241,7 +272,6 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
               onChange={(e) => setFromDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
               fullWidth
-              margin="normal"
               error={!isDateRangeValid}
               disabled={isDownloading}
             />
@@ -256,24 +286,14 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
               onChange={(e) => setToDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
               fullWidth
-              margin="normal"
               error={!isDateRangeValid}
-              helperText={
-                !isDateRangeValid && "To date must be after from date"
-              }
+              helperText={!isDateRangeValid && "To date must be after from date"}
               disabled={isDownloading}
             />
           </Grid>
 
           <Grid item xs={12}>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-                fontStyle: "italic",
-                mt: 1,
-              }}
-            >
+            <Typography variant="body2" color="text.secondary" fontStyle="italic">
               Logs will be downloaded in Excel format
             </Typography>
           </Grid>
@@ -281,17 +301,12 @@ const getFirstDateOfCurrentMonth = useCallback(() => {
       </DialogContent>
 
       <DialogActions>
-        <Button
-          onClick={handleClose}
-          color="secondary"
-          disabled={isDownloading}
-        >
+        <Button onClick={handleClose} disabled={isDownloading}>
           Cancel
         </Button>
         <Button
           onClick={handleFetchLogs}
           variant="contained"
-          color="primary"
           disabled={!isFormValid || isDownloading}
           startIcon={isDownloading ? <CircularProgress size={16} /> : null}
         >
