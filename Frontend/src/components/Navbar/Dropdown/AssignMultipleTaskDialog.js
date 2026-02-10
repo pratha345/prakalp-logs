@@ -248,7 +248,7 @@ const AssignMultipleTaskDialog = ({
       }
 
 
-      if(group.hours> 8){
+      if (group.hours > 8) {
         toast.warn("Hours cannot be greater than 8");
         return;
       }
@@ -709,20 +709,23 @@ const AssignMultipleTaskDialog = ({
                               '& .MuiSelect-select': {
                                 py: 0.5,
                                 fontSize: '0.875rem',
+                                whiteSpace: 'normal',     // ✅ allow wrapping
+                                wordBreak: 'break-word',  // ✅ break long lines
+                                lineHeight: 1.4,
                               }
                             }}
                             renderValue={(selected) => {
                               if (selected.length === 0) return "Select employees";
                               if (selected.length === employees.length) return "All employees";
-                              return `${selected.length} selected`;
+
+                              return employees
+                                .filter(emp => selected.includes(emp.id))
+                                .map(emp => emp.Name)
+                                .join(", ");
                             }}
                             MenuProps={{
                               ...MenuProps,
-                              PaperProps: {
-                                style: {
-                                  maxHeight: 300,
-                                }
-                              }
+                              PaperProps: { style: { maxHeight: 300 } }
                             }}
                           >
                             <MenuItem
