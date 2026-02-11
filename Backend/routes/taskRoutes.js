@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const taskController = require("../controllers/taskController");
+const archiveController = require("../controllers/archiveController");
+
 
 router.post('/createTask', taskController.createTask);
 router.post('/taskOverview', taskController.taskOverview);
@@ -30,5 +32,10 @@ router.get('/logsDownload', taskController.logsDownload);
 router.get('/showAssignTask', taskController.showAssignTask);
 router.post("/employee_overview/fetchAllProjectLogsPerEmployee", taskController.fetchAllProjectLogsPerEmployee);
 router.post("/downloadLogsFromDate", taskController.downloadLogsFromDate);
+
+router.post('/archiveProjects', archiveController.archiveProjects);
+router.get("/archiveProjects", archiveController.getArchivedProjects);
+router.get("/archiveProjectEmployeeLastTask", archiveController.archiveProjectEmployeeLastTask);
+
 
 module.exports = router;
