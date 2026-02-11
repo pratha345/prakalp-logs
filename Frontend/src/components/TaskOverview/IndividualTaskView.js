@@ -78,8 +78,6 @@ const IndividualTaskView = ({
   const dispatch = useDispatch();
 
   const location = useLocation();
-  const currentPage =
-    location.pathname === "/employeeOverview" ? "employee" : "task";
 
   const handleAssignTaskModal = () => {
     setAssignTaskDialogOpen(true);
@@ -132,7 +130,7 @@ const IndividualTaskView = ({
       const formattedDates = dates.map((item) =>
         format(new Date(item.date), "yyyy-MM-dd")
       );
-      const role = currentPage === "employee" ? "Employee" : userData.Type;
+      const role = userData.Type;
       const responses = await Promise.all(
         formattedDates.map((formattedDate) =>
           axios.post(`${process.env.REACT_APP_API_BASE_URL}/indViewPATimes`, {

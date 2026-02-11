@@ -1,8 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
-import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { exportToExcel } from "../../utils/excelUtil";
 import axios from "axios";
+import { exportToExcel } from "../../utils/excelUtil";
 
 import {
   Dialog,
@@ -18,8 +17,6 @@ import {
   Typography,
   TextField,
   OutlinedInput,
-  FormControlLabel,
-  Checkbox,
   CircularProgress,
   Box,
 } from "@mui/material";
@@ -32,116 +29,98 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
   empName,
   projects,
 }) => {
-
-  const getFirstDateOfCurrentMonth = useCallback(() => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    return yesterday.toISOString().split("T")[0];
+  /* -------------------- Date Helpers -------------------- */
+  const getDefaultFromDate = useCallback(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    return date.toISOString().split("T")[0];
   }, []);
 
-  const getCurrentDate = useCallback(() => {
+  const getTodayDate = useCallback(() => {
     return new Date().toISOString().split("T")[0];
   }, []);
 
+  /* -------------------- State -------------------- */
   const [employee, setEmployee] = useState("");
   const [project, setProject] = useState("");
-  const [fromDate, setFromDate] = useState(getFirstDateOfCurrentMonth());
-  const [toDate, setToDate] = useState(getCurrentDate());
+  const [fromDate, setFromDate] = useState(getDefaultFromDate());
+  const [toDate, setToDate] = useState(getTodayDate());
   const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadAllProjects, setDownloadAllProjects] = useState(false);
   const [error, setError] = useState(null);
   const [projectNames, setProjectNames] = useState([]);
 
+  /* -------------------- Validation -------------------- */
   const isDateRangeValid = new Date(fromDate) <= new Date(toDate);
-  const isFormValid = downloadAllProjects
-    ? employee && fromDate && toDate && isDateRangeValid
-    : employee && project && fromDate && toDate && isDateRangeValid;
 
+  const isFormValid =
+    employee &&
+    fromDate &&
+    toDate &&
+    isDateRangeValid &&
+    (project === "All" || project);
 
-
-  // useEffect(()=> {
-
-  //   const fetchFromDate = async () => {
-  //     try{
-
-  //       const response = await axios.get(`${process.env.REACT_APP_API_BASE_URL}/projectAssignFromDate`);
-
-  //           if(response.status === 200)
-  //           {
-  //             console.log("download logs from date", response);
-  //           }
-  //     }catch(error)
-  //     {
-  //       console.error("error fetching from date");
-  //     }
-  //   }
-
-  //   fetchFromDate()
-
-  // })
-
+  /* -------------------- Effects -------------------- */
   useEffect(() => {
     if (isOpen) {
       setEmployee(empName || "");
       setProject("");
-      setFromDate(getFirstDateOfCurrentMonth());
-      setToDate(getCurrentDate());
+      setFromDate(getDefaultFromDate());
+      setToDate(getTodayDate());
       setIsDownloading(false);
-      setDownloadAllProjects(false);
       setError(null);
     }
-  }, [isOpen, empName, getFirstDateOfCurrentMonth, getCurrentDate]);
+  }, [isOpen, empName, getDefaultFromDate, getTodayDate]);
 
   useEffect(() => {
-    if (projects && projects.length > 0) {
-      const filterProjectNamesFromProjects = projects.map(
-        (element) => element.projectName
-      );
-
-      setProjectNames(["All", ...filterProjectNamesFromProjects]);
+    if (projects?.length) {
+      const names = projects.map((p) => p.projectName);
+      setProjectNames(["All", ...names]);
     } else {
       setProjectNames([]);
     }
   }, [projects]);
 
-  const fetchLogsDataToDownload = useCallback(async (params) => {
-    try {
-      const response = await axios.get(`${API}/getLogsData`, {
-        params,
-        timeout: 30000, // 30 second timeout
-      });
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching logs data:", error);
-      throw new Error(
-        error.response?.data?.message ||
-        "Failed to fetch logs data. Please try again."
-      );
-    }
-  }, []);
+  /* Fetch min fromDate for selected project */
+  useEffect(() => {
+    if (!project || project === "All" || !isOpen) return;
 
-  const downloadFetchAllProjectLogsResponse = useCallback(async (data) => {
-    try {
-      const response = await axios.post(
-        `${API}/employee_overview/fetchAllProjectLogsPerEmployee`,
-        data,
-        { timeout: 30000 } // 30 second timeout
-      );
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching all project logs:", error);
-      throw new Error(
-        error.response?.data?.message ||
-        "Failed to fetch all project logs. Please try again."
-      );
-    }
-  }, []);
+    const fetchFromDate = async () => {
+      try {
+        const res = await axios.post(`${API}/downloadLogsFromDate`, { projectName: project });
 
-  const handleDownloadComplete = useCallback(() => {
-    setIsDownloading(false);
-    setError(null);
-  }, []);
+        if (res.status === 200) {
 
+          if (res?.data?.results?.fromDate) {
+            setFromDate(res.data.results.fromDate);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch from date", err);
+      }
+    };
+
+    fetchFromDate();
+  }, [project, isOpen]);
+
+  /* -------------------- API Calls -------------------- */
+  const fetchSingleProjectLogs = async (params) => {
+    const res = await axios.get(`${API}/getLogsData`, {
+      params,
+      timeout: 30000,
+    });
+    return res.data;
+  };
+
+  const fetchAllProjectLogs = async (payload) => {
+    const res = await axios.post(
+      `${API}/employee_overview/fetchAllProjectLogsPerEmployee`,
+      payload,
+      { timeout: 30000 }
+    );
+    return res.data;
+  };
+
+  /* -------------------- Download Handler -------------------- */
   const handleFetchLogs = async () => {
     if (isDownloading) return;
 
@@ -159,98 +138,56 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
     setError(null);
 
     try {
-      let logsData;
-
-      if (project == "All") {
-        // Download logs for all projects
-        logsData = await downloadFetchAllProjectLogsResponse({
+      if (project === "All") {
+        const res = await fetchAllProjectLogs({
+          employeeName: employee,
           from_date: fromDate,
           to_date: toDate,
-          employeeName: employee,
         });
 
-        // Process the data immediately
-        if (logsData?.results?.length > 0) {
-          const fileName = `Prakalp_${employee}_AllProjects_Logs_${fromDate}_to_${toDate}`;
-          await exportToExcel(logsData.results, fileName);
-          toast.success("All project logs downloaded successfully");
+        if (res?.results?.length) {
+          const fileName = `Prakalp_${employee}_AllProjects_${fromDate}_to_${toDate}`;
+          await exportToExcel(res.results, fileName);
+          toast.success("All project logs downloaded");
         } else {
-          toast.info("No logs found for the selected criteria");
+          toast.info("No logs found");
         }
       } else {
-        // Download logs for single project
-        logsData = await fetchLogsDataToDownload({
-          from_date: fromDate,
-          to_date: toDate,
+        const res = await fetchSingleProjectLogs({
           employeeName: employee,
           projectName: project,
+          from_date: fromDate,
+          to_date: toDate,
         });
 
-        if (logsData?.data?.length > 0) {
-          const fileName = `Prakalp_${employee}_${project}_Logs_${fromDate}_to_${toDate}`;
-          await exportToExcel(logsData.data, fileName);
-          toast.success("Logs downloaded successfully");
+        if (res?.data?.length) {
+          const fileName = `Prakalp_${employee}_${project}_${fromDate}_to_${toDate}`;
+          await exportToExcel(res.data, fileName);
+          toast.success("Logs downloaded");
         } else {
-          toast.info("No logs found for the selected criteria");
+          toast.info("No logs found");
         }
       }
-
-      handleDownloadComplete();
-    } catch (error) {
-      console.error("Error downloading logs:", error);
-      const errorMessage = error.message || "Failed to download logs";
-      setError(errorMessage);
-      toast.error(errorMessage);
-      handleDownloadComplete();
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message || "Failed to download logs";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setIsDownloading(false);
     }
   };
 
-  // Safety timeout
-  useEffect(() => {
-    let timer;
-    if (isDownloading) {
-      timer = setTimeout(() => {
-        if (isDownloading) {
-          console.warn("Download timeout - resetting state");
-          toast.info("Download taking longer than expected. Please try again.");
-          handleDownloadComplete();
-        }
-      }, 45000); // 45 second timeout
-    }
-    return () => clearTimeout(timer);
-  }, [isDownloading, handleDownloadComplete]);
+  /* -------------------- Close -------------------- */
+  const handleClose = () => {
+    if (!isDownloading) onClose();
+  };
 
-  const handleClose = useCallback(() => {
-    if (!isDownloading) {
-      setEmployee("");
-      setProject("");
-      setFromDate(getFirstDateOfCurrentMonth());
-      setToDate(getCurrentDate());
-      setIsDownloading(false);
-      setDownloadAllProjects(false);
-      setError(null);
-      onClose();
-    }
-  }, [onClose, isDownloading, getFirstDateOfCurrentMonth, getCurrentDate]);
-
-  // const handleCheckboxChange = (event) => {
-  //   setDownloadAllProjects(event.target.checked);
-  //   if (event.target.checked) {
-  //     setProject("");
-  //   }
-  // };
-
-  const handleBackdropClick = useCallback(() => {
-    if (!isDownloading) {
-      handleClose();
-    }
-  }, [isDownloading, handleClose]);
-
+  /* -------------------- UI -------------------- */
   return (
     <Dialog
       open={isOpen}
       onClose={handleClose}
-      onBackdropClick={handleBackdropClick}
       fullWidth
       maxWidth="sm"
       disableEscapeKeyDown={isDownloading}
@@ -264,130 +201,84 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
 
       <DialogContent dividers>
         <Grid container spacing={2}>
-          {/* Employee Display (Read-only) */}
+          {/* Employee */}
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth margin="normal">
               <InputLabel shrink>Employee</InputLabel>
-              <OutlinedInput
-                value={empName || "No employee selected"}
-                label="Employee"
-                readOnly
-                disabled={isDownloading}
-              />
+              <OutlinedInput value={employee} readOnly />
             </FormControl>
           </Grid>
 
-          {/* Project Dropdown */}
+          {/* Project */}
           <Grid item xs={12} sm={6}>
-            <FormControl
-              fullWidth
-              variant="outlined"
-              margin="normal"
-              disabled={downloadAllProjects || isDownloading}
-            >
-              <InputLabel id="projectSelect">Select Project</InputLabel>
+            <FormControl fullWidth margin="normal" disabled={isDownloading}>
+              <InputLabel>Select Project</InputLabel>
               <Select
-                labelId="projectSelect"
                 value={project}
-                onChange={(e) => setProject(e.target.value)}
                 label="Select Project"
+                onChange={(e) => setProject(e.target.value)}
               >
                 <MenuItem value="">
                   <em>-- Select Project --</em>
                 </MenuItem>
-                {projectNames?.map((proj) => (
-                  <MenuItem key={proj} value={proj}>
-                    {proj}
+                {projectNames.map((p) => (
+                  <MenuItem key={p} value={p}>
+                    {p}
                   </MenuItem>
                 ))}
               </Select>
             </FormControl>
           </Grid>
 
-          {/* <Grid item xs={12}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={downloadAllProjects}
-                  onChange={handleCheckboxChange}
-                  color="primary"
-                  disabled={isDownloading}
-                />
-              }
-              label="Download All Project Logs"
-            />
-          </Grid> */}
-
-          {/* From Date */}
+          {/* Dates */}
           <Grid item xs={12} sm={6}>
             <TextField
-              label="From Date"
               type="date"
+              label="From Date"
+              fullWidth
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
-              fullWidth
-              margin="normal"
               error={!isDateRangeValid}
-              disabled={isDownloading}
             />
           </Grid>
 
           <Grid item xs={12} sm={6}>
             <TextField
-              label="To Date"
               type="date"
+              label="To Date"
+              fullWidth
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
-              fullWidth
-              margin="normal"
               error={!isDateRangeValid}
-              helperText={
-                !isDateRangeValid && "To date must be after from date"
-              }
-              disabled={isDownloading}
+              helperText={!isDateRangeValid && "Invalid date range"}
             />
           </Grid>
 
           {error && (
             <Grid item xs={12}>
-              <Typography sx={{ color: "error.main", marginLeft: 1 }}>
-                Error: {error}
-              </Typography>
+              <Typography color="error">Error: {error}</Typography>
             </Grid>
           )}
 
           <Grid item xs={12}>
-            <Typography sx={{ color: "red", marginLeft: 1 }}>
-              This logs file will be downloaded in Excel format.
+            <Typography color="info.main">
+              Logs will be downloaded in Excel format.
             </Typography>
-            {downloadAllProjects && (
-              <Typography
-                sx={{ color: "info.main", marginLeft: 1, marginTop: 1 }}
-              >
-                Downloading logs for all projects. The project dropdown is
-                disabled.
-              </Typography>
-            )}
           </Grid>
         </Grid>
       </DialogContent>
 
       <DialogActions>
-        <Button
-          onClick={handleClose}
-          color="secondary"
-          disabled={isDownloading}
-        >
+        <Button onClick={handleClose} disabled={isDownloading}>
           Close
         </Button>
         <Button
-          onClick={handleFetchLogs}
           variant="contained"
-          color="primary"
+          onClick={handleFetchLogs}
           disabled={!isFormValid || isDownloading}
-          startIcon={isDownloading ? <CircularProgress size={16} /> : null}
+          startIcon={isDownloading && <CircularProgress size={16} />}
         >
           {isDownloading ? "Downloading..." : "Download"}
         </Button>

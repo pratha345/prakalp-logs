@@ -5,7 +5,7 @@ const cors = require("cors");
 const profileRoutes = require("./routes/profileRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 const projectRoutes = require("./routes/projectRoutes");
-const archiveRoutes = require("./routes/archiveRoutes");
+
 
 const app = express();
 
@@ -28,7 +28,7 @@ app.use(cors())
 app.use("/", profileRoutes);
 app.use("/", taskRoutes);
 app.use("/", projectRoutes);
-app.use("/", archiveRoutes);
+
 
 /* =========================
    5️⃣ HEALTH CHECK

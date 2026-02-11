@@ -20,6 +20,7 @@ import {
   Typography,
   Tooltip,
   Paper,
+  IconButton
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { Add, Close, Delete, Remove } from "@mui/icons-material";
@@ -245,6 +246,12 @@ const AssignMultipleTaskDialog = ({
         toast.error(`Hours and minutes cannot both be zero in row ${i + 1}`);
         return;
       }
+
+
+      if (group.hours > 8) {
+        toast.warn("Hours cannot be greater than 8");
+        return;
+      }
     }
 
     try {
@@ -453,6 +460,7 @@ const AssignMultipleTaskDialog = ({
           </Button>
         </DialogTitle>
 
+
         <DialogContent sx={{ p: 3, overflow: 'auto' }}>
           <Paper elevation={0} sx={{ p: 2, mb: 3, bgcolor: '#f8f9fc', borderRadius: 2 }}>
             <Grid container alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
@@ -466,7 +474,7 @@ const AssignMultipleTaskDialog = ({
               )}
             </Grid>
             <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} md={5}>
+              <Grid item xs={12} md={6}>
                 <FormControl fullWidth size="small">
                   <InputLabel id="project-label">Project *</InputLabel>
                   <Select
@@ -491,7 +499,7 @@ const AssignMultipleTaskDialog = ({
                 </FormControl>
               </Grid>
 
-              <Grid item xs={12} md={5}>
+              <Grid item xs={12} md={6}>
                 <FormControl fullWidth size="small">
                   <InputLabel id="task-label">Task *</InputLabel>
                   <Select
@@ -549,39 +557,41 @@ const AssignMultipleTaskDialog = ({
               )}
             </Grid>
 
-            <Grid container spacing={1} sx={{ mb: 1, px: 1 }}>
-              <Grid item xs={12} md={2}>
+            {/* Column Headers */}
+            <Grid container spacing={2} sx={{ mb: 1, px: 2 }}>
+              <Grid item xs={12} sm={6} md={2.5}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#6c757d' }}>
                   Date *
                 </Typography>
               </Grid>
-              <Grid item xs={12} md={2.5}>
+              <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#6c757d' }}>
                   Activity *
                 </Typography>
               </Grid>
-              <Grid item xs={12} md={3}>
+              <Grid item xs={12} sm={6} md={2.5}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#6c757d' }}>
                   Employee(s) *
                 </Typography>
               </Grid>
-              <Grid item xs={12} md={1.5}>
+              <Grid item xs={6} sm={3} md={1.25}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#6c757d', textAlign: 'center' }}>
                   Hours
                 </Typography>
               </Grid>
-              <Grid item xs={12} md={1.5}>
+              <Grid item xs={6} sm={3} md={1.25}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#6c757d', textAlign: 'center' }}>
                   Minutes
                 </Typography>
               </Grid>
-              <Grid item xs={12} md={1.5}>
+              <Grid item xs={12} sm={6} md={1.5}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#6c757d', textAlign: 'center' }}>
                   Actions
                 </Typography>
               </Grid>
             </Grid>
 
+            {/* Task Groups */}
             {taskGroups.map((group, idx) => {
               const sortedEmployees = getSortedEmployees(idx);
               const allSelected = isAllSelected(idx);
@@ -603,29 +613,56 @@ const AssignMultipleTaskDialog = ({
                   }}
                 >
                   <Grid container spacing={2} alignItems="center">
-                    <Grid item xs={12} md={2}>
+                    {/* Date */}
+                    <Grid item xs={12} sm={6} md={2.5}>
                       <TextField
                         type="date"
                         value={group.date}
                         size="small"
-                        onChange={(e) => handleGroupChange(idx, "date", e.target.value)}
-                        InputLabelProps={{ shrink: true }}
                         fullWidth
+                        onChange={(e) => handleGroupChange(idx, "date", e.target.value)}
+                        InputLabelProps={{
+                          shrink: true,
+                          sx: { fontSize: '0.875rem' }
+                        }}
+                        sx={{
+                          '& .MuiInputBase-input': {
+                            py: 0.5,
+                            px: 1,
+                            fontSize: '0.875rem',
+                          }
+                        }}
                       />
                     </Grid>
 
-                    <Grid item xs={12} md={2.5}>
+                    {/* Activity */}
+                    <Grid item xs={12} sm={6} md={3}>
                       <TextField
                         size="small"
                         label="Activity *"
                         value={group.activity}
                         onChange={(e) => handleGroupChange(idx, "activity", e.target.value)}
-                        fullWidth
                         placeholder="Enter task description"
+                        multiline
+                        maxRows={3}
+                        fullWidth
+                        sx={{
+                          '& .MuiInputBase-input': {
+                            fontSize: '0.875rem',
+                            py: 0.5,
+                            px: 1,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          },
+                          '& .MuiInputLabel-root': {
+                            fontSize: '0.875rem',
+                          }
+                        }}
                       />
                     </Grid>
 
-                    <Grid item xs={12} md={3}>
+                    {/* Employees */}
+                    <Grid item xs={12} sm={6} md={2.5}>
                       <FormControl fullWidth size="small">
                         <InputLabel>{getEmployeeFieldLabel(employees.length)}</InputLabel>
                         {hasSingleEmployee ? (
@@ -635,10 +672,22 @@ const AssignMultipleTaskDialog = ({
                             label={getEmployeeFieldLabel(employees.length)}
                             sx={{
                               bgcolor: 'action.disabledBackground',
+                              '& .MuiSelect-select': {
+                                py: 0.5,
+                                fontSize: '0.875rem',
+                              }
                             }}
                           >
                             {employees.map((emp) => (
-                              <MenuItem key={emp.id} value={emp.id}>
+                              <MenuItem
+                                key={emp.id}
+                                value={emp.id}
+                                sx={{
+                                  py: 0.5,
+                                  minHeight: 'auto',
+                                  fontSize: '0.875rem'
+                                }}
+                              >
                                 {emp.Name}
                               </MenuItem>
                             ))}
@@ -656,17 +705,35 @@ const AssignMultipleTaskDialog = ({
                               }
                             }}
                             label={getEmployeeFieldLabel(employees.length)}
+                            sx={{
+                              '& .MuiSelect-select': {
+                                py: 0.5,
+                                fontSize: '0.875rem',
+                                whiteSpace: 'normal',     // ✅ allow wrapping
+                                wordBreak: 'break-word',  // ✅ break long lines
+                                lineHeight: 1.4,
+                              }
+                            }}
                             renderValue={(selected) => {
                               if (selected.length === 0) return "Select employees";
                               if (selected.length === employees.length) return "All employees";
-                              return `${selected.length} selected`;
+
+                              return employees
+                                .filter(emp => selected.includes(emp.id))
+                                .map(emp => emp.Name)
+                                .join(", ");
                             }}
-                            MenuProps={MenuProps}
+                            MenuProps={{
+                              ...MenuProps,
+                              PaperProps: { style: { maxHeight: 300 } }
+                            }}
                           >
                             <MenuItem
                               key="select-all"
                               value="select-all"
                               sx={{
+                                py: 0.5,
+                                minHeight: 'auto',
                                 bgcolor: allSelected ? 'primary.light' : 'transparent',
                                 '&:hover': { bgcolor: 'action.hover' },
                               }}
@@ -674,21 +741,39 @@ const AssignMultipleTaskDialog = ({
                               <Checkbox
                                 checked={allSelected}
                                 indeterminate={group.employeeId.length > 0 && group.employeeId.length < employees.length}
+                                size="small"
+                                sx={{ p: 0.5 }}
                               />
                               <ListItemText
                                 primary={`Select All (${employees.length})`}
-                                sx={{ fontWeight: 'bold' }}
+                                primaryTypographyProps={{
+                                  fontSize: '0.875rem',
+                                  fontWeight: 'bold'
+                                }}
                               />
                             </MenuItem>
-                            <Divider />
+                            <Divider sx={{ my: 0 }} />
                             {sortedEmployees.map((emp) => (
-                              <MenuItem key={emp.id} value={emp.id}>
-                                <Checkbox checked={group.employeeId.includes(emp.id)} />
+                              <MenuItem
+                                key={emp.id}
+                                value={emp.id}
+                                sx={{
+                                  py: 0.5,
+                                  minHeight: 'auto'
+                                }}
+                              >
+                                <Checkbox
+                                  checked={group.employeeId.includes(emp.id)}
+                                  size="small"
+                                  sx={{ p: 0.5 }}
+                                />
                                 <ListItemText
                                   primary={emp.Name}
-                                  sx={{
+                                  primaryTypographyProps={{
+                                    fontSize: '0.875rem',
                                     fontWeight: group.employeeId.includes(emp.id) ? 'bold' : 'normal',
-                                    color: group.employeeId.includes(emp.id) ? 'primary.main' : 'inherit'
+                                    color: group.employeeId.includes(emp.id) ? 'primary.main' : 'inherit',
+                                    noWrap: true
                                   }}
                                 />
                               </MenuItem>
@@ -698,7 +783,8 @@ const AssignMultipleTaskDialog = ({
                       </FormControl>
                     </Grid>
 
-                    <Grid item xs={6} md={1.5}>
+                    {/* Hours - MEDIUM COMPACT */}
+                    <Grid item xs={6} sm={3} md={1.25}>
                       <TextField
                         type="number"
                         size="small"
@@ -723,10 +809,15 @@ const AssignMultipleTaskDialog = ({
                             },
                           },
                           endAdornment: (
-                            <InputAdornment position="end">hr</InputAdornment>
+                            <InputAdornment position="end" sx={{ fontSize: '0.75rem' }}>
+                              hr
+                            </InputAdornment>
                           ),
                         }}
                         sx={{
+                          maxWidth: 100,  // Medium compact width
+                          width: '100%',
+                          mx: 'auto',
                           '& .MuiOutlinedInput-root': {
                             '& fieldset': {
                               border: 'none',
@@ -739,15 +830,16 @@ const AssignMultipleTaskDialog = ({
                             },
                           },
                           '& .MuiOutlinedInput-input': {
-                            padding: '8px',
+                            padding: '4px 6px',  // Medium padding
+                            fontSize: '0.875rem',  // Medium font
                             textAlign: 'center',
                           },
                         }}
-                        fullWidth
                       />
                     </Grid>
 
-                    <Grid item xs={6} md={1.5}>
+                    {/* Minutes - MEDIUM COMPACT */}
+                    <Grid item xs={6} sm={3} md={1.25}>
                       <TextField
                         type="number"
                         size="small"
@@ -772,10 +864,15 @@ const AssignMultipleTaskDialog = ({
                             },
                           },
                           endAdornment: (
-                            <InputAdornment position="end">min</InputAdornment>
+                            <InputAdornment position="end" sx={{ fontSize: '0.75rem' }}>
+                              min
+                            </InputAdornment>
                           ),
                         }}
                         sx={{
+                          maxWidth: 100,  // Medium compact width
+                          width: '100%',
+                          mx: 'auto',
                           '& .MuiOutlinedInput-root': {
                             '& fieldset': {
                               border: 'none',
@@ -788,46 +885,40 @@ const AssignMultipleTaskDialog = ({
                             },
                           },
                           '& .MuiOutlinedInput-input': {
-                            padding: '8px',
+                            padding: '4px 6px',  // Medium padding
+                            fontSize: '0.875rem',  // Medium font
                             textAlign: 'center',
                           },
                         }}
-                        fullWidth
                       />
                     </Grid>
 
-                    <Grid item xs={12} md={1.5}>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          flexDirection: "row",
-                          gap: 1,
-                          alignItems: "center",
-                        }}
-                      >
-
+                    {/* Actions */}
+                    <Grid item xs={12} sm={6} md={1.5}>
+                      <Box sx={{ display: "flex", gap: 0.5, justifyContent: 'center' }}>
                         <Tooltip title="Remove activity">
-                          <Button
-                            onClick={() => handleRemoveGroup(idx)}
-                            color="error"
-                            variant="outlined"
-                            size="small"
-                            startIcon={<Remove />}
-                            disabled={taskGroups.length === 1}
-                            sx={{ fontWeight: "bolder" }}
-                          />
-
+                          <span>
+                            <IconButton
+                              onClick={() => handleRemoveGroup(idx)}
+                              color="error"
+                              size="small"
+                              disabled={taskGroups.length === 1}
+                              sx={{ p: 0.5 }}
+                            >
+                              <Remove sx={{ fontSize: 18 }} />
+                            </IconButton>
+                          </span>
                         </Tooltip>
 
-
-                        <Tooltip title="Add activity" arrow>
-                          <Button
-                            variant="outlined"
-                            size="small"
+                        <Tooltip title="Add activity">
+                          <IconButton
                             onClick={handleAddGroup}
-                            startIcon={<Add />}
-                            sx={{ fontWeight: "bolder" }}
-                          />
+                            color="primary"
+                            size="small"
+                            sx={{ p: 0.5 }}
+                          >
+                            <Add sx={{ fontSize: 18 }} />
+                          </IconButton>
                         </Tooltip>
                       </Box>
                     </Grid>
@@ -837,6 +928,7 @@ const AssignMultipleTaskDialog = ({
             })}
           </Box>
         </DialogContent>
+
 
         <DialogActions
           sx={{

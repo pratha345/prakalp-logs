@@ -3274,3 +3274,58 @@ ORDER BY Employee ASC, Project ASC, Date ASC;
         });
     }
 };
+
+
+
+exports.downloadLogsFromDate = async (req, res) => {
+    try {
+        const { projectName } = req.body;
+
+        console.log("project name is", projectName);
+
+        if (!projectName) {
+            return res.status(400).json({
+                message: "Project name is required"
+            });
+        }
+
+        const queryFromDate = `
+      SELECT MAX(te.created_at) AS project_created_at
+      FROM projects p
+      JOIN task t ON t.projectName = p.ProjectName
+      JOIN taskemp te ON te.taskid = CAST(t.id AS CHAR)
+      WHERE p.ProjectName = ?;
+    `;
+
+        db.query(queryFromDate, [projectName], (error, results) => {
+            if (error) {
+                console.error(error);
+                return res.status(500).json({
+                    message: "Database error",
+                    error: error.message
+                });
+            }
+
+            if (!results || results.length === 0 || !results[0].project_created_at) {
+                return res.status(404).json({
+                    message: "No logs found for this project"
+                });
+            }
+            const dt = new Date(results[0].project_created_at);
+            return res.status(200).json({
+                results: {
+                    projectName,
+                    fromDate: dt.toISOString().split("T")[0],
+
+                }
+            });
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: "Internal Server Error",
+            error: error.message
+        });
+    }
+};

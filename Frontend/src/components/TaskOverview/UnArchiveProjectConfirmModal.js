@@ -65,7 +65,7 @@ const UnArchiveProjectConfirmModal = ({
 
         } catch (error) {
             console.error("Error is", error);
-            toast.error("Something went wrong 2");
+            toast.error("Something went wrong");
         }
     }
 
