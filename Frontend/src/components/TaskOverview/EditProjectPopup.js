@@ -3,7 +3,6 @@ import { Dialog, DialogTitle, DialogContent, DialogActions, TextField, FormContr
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { toast } from 'react-toastify';
 import { useSelector } from 'react-redux';
-import { useDispatch } from 'react-redux';
 import ArchiveProjectConfirmModal from './ArchiveProjectConfirmModal';
 import axios from 'axios';
 import UnArchiveProjectConfirmModal from './UnArchiveProjectConfirmModal';
@@ -46,15 +45,14 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
         lastLap: projectDetails.projectStatus === 3,
         complete: projectDetails.projectStatus === 4,
       });
+      setProjectLink(projectDetails.projectLink);
     }
   }, [projectDetails]);
 
   const handleStatusChange = (event) => {
     const { name, checked } = event.target;
 
-    // If the clicked checkbox is being checked
     if (checked) {
-      // Set the state for the clicked checkbox to true
       setProjectStatus({
         planning: name === 'planning' ? true : false,
         execution: name === 'execution' ? true : false,
@@ -62,7 +60,6 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
         complete: name === 'complete' ? true : false
       });
     } else {
-      // If the clicked checkbox is being unchecked, set its state to false
       setProjectStatus({
         ...projectStatus,
         [name]: false
@@ -70,31 +67,25 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
     }
   };
 
-
-  const handleSave = async () => {
-    const payload = {
-      ProjectName: projectName,
-      Projectid: projectId,
-      projstatus: projectStatus,
-      editprojmodalisalesval: salesOrder,
-    };
-
+  const validateForm = () => {
     // Validation checks
     if (!projectName || !salesOrder) {
       toast.error("Please enter all credentials.");
-      return;
+      return false;
     }
     if (salesOrder.charAt(0) !== '2' && salesOrder.charAt(0) !== 'I') {
       toast.error("Please enter project sales order with the first letter must be '2' or 'I'.");
-      return;
+      return false;
     }
     if (salesOrder.length !== 6) {
       toast.error("Sales order length must be equal to 6 characters.");
-      return;
+      return false;
     }
+    
     // Check if project details are unchanged
     if (
       projectName === projectDetails.projectName &&
+      projectLink === projectDetails.projectLink &&
       salesOrder === projectDetails.salesOrder &&
       JSON.stringify(projectStatus) === JSON.stringify({
         planning: projectDetails.projectStatus === 1,
@@ -104,43 +95,60 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
       })
     ) {
       toast.error("Project details are unchanged.");
-      return;
+      return false;
     }
 
-    fetch(`${process.env.REACT_APP_API_BASE_URL}/updateProject`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    })
-      .then(response => response.text())
-      .then(data => {
-        if (data === 'Success') {
-          onSave({
-            projectName,
-            projectId,
-            projectStatus,
-            salesOrder
-          });
-          onSaveFetchProjects();
-          toast.success("Project updated Successfully !");
-          setTimeout(handleClose, 2000);
-        }
-      })
-      .catch((error) => {
-        toast.error("Could not update the project !");
-        setTimeout(handleClose, 2000);
-        console.error('Error:', error);
-      });
-
-
-
+    return true;
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (isSaving) return; // Prevent double submission
+    
+    if (!validateForm()) return;
 
+    setIsSaving(true);
 
+    const payload = {
+      ProjectName: projectName,
+      Projectid: projectId,
+      projstatus: projectStatus,
+      editprojmodalisalesval: salesOrder,
+      projectLink: projectLink
+    };
 
+    try {
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_BASE_URL}/updateProject`,
+        payload,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.data === 'Success' || response.status === 200) {
+        onSaveFetchProjects();
+        toast.success("Project updated Successfully!");
+        setTimeout(() => {
+          handleClose();
+        }, 2000);
+      } else {
+        toast.error("Could not update the project!");
+      }
+    } catch (error) {
+      toast.error("Could not update the project!");
+      console.error('Error:', error);
+      setTimeout(() => {
+        handleClose();
+      }, 2000);
+    } finally {
+      setIsSaving(false);
+      handleClose();
+    }
+  };
 
   return (
     <ThemeProvider theme={theme}>
@@ -159,24 +167,22 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
           },
         }}
       >
-        <DialogTitle
-          id="edit-project-title"
-          style={{
-            textAlign: 'left',
-            fontFamily: 'Nunito',
-            color: '#4e73df',
-            fontWeight: 700,
-            fontSize: window.innerWidth < 600 ? '22px' : '30px',
-          }}
-        >
-          Edit Project
-          <hr />
-        </DialogTitle>
+        <form onSubmit={handleSubmit}>
+          <DialogTitle
+            id="edit-project-title"
+            style={{
+              textAlign: 'left',
+              fontFamily: 'Nunito',
+              color: '#4e73df',
+              fontWeight: 700,
+              fontSize: window.innerWidth < 600 ? '22px' : '30px',
+            }}
+          >
+            Edit Project
+            <hr />
+          </DialogTitle>
 
-
-        {
-
-          isArchiveView === false ?
+          {isArchiveView === false ? (
             <DialogContent>
               <Grid container spacing={2}>
                 <Grid item xs={12} style={{ marginTop: '0.4rem' }}>
@@ -188,6 +194,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                     placeholder="Enter Sales order"
                     value={salesOrder}
                     onChange={(e) => setSalesOrder(e.target.value)}
+                    disabled={isSaving}
                     InputLabelProps={{
                       className: 'text-dark font-weight-bold',
                       sx: {
@@ -209,6 +216,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                     placeholder="Enter Project Name"
                     value={projectName}
                     onChange={(e) => setProjectName(e.target.value)}
+                    disabled={isSaving}
                     InputLabelProps={{
                       className: 'text-dark font-weight-bold',
                       sx: {
@@ -221,6 +229,30 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                     }}
                   />
                 </Grid>
+
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    id="editprojlink"
+                    variant="outlined"
+                    label="Link Project"
+                    value={projectLink}
+                    onChange={(e) => setProjectLink(e.target.value)}
+                    placeholder="Enter the link"
+                    disabled={isSaving}
+                    InputLabelProps={{
+                      className: "text-dark font-weight-bold",
+                      sx: {
+                        fontFamily: "Nunito, sans-serif",
+                        fontSize: window.innerWidth < 600 ? "14px" : "18px",
+                      },
+                    }}
+                    InputProps={{
+                      sx: { fontFamily: "Nunito, sans-serif" },
+                    }}
+                  />
+                </Grid>
+
                 <Grid item xs={12}>
                   <TextField
                     fullWidth
@@ -249,6 +281,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                                 onChange={handleStatusChange}
                                 name={name}
                                 color="primary"
+                                disabled={isSaving}
                                 size={window.innerWidth < 600 ? 'small' : 'medium'}
                               />
                             }
@@ -269,157 +302,143 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
                 </Grid>
               </Grid>
             </DialogContent>
-            : <Grid item xs={12}>
-              <Box
-                sx={{
-                  border: '1px solid #e0e0e0',
-                  borderRadius: 2,
-                  p: 1.5,
-                  backgroundColor: '#fafafa',
-                  fontFamily: 'Nunito, sans-serif',
-                }}
-              >
-                {/* Project Info */}
-                <Grid container spacing={1} alignItems="center">
-                  <Grid item xs={12}>
-                    <Typography variant="subtitle2" fontWeight={700}>
-                      {projectName}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={6}>
-                    <Typography variant="caption" color="text.secondary">
-                      Sales Order
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600}>
-                      {salesOrder}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={6}>
-                    <Typography variant="caption" color="text.secondary">
-                      Project ID
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600}>
-                      {projectId}
-                    </Typography>
-                  </Grid>
-
-
-                </Grid>
-              </Box>
-            </Grid>
-
-        }
-
-
-        <DialogActions
-          style={{
-            flexDirection: window.innerWidth < 500 ? 'column' : 'row',
-            alignItems: window.innerWidth < 500 ? 'stretch' : 'center',
-            gap: '0.5rem',
-          }}
-        >
-          <Button
-            style={{
-              fontFamily: 'Nunito',
-              backgroundColor: 'red',
-              color: 'white',
-              width: window.innerWidth < 500 ? '100%' : 'auto',
-            }}
-            onClick={handleClose}
-            color="primary"
-          >
-            Close
-          </Button>
-
-
-
-          {
-            !isArchiveView && (
-
-
-              isAdmin && (
-                <Button
-                  style={{
-                    fontFamily: 'Nunito',
-                    backgroundColor: 'black',
-                    color: 'white',
-                    width: window.innerWidth < 500 ? '100%' : 'auto',
-                  }}
-                  onClick={() => setArchiveProjectModal(true)}
-                  color="primary"
-                >
-                  Archive Project
-                </Button>
-              )
-
-            )
-          }
-
-
-          {isArchiveView ? (
-            isAdmin && (
-              <Button
-                id="editprojsave"
-                style={{
-                  fontFamily: "Nunito",
-                  backgroundColor: "#d7c418",
-                  color: "white",
-                  width: window.innerWidth < 500 ? "100%" : "auto",
-                }}
-                onClick={() => setUnarchiveProjectModal(true)}
-              >
-                Unarchive Project
-              </Button>
-            )
           ) : (
-            <Button
-              id="editprojsave"
-              style={{
-                fontFamily: "Nunito",
-                backgroundColor: "#1cc88a",
-                color: "white",
-                width: window.innerWidth < 500 ? "100%" : "auto",
-              }}
-              onClick={handleSave}
-            >
-              Save
-            </Button>
+            <DialogContent>
+              <Grid item xs={12}>
+                <Box
+                  sx={{
+                    border: '1px solid #e0e0e0',
+                    borderRadius: 2,
+                    p: 1.5,
+                    backgroundColor: '#fafafa',
+                    fontFamily: 'Nunito, sans-serif',
+                  }}
+                >
+                  <Grid container spacing={1} alignItems="center">
+                    <Grid item xs={12}>
+                      <Typography variant="subtitle2" fontWeight={700}>
+                        {projectName}
+                      </Typography>
+                    </Grid>
+
+                    <Grid item xs={6}>
+                      <Typography variant="caption" color="text.secondary">
+                        Sales Order
+                      </Typography>
+                      <Typography variant="body2" fontWeight={600}>
+                        {salesOrder}
+                      </Typography>
+                    </Grid>
+
+                    <Grid item xs={6}>
+                      <Typography variant="caption" color="text.secondary">
+                        Project ID
+                      </Typography>
+                      <Typography variant="body2" fontWeight={600}>
+                        {projectId}
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                </Box>
+              </Grid>
+            </DialogContent>
           )}
 
+          <DialogActions
+            style={{
+              flexDirection: window.innerWidth < 500 ? 'column' : 'row',
+              alignItems: window.innerWidth < 500 ? 'stretch' : 'center',
+              gap: '0.5rem',
+            }}
+          >
+            <Button
+              type="button"
+              style={{
+                fontFamily: 'Nunito',
+                backgroundColor: 'red',
+                color: 'white',
+                width: window.innerWidth < 500 ? '100%' : 'auto',
+              }}
+              onClick={handleClose}
+              disabled={isSaving}
+            >
+              Close
+            </Button>
 
-          {
-            archiveProjectModal && (
-              <ArchiveProjectConfirmModal
-                isOpen={archiveProjectModal}
-                onClose={() => setArchiveProjectModal(false)}
-                projectDetails={projectDetails}
-                salesOrder={salesOrder}
-                onSaveFetchProjects={onSaveFetchProjects}
-                setArchiveProjectModal={setArchiveProjectModal}
-                closeEditProjectPopup={handleClose}
-              />
-            )
-          }
+            {!isArchiveView && isAdmin && (
+              <Button
+                type="button"
+                style={{
+                  fontFamily: 'Nunito',
+                  backgroundColor: 'black',
+                  color: 'white',
+                  width: window.innerWidth < 500 ? '100%' : 'auto',
+                }}
+                onClick={() => setArchiveProjectModal(true)}
+                disabled={isSaving}
+              >
+                Archive Project
+              </Button>
+            )}
 
+            {isArchiveView ? (
+              isAdmin && (
+                <Button
+                  id="editprojsave"
+                  type="button"
+                  style={{
+                    fontFamily: "Nunito",
+                    backgroundColor: "#d7c418",
+                    color: "white",
+                    width: window.innerWidth < 500 ? "100%" : "auto",
+                  }}
+                  onClick={() => setUnarchiveProjectModal(true)}
+                >
+                  Unarchive Project
+                </Button>
+              )
+            ) : (
+              <Button
+                id="editprojsave"
+                type="submit"
+                disabled={isSaving}
+                style={{
+                  fontFamily: "Nunito",
+                  backgroundColor: isSaving ? "#999" : "#1cc88a",
+                  color: "white",
+                  width: window.innerWidth < 500 ? "100%" : "auto",
+                  cursor: isSaving ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {isSaving ? "Saving..." : "Save"}
+              </Button>
+            )}
+          </DialogActions>
+        </form>
 
-          {
-            unarchiveProjectModal && (
-              <UnArchiveProjectConfirmModal
-                isOpen={unarchiveProjectModal}
-                onClose={() => setUnarchiveProjectModal(false)}
-                projectDetails={projectDetails}
-                salesOrder={salesOrder}
-                setUnarchiveProjectModal={setUnarchiveProjectModal}
-                onSaveFetchProjects={onSaveFetchProjects}
-                closeEditProjectPopup={handleClose}
-              />
-            )
-          }
+        {archiveProjectModal && (
+          <ArchiveProjectConfirmModal
+            isOpen={archiveProjectModal}
+            onClose={() => setArchiveProjectModal(false)}
+            projectDetails={projectDetails}
+            salesOrder={salesOrder}
+            onSaveFetchProjects={onSaveFetchProjects}
+            setArchiveProjectModal={setArchiveProjectModal}
+            closeEditProjectPopup={handleClose}
+          />
+        )}
 
-
-        </DialogActions>
+        {unarchiveProjectModal && (
+          <UnArchiveProjectConfirmModal
+            isOpen={unarchiveProjectModal}
+            onClose={() => setUnarchiveProjectModal(false)}
+            projectDetails={projectDetails}
+            salesOrder={salesOrder}
+            setUnarchiveProjectModal={setUnarchiveProjectModal}
+            onSaveFetchProjects={onSaveFetchProjects}
+            closeEditProjectPopup={handleClose}
+          />
+        )}
       </Dialog>
     </ThemeProvider>
   );

@@ -907,6 +907,7 @@ WHERE te.AssignedTo_emp = ?
                             const proj_status = project.Status;
                             const projectLastTask = project.lasttask;
                             const exactLastTask = project.taskid;
+                            const projectLink = project.document_link;
 
                             let selcttask;
                             let queryParams;
@@ -982,6 +983,7 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                                         projectId,
                                         projectName,
                                         projectSalesOrder,
+                                        projectLink,
                                         assigntaskpresent,
                                         noofassigntasks,
                                         proj_status,

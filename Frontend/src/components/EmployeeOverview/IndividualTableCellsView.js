@@ -8,6 +8,8 @@ import DeleteProjectPopup from '../TaskOverview/DeleteProjectPopup';
 import { CircularProgress } from '@mui/material';
 import { getUserDataFromToken } from '../../utils/tokenUtils';
 import IndividualTaskView from '../TaskOverview/IndividualTaskView';
+import { useSelector } from 'react-redux';
+
 
 const getBackgroundColor = (proj_status) => {
     switch (proj_status) {
@@ -58,6 +60,9 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
     const empType = employee.Type;
 
 
+    const userRole = useSelector((state) => state.profile.profileDetails[0].Type);
+
+
     const toggleShowTimeComplete = (projectId) => {
         setProjectTimeDetails((prevState) => ({
             ...prevState,
@@ -106,6 +111,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                     Projectid: updatedProject.projectId,
                     projstatus: updatedProject.projectStatus,
                     editprojmodalisalesval: updatedProject.salesOrder,
+                    projectLink: updatedProject.projectLink
                 }
             );
 
@@ -146,6 +152,7 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
             projectName: project.projectName,
             projectStatus: project.proj_status,
             projectId: project.projectId,
+            projectLink: project.projectLink
         });
         setEditProjectDialogOpen(true);
     };
@@ -202,11 +209,34 @@ function IndividualTableCellsView({ employee, isComplete, dates, columnWidths })
                                                     <FontAwesomeIcon icon={faTrashAlt} className="text-danger" />
                                                 </a>
                                             )}
-                                            <a className="editproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Edit project" id={project.projectId} name={project.projectName} value={project.proj_status} onClick={() => handleOpenEditProjectDialog(project)}>
-                                                <FontAwesomeIcon icon={faPencilAlt} className="text-primary" />
-                                            </a>
+
+
+                                            {
+                                                (userRole !== "Employee") && (
+                                                    <a className="editproj p-1" style={{ float: 'right', cursor: 'pointer' }} title="Edit project" id={project.projectId} name={project.projectName} value={project.proj_status} onClick={() => handleOpenEditProjectDialog(project)}>
+                                                        <FontAwesomeIcon icon={faPencilAlt} className="text-primary" />
+                                                    </a>
+                                                )
+                                            }
+
                                             <br />
-                                            {project.projectName}
+                                            {
+                                                project.projectLink ? (
+                                                    <a
+                                                        href={project?.projectLink}
+                                                        target="_blank"
+                                                        style={{
+                                                            textDecoration: "none",
+                                                            color: "inherit"   // 👈 this removes blue
+                                                        }}
+                                                    >
+                                                        <u>{project?.projectName}</u>
+                                                    </a>
+                                                ) : (
+                                                    project?.projectName
+                                                )
+                                            }
+
                                         </div>
                                     </td>
                                     {project.assigntaskpresent && (

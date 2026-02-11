@@ -135,6 +135,10 @@ function TaskOverview() {
   const taskFilterDetails = useSelector((state) => state.task_overview.taskFilterDetails);
   const userData = getUserDataFromToken();
   const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
+  const userRole = useSelector((state) => state.profile.profileDetails[0].Type);
+
+
+
 
   useEffect(() => {
     const justLoggedIn = sessionStorage.getItem("justLoggedIn");
@@ -386,6 +390,7 @@ function TaskOverview() {
       projectName: project.projectName,
       projectStatus: project.proj_status,
       projectId: project.projectId,
+      projectLink: project.projectLink
     });
     setEditProjectDialogOpen(true);
   }, []);
@@ -858,22 +863,42 @@ function TaskOverview() {
                                 />
                               </a>
                             )}
-                            <a
-                              className="editproj p-1"
-                              style={{ float: "right", cursor: "pointer" }}
-                              title="Edit project"
-                              id={project.projectId}
-                              name={project.projectName}
-                              value={project.proj_status}
-                              onClick={() => handleOpenEditProjectDialog(project)}
-                            >
-                              <FontAwesomeIcon
-                                icon={faPencilAlt}
-                                className="text-primary"
-                              />
-                            </a>
+                            {
+                              (userRole !== "Employee") && (
+                                <a
+                                  className="editproj p-1"
+                                  style={{ float: "right", cursor: "pointer" }}
+                                  title="Edit project"
+                                  id={project.projectId}
+                                  name={project.projectName}
+                                  value={project.proj_status}
+                                  onClick={() => handleOpenEditProjectDialog(project)}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faPencilAlt}
+                                    className="text-primary"
+                                  />
+                                </a>
+                              )
+                            }
                             <br />
-                            {project.projectName}
+                            {
+                              project.projectLink ? (
+                                <a
+                                  href={project?.projectLink}
+                                  target="_blank"
+                                  style={{
+                                    textDecoration: "none",
+                                    color: "inherit"
+                                  }}
+                                >
+                                  <u>{project?.projectName}</u>
+                                </a>
+                              ) : (
+                                project?.projectName
+                              )
+                            }
+
                           </td>
                           {project.assigntaskpresent && (
                             <>
