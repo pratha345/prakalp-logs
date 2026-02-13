@@ -2,10 +2,11 @@ import React from 'react'
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { useNavigate } from 'react-router-dom';
-
+import { useDispatch } from 'react-redux';
+import { resetTaskOverviewState } from '../../../../services/redux/taskOverviewSlice';
 function LogoutPopup({ open, handleClose }) {
   const navigate = useNavigate();
-
+  const dispatch = useDispatch();
   const handleLogout = () => {
     const keysToRemove = [
       'token',
@@ -15,7 +16,8 @@ function LogoutPopup({ open, handleClose }) {
       'showEmpCompletedTasks',
       'filterStateAdmin'
     ];
-
+    localStorage.clear();
+    dispatch(resetTaskOverviewState);
     keysToRemove.forEach(key => localStorage.removeItem(key));
     navigate(
       "/"

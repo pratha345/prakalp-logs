@@ -130,12 +130,12 @@ function TaskOverview() {
   const [isSwitchingArchive, setIsSwitchingArchive] = useState(false);
   const [hasInitialLoadCompleted, setHasInitialLoadCompleted] = useState(false);
 
-  const selectedProjectSalesOrder = useSelector((state) => state.task_overview.selectedProjectSalesOrder);
-  const employeeTaskLastDate = useSelector((state) => state.task_overview.employeeTaskLastDate);
-  const taskFilterDetails = useSelector((state) => state.task_overview.taskFilterDetails);
+  const selectedProjectSalesOrder = useSelector((state) => state.task_overview?.selectedProjectSalesOrder);
+  const employeeTaskLastDate = useSelector((state) => state.task_overview?.employeeTaskLastDate);
+  const taskFilterDetails = useSelector((state) => state.task_overview?.taskFilterDetails);
   const userData = getUserDataFromToken();
-  const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
-  const userRole = useSelector((state) => state.profile.profileDetails[0].Type);
+  const isArchiveView = useSelector((state) => state.task_overview?.isArchiveView);
+  const userRole = useSelector((state) => state.profile?.profileDetails?.[0]?.Type);
 
 
 
@@ -915,6 +915,9 @@ function TaskOverview() {
                                     tableWidth={tableWidth}
                                     taskDetailsWidth={taskDetailsWidth}
                                     onSaveFetchProjects={handlefetchProjects}
+                                    handleNextDayClick={handleNextDayClick}
+                                    handlePreviousDayClick={handlePreviousDayClick}
+
                                   />
                                 ))
                               ) : (

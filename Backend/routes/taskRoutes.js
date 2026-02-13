@@ -38,4 +38,9 @@ router.get("/archiveProjects", archiveController.getArchivedProjects);
 router.get("/archiveProjectEmployeeLastTask", archiveController.archiveProjectEmployeeLastTask);
 
 
+
+//drag n drop
+
+router.post("/drag-and-drop", taskController.dragAndDropTask);
+
 module.exports = router;

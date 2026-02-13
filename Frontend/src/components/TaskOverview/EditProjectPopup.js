@@ -14,9 +14,13 @@ const theme = createTheme({
 });
 
 const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFetchProjects }) => {
+
+
   const [salesOrder, setSalesOrder] = useState('');
   const [projectName, setProjectName] = useState('');
   const [projectId, setProjectId] = useState('');
+  const [projectLink, setProjectLink] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const [archiveProjectModal, setArchiveProjectModal] = useState(false);
   const [unarchiveProjectModal, setUnarchiveProjectModal] = useState(false);
@@ -27,12 +31,8 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
     complete: false,
   });
 
-
   const isArchiveView = useSelector((state) => state.task_overview.isArchiveView);
-  const isAdmin = useSelector((state) => state.task_overview.isAdmin);
-
-
-
+  const isAdmin = useSelector((state) => state.profile?.profileDetails?.[0]?.Type === "Admin");
 
   useEffect(() => {
     if (projectDetails) {
@@ -81,7 +81,7 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
       toast.error("Sales order length must be equal to 6 characters.");
       return false;
     }
-    
+
     // Check if project details are unchanged
     if (
       projectName === projectDetails.projectName &&
@@ -103,9 +103,9 @@ const EditProjectPopup = ({ open, handleClose, projectDetails, onSave, onSaveFet
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (isSaving) return; // Prevent double submission
-    
+
     if (!validateForm()) return;
 
     setIsSaving(true);
