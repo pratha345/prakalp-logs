@@ -32,7 +32,8 @@ const SettingsProfile = ({
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const isAdmin = useSelector((state) => state.task_overview.isAdmin);
+
+  const isAdmin = useSelector((state) => state.profile?.profileDetails?.[0]?.Type === "Admin");
 
   const isArchiveView = useSelector(
     (state) => state.task_overview.isArchiveView

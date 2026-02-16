@@ -32,8 +32,8 @@ const DownloadLogsPerEmployeeAllProjectModal = ({
   /* -------------------- Date Helpers -------------------- */
   const getDefaultFromDate = useCallback(() => {
     const date = new Date();
-    date.setDate(date.getDate() - 1);
-    return date.toISOString().split("T")[0];
+    date.setFullYear(date.getFullYear() - 1);
+    return date.toLocaleDateString("en-CA"); // YYYY-MM-DD
   }, []);
 
   const getTodayDate = useCallback(() => {

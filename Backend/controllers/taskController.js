@@ -907,6 +907,7 @@ WHERE te.AssignedTo_emp = ?
                             const proj_status = project.Status;
                             const projectLastTask = project.lasttask;
                             const exactLastTask = project.taskid;
+                            const projectLink = project.document_link;
 
                             let selcttask;
                             let queryParams;
@@ -982,6 +983,7 @@ WHERE te.AssignedTo_emp = ? AND p.ProjectName = ?`;
                                         projectId,
                                         projectName,
                                         projectSalesOrder,
+                                        projectLink,
                                         assigntaskpresent,
                                         noofassigntasks,
                                         proj_status,
@@ -3290,7 +3292,7 @@ exports.downloadLogsFromDate = async (req, res) => {
         }
 
         const queryFromDate = `
-      SELECT MAX(te.created_at) AS project_created_at
+      SELECT MIN(te.created_at) AS project_created_at
       FROM projects p
       JOIN task t ON t.projectName = p.ProjectName
       JOIN taskemp te ON te.taskid = CAST(t.id AS CHAR)
@@ -3329,3 +3331,59 @@ exports.downloadLogsFromDate = async (req, res) => {
         });
     }
 };
+
+
+
+exports.dragAndDropTask = async (request, response) => {
+    try {
+        const { taskId, targetDate, activity } = request.body;
+
+
+        if (!taskId || !targetDate || !activity) {
+            return response.status(400).json({
+                success: "fail",
+                message: "Bad Request"
+            })
+        }
+
+        const trimmedActivity = activity.trim();
+
+        const updateTasktimeempDateQuery = `
+                UPDATE taskemp
+                    SET tasktimeemp = TIMESTAMP(?, TIME(tasktimeemp))
+                    WHERE taskid = ?
+                AND LOWER(TRIM(Activity)) = LOWER(TRIM(?));
+        `;
+
+        const updateTasktimeempDateQueryParams = [targetDate, taskId, trimmedActivity];
+
+        db.query(updateTasktimeempDateQuery, updateTasktimeempDateQueryParams, (error, results) => {
+            if (error) {
+                return response.status(404).json({
+                    success: "fail",
+                    message: "Something went wrong"
+                })
+            }
+
+            const affectedRows = results.affectedRows
+
+            if (affectedRows == 0) {
+                return response.status(404).json({
+                    success: "fail",
+                    message: "Task not found "
+                })
+            }
+
+            return response.status(200).json({
+                success: "success",
+                message: "Successfully dragged and drop the date",
+                results
+            })
+        });
+    } catch (error) {
+        return response.status(500).json({
+            success: "fail",
+            message: "Internal Server Error",
+        })
+    }
+}

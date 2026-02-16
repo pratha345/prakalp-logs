@@ -32,12 +32,12 @@ const DownloadLogsAllEmployeePerProjectModal = ({
   const isDownloadingRef = useRef(false);
 
   /* ================= DATE HELPERS ================= */
-
-  const getFirstDateOfCurrentMonth = useCallback(() => {
+const getFromDate = useCallback(() => {
     const date = new Date();
-    date.setDate(1);
-    return date.toISOString().split("T")[0];
-  }, []);
+    date.setFullYear(date.getFullYear() - 1);
+    return date.toLocaleDateString("en-CA"); // YYYY-MM-DD
+}, []);
+
 
   const getCurrentDate = useCallback(() => {
     return new Date().toISOString().split("T")[0];
@@ -46,7 +46,7 @@ const DownloadLogsAllEmployeePerProjectModal = ({
   /* ================= STATE ================= */
 
   const [employee, setEmployee] = useState("");
-  const [fromDate, setFromDate] = useState(getFirstDateOfCurrentMonth());
+  const [fromDate, setFromDate] = useState(getFromDate());
   const [toDate, setToDate] = useState(getCurrentDate());
   const [isDownloading, setIsDownloading] = useState(false);
   const [employees, setEmployees] = useState([]);
@@ -204,13 +204,13 @@ const DownloadLogsAllEmployeePerProjectModal = ({
     if (isDownloading) return;
 
     setEmployee("");
-    setFromDate(getFirstDateOfCurrentMonth());
+    setFromDate(getFromDate());
     setToDate(getCurrentDate());
     setIsDownloading(false);
     isDownloadingRef.current = false;
     setAllProjectsLogs([]);
     onClose();
-  }, [onClose, isDownloading, getFirstDateOfCurrentMonth, getCurrentDate]);
+  }, [onClose, isDownloading, getFromDate, getCurrentDate]);
 
   /* ================= UI ================= */
 

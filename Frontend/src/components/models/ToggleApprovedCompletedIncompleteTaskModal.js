@@ -9,7 +9,8 @@ import {
   FormControlLabel,
   Checkbox,
   Button,
-  IconButton
+  IconButton,
+  Typography
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { setTaskDetailsFilters } from "../../services/redux/taskOverviewSlice";
@@ -27,12 +28,11 @@ export default function ToggleApprovedCompletedIncompleteTaskModal({
 
   const [localFilters, setLocalFilters] = useState([]);
 
-  // sync redux → local when modal opens
   useEffect(() => {
     if (isOpen) {
       setLocalFilters(taskFilterDetails);
     }
-  }, [isOpen]);
+  }, [isOpen, taskFilterDetails]);
 
   const handleCheckboxChange = (index) => {
     setLocalFilters((prev) =>
@@ -43,42 +43,66 @@ export default function ToggleApprovedCompletedIncompleteTaskModal({
   };
 
   const handleSubmit = () => {
-    dispatch(setTaskDetailsFilters(localFilters)); // ✅ correct
+    dispatch(setTaskDetailsFilters(localFilters));
     onClose();
     onSaveFetchProjects();
   };
 
   return (
-    <Dialog open={isOpen} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ display: "flex", justifyContent: "space-between" }}>
-        Select task filter
-        <IconButton onClick={onClose}>
-          <CloseIcon />
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      maxWidth="xs"
+      fullWidth
+      PaperProps={{
+        sx: { borderRadius: 2 }
+      }}
+    >
+      <DialogTitle
+        sx={{
+          py: 1,
+          px: 2,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between"
+        }}
+      >
+        <Typography variant="subtitle2" fontWeight={600}>
+          Task Filters
+        </Typography>
+        <IconButton size="small" onClick={onClose}>
+          <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent>
+      <DialogContent sx={{ px: 2, py: 1 }}>
         <FormGroup>
           {localFilters.map((item, index) => (
             <FormControlLabel
               key={item.name}
+              sx={{ my: 0 }}
               control={
                 <Checkbox
+                  size="small"
                   checked={item.check}
                   onChange={() => handleCheckboxChange(index)}
                 />
               }
-              label={item.name.charAt(0).toUpperCase() + item.name.slice(1)}
+              label={
+                <Typography variant="body2">
+                  {item.name.charAt(0).toUpperCase() + item.name.slice(1)}
+                </Typography>
+              }
             />
           ))}
         </FormGroup>
       </DialogContent>
 
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined">
+      <DialogActions sx={{ px: 2, py: 1 }}>
+        <Button size="small" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={handleSubmit} variant="contained">
+        <Button size="small" variant="contained" onClick={handleSubmit}>
           Apply
         </Button>
       </DialogActions>

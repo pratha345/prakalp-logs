@@ -71,7 +71,7 @@ const AssignMultipleTaskDialog = ({
 
   const [date, setDate] = useState(new Date().toISOString().substr(0, 10));
 
-  const userName = useSelector((state) => state.profile.profileDetails[0]?.Name);
+  const userName = useSelector((state) => state.profile?.profileDetails?.[0]?.Name);
 
   // Initialize with today's date
   const getTodayDate = () => new Date().toISOString().split('T')[0];

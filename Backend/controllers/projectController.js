@@ -345,6 +345,7 @@ exports.EmpOverviewPlusMinus = async (req, res) => {
           const projectSalesOrder = project.sales_order;
           const proj_status = project.Status;
           const projectLastTask = project.lasttask;
+          const projectLink = project.document_link;
 
           let selcttask = `SELECT te.id, te.taskid, p.TaskName, te.timetocomplete_emp, p.timetocomplete, SUM(te.actualtimetocomplete_emp) AS total_actual_time, p.taskDetails, p.Status, p.aproved FROM Taskemp te JOIN Task p ON te.taskid = p.id WHERE te.AssignedTo_emp = ? AND p.ProjectName = ? GROUP BY te.taskid, p.TaskName ORDER BY te.taskid;`;
 
@@ -375,6 +376,7 @@ exports.EmpOverviewPlusMinus = async (req, res) => {
             projectId,
             projectName,
             projectSalesOrder,
+            projectLink,
             assigntaskpresent,
             noofassigntasks,
             proj_status,
@@ -630,7 +632,7 @@ exports.projectOverview = (req, res) => {
 };
 
 exports.updateProject = async (req, res) => {
-  const { ProjectName, Projectid, projstatus, editprojmodalisalesval } =
+  const { ProjectName, Projectid, projstatus, editprojmodalisalesval, projectLink } =
     req.body;
 
   if (!projstatus) {
@@ -685,12 +687,12 @@ exports.updateProject = async (req, res) => {
 
           if (result3.length > 0) {
             const updateQuery1 =
-              "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ? WHERE `id` = ?";
+              "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ?, `document_link` = ? WHERE `id` = ?";
             const updateQuery2 =
               "UPDATE `Task` SET `projectName` = ? WHERE `projectName` = ?";
             db.query(
               updateQuery1,
-              [ProjectName, editprojmodalisalesval, status, Projectid],
+              [ProjectName, editprojmodalisalesval, status, projectLink, Projectid],
               (err, result1) => {
                 if (err) {
                   return res.status(500).send("Error updating project");
@@ -709,10 +711,10 @@ exports.updateProject = async (req, res) => {
             );
           } else {
             const updateQuery1 =
-              "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ? WHERE `id` = ?";
+              "UPDATE `projects` SET `ProjectName` = ?, `sales_order` = ?, `Status` = ?, `document_link` = ? WHERE `id` = ?";
             db.query(
               updateQuery1,
-              [ProjectName, editprojmodalisalesval, status, Projectid],
+              [ProjectName, editprojmodalisalesval, status, projectLink, Projectid],
               (err, result1) => {
                 if (err) {
                   return res.status(500).send("Error updating project");
@@ -1550,7 +1552,7 @@ exports.projectAssignFromDate = async (req, res) => {
     const { projectName } = requestParams;
 
 
-    
+
 
 
 
