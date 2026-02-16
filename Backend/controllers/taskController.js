@@ -3339,13 +3339,6 @@ exports.dragAndDropTask = async (request, response) => {
         const { taskId, targetDate, activity } = request.body;
 
 
-        console.table({
-            taskId,
-            targetDate,
-            activity
-        })
-
-
         if (!taskId || !targetDate || !activity) {
             return response.status(400).json({
                 success: "fail",
