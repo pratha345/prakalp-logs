@@ -300,18 +300,23 @@ const AssignMultipleTaskDialog = ({
       const currentGroup = taskGroups[currentGroupIndex];
       const selectedEmployeeIds = currentGroup?.employeeId || [];
 
-      return [...employees]
-        .sort((a, b) => {
-          const aChecked = selectedEmployeeIds.includes(a.id);
-          const bChecked = selectedEmployeeIds.includes(b.id);
+      // Create a copy of employees array without sorting the original order
+      return [...employees].sort((a, b) => {
+        const aSelected = selectedEmployeeIds.includes(a.id);
+        const bSelected = selectedEmployeeIds.includes(b.id);
 
-          if (aChecked && !bChecked) return -1;
-          if (!aChecked && bChecked) return 1;
+        // Selected employees go on top
+        if (aSelected !== bSelected) {
+          return aSelected ? -1 : 1;
+        }
 
-          return a.Name.localeCompare(b.Name);
-        });
+        // Keep original order for non-selected employees
+        // Since we're just sorting selected ones to top, the rest maintain relative order
+        return 0;
+      });
     };
   }, [employees, taskGroups]);
+
 
   const isAllSelected = (groupIndex) => {
     const group = taskGroups[groupIndex];
@@ -678,7 +683,7 @@ const AssignMultipleTaskDialog = ({
                               }
                             }}
                           >
-                            {employees.map((emp) => (
+                            {sortedEmployees.map((emp) => (
                               <MenuItem
                                 key={emp.id}
                                 value={emp.id}
@@ -709,8 +714,8 @@ const AssignMultipleTaskDialog = ({
                               '& .MuiSelect-select': {
                                 py: 0.5,
                                 fontSize: '0.875rem',
-                                whiteSpace: 'normal',     // ✅ allow wrapping
-                                wordBreak: 'break-word',  // ✅ break long lines
+                                whiteSpace: 'normal',
+                                wordBreak: 'break-word',
                                 lineHeight: 1.4,
                               }
                             }}
@@ -815,7 +820,7 @@ const AssignMultipleTaskDialog = ({
                           ),
                         }}
                         sx={{
-                          maxWidth: 100,  // Medium compact width
+                          maxWidth: 100,
                           width: '100%',
                           mx: 'auto',
                           '& .MuiOutlinedInput-root': {
@@ -830,8 +835,8 @@ const AssignMultipleTaskDialog = ({
                             },
                           },
                           '& .MuiOutlinedInput-input': {
-                            padding: '4px 6px',  // Medium padding
-                            fontSize: '0.875rem',  // Medium font
+                            padding: '4px 6px',
+                            fontSize: '0.875rem',
                             textAlign: 'center',
                           },
                         }}
@@ -870,7 +875,7 @@ const AssignMultipleTaskDialog = ({
                           ),
                         }}
                         sx={{
-                          maxWidth: 100,  // Medium compact width
+                          maxWidth: 100,
                           width: '100%',
                           mx: 'auto',
                           '& .MuiOutlinedInput-root': {
@@ -885,8 +890,8 @@ const AssignMultipleTaskDialog = ({
                             },
                           },
                           '& .MuiOutlinedInput-input': {
-                            padding: '4px 6px',  // Medium padding
-                            fontSize: '0.875rem',  // Medium font
+                            padding: '4px 6px',
+                            fontSize: '0.875rem',
                             textAlign: 'center',
                           },
                         }}
