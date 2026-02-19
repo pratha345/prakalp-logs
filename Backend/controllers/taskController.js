@@ -2059,7 +2059,8 @@ exports.assignTask = (req, res) => {
     } = req.body;
 
     const empids = Array.isArray(employeeId) ? employeeId : [employeeId]; // Ensure it's always an array
-    const newAssignedDatetime = `${newAssignDate} 00:00:01`;
+    const newAssignedDatetime = newAssignDate.replace("00:00:01", "00:00:00");
+
 
     if (updateTask) {
         // For UPDATE operations, we should handle one employee at a time
@@ -2230,7 +2231,7 @@ exports.assignTask = (req, res) => {
                                     hours,
                                     minutes,
                                     taskName,
-                                    newAssignDate,
+                                    newAssignedDatetime,
                                     newActivity
                                 );
                             });
@@ -2258,12 +2259,11 @@ function sendEmailNotification(
     activity
 ) {
 
-    console.log("email notification");
+
     const user = process.env.EMAIL_USER;
     const password = process.env.EMAIL_PASSWORD;
 
-    console.log("user", user);
-    console.log("password", password);
+
 
     let transporter = nodemailer.createTransport({
         service: "gmail",
@@ -2882,7 +2882,6 @@ AND timetocomplete_emp = ?`;
         if (results.length === 0) {
             return res.status(404).json({ message: "Assigned task not found" });
         }
-
         const deletedData = JSON.stringify(results[0]);
 
         // Insert INTO deletion_logs
@@ -2896,11 +2895,11 @@ AND timetocomplete_emp = ?`;
 
             // Proceed with deletion
             const deleteQuery = `DELETE FROM Taskemp
-WHERE taskid = ?
-AND AssignedTo_emp = ?
-AND DATE(tasktimeemp) = ?
-AND Activity = ?
-AND timetocomplete_emp = ?`;
+                                    WHERE taskid = ?
+                                    AND AssignedTo_emp = ?
+                                    AND DATE(tasktimeemp) = ?
+                                    AND Activity = ?
+                                    AND timetocomplete_emp = ?`;
 
             db.query(deleteQuery, queryParams, (deleteError, result) => {
                 if (deleteError) {
@@ -2911,7 +2910,7 @@ AND timetocomplete_emp = ?`;
                 }
 
                 if (result.affectedRows > 0) {
-                    res
+                    return res
                         .status(200)
                         .json({ message: "Assigned task deleted successfully" });
                 } else {
@@ -3283,7 +3282,6 @@ exports.downloadLogsFromDate = async (req, res) => {
     try {
         const { projectName } = req.body;
 
-        console.log("project name is", projectName);
 
         if (!projectName) {
             return res.status(400).json({
@@ -3333,57 +3331,140 @@ exports.downloadLogsFromDate = async (req, res) => {
 };
 
 
-
-exports.dragAndDropTask = async (request, response) => {
+exports.dragAndDropTask = (request, response) => {
     try {
-        const { taskId, targetDate, activity } = request.body;
+        const { taskId, targetDate, activity, extend, employeeId, sourceDate } = request.body;
 
 
-        if (!taskId || !targetDate || !activity) {
+        if (!taskId || !targetDate || !activity || !employeeId || !sourceDate) {
             return response.status(400).json({
                 success: "fail",
                 message: "Bad Request"
-            })
+            });
         }
 
-        const trimmedActivity = activity.trim();
+        const oldDate = sourceDate.split("T")[0];
+        const trimmedActivity = activity.toLowerCase().trim();
 
-        const updateTasktimeempDateQuery = `
-                UPDATE taskemp
-                    SET tasktimeemp = TIMESTAMP(?, TIME(tasktimeemp))
-                    WHERE taskid = ?
-                AND LOWER(TRIM(Activity)) = LOWER(TRIM(?));
-        `;
+        if (extend === true) {
 
-        const updateTasktimeempDateQueryParams = [targetDate, taskId, trimmedActivity];
+            const extendTaskQuery = `
+                INSERT INTO Taskemp (
+                    taskid, 
+                    tasktimeemp, 
+                    timetocomplete_emp, 
+                    actualtimetocomplete_emp, 
+                    taskDetails_emp, 
+                    Activity, 
+                    tasklog, 
+                    AssignedTo_emp, 
+                    last_updated_at
+                )
+                SELECT 
+                    taskid, 
+                    ?, 
+                    timetocomplete_emp, 
+                    '',              
+                    taskDetails_emp, 
+                    Activity, 
+                    '',             
+                    AssignedTo_emp, 
+                    NOW()
+                FROM Taskemp
+                WHERE taskid = ?
+                AND LOWER(TRIM(Activity)) = LOWER(TRIM(?))
+                AND AssignedTo_emp = ?
+                AND DATE(tasktimeemp) = ?
+            `;
 
-        db.query(updateTasktimeempDateQuery, updateTasktimeempDateQueryParams, (error, results) => {
-            if (error) {
-                return response.status(404).json({
-                    success: "fail",
-                    message: "Something went wrong"
-                })
-            }
 
-            const affectedRows = results.affectedRows
+            return db.query(
+                extendTaskQuery,
+                [targetDate, taskId, trimmedActivity, employeeId, oldDate],
+                (error, results) => {
 
-            if (affectedRows == 0) {
-                return response.status(404).json({
-                    success: "fail",
-                    message: "Task not found "
-                })
-            }
+                    if (error) {
 
-            return response.status(200).json({
-                success: "success",
-                message: "Successfully dragged and drop the date",
-                results
-            })
-        });
+                        if (error.code === "ER_DUP_ENTRY") {
+                            return response.status(409).json({
+                                success: "fail",
+                                message: "Activity already exists for this employee on that date"
+                            });
+                        }
+
+                        console.error(error);
+                        return response.status(500).json({
+                            success: "fail",
+                            message: "Insert failed"
+                        });
+                    }
+
+                    if (results.affectedRows === 0) {
+                        return response.status(404).json({
+                            success: "fail",
+                            message: "Task not found"
+                        });
+                    }
+
+                    return response.status(201).json({
+                        success: "success",
+                        message: "Successfully extended the task"
+                    });
+                }
+            );
+
+        } else {
+
+            const updateQuery = `
+                UPDATE Taskemp
+                SET tasktimeemp = ?
+                WHERE taskid = ?
+                AND LOWER(TRIM(Activity)) = LOWER(TRIM(?))
+                AND AssignedTo_emp = ?
+                AND DATE(tasktimeemp) = ?
+            `;
+
+            return db.query(
+                updateQuery,
+                [targetDate, taskId, trimmedActivity, employeeId, oldDate],
+                (error, results) => {
+
+                    if (error) {
+
+                        if (error.code === "ER_DUP_ENTRY") {
+                            return response.status(409).json({
+                                success: "fail",
+                                message: "Activity already exists for this employee on that date"
+                            });
+                        }
+
+                        console.error(error);
+                        return response.status(500).json({
+                            success: "fail",
+                            message: "Something went wrong"
+                        });
+                    }
+
+                    if (results.affectedRows === 0) {
+                        return response.status(404).json({
+                            success: "fail",
+                            message: "Task not found"
+                        });
+                    }
+
+                    return response.status(200).json({
+                        success: "success",
+                        message: "Successfully dragged and dropped the date"
+                    });
+                }
+            );
+        }
+
     } catch (error) {
+        console.error(error);
         return response.status(500).json({
             success: "fail",
-            message: "Internal Server Error",
-        })
+            message: "Internal Server Error"
+        });
     }
 }

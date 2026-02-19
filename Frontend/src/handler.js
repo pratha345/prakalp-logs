@@ -12,3 +12,9 @@ export const istConvertor = (date) => {
 
   return parsedDate.toISOString();
 };
+
+
+export function secondsToRoundedHours(seconds) {
+  const hours = seconds / 3600;
+  return Math.round(hours * 2) / 2;
+}

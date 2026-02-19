@@ -25,11 +25,43 @@ import { useDispatch } from "react-redux";
 import { setEditAssignTask } from "../../services/redux/taskOverviewSlice";
 import AssignMultipleTaskDialog from "../Navbar/Dropdown/AssignMultipleTaskDialog";
 import { toast } from "react-toastify";
+import { secondsToRoundedHours } from "../../handler";
 
 // Memoized status color function
 const getTaskStatusColor = (status, approved) => {
   if (approved === 1) return "bg-success border border-success";
   return "bg-warning border border-warning";
+};
+
+// Generate consistent color for activity based on activity name
+const getActivityColor = (activity) => {
+  if (!activity) return "#ffd700";
+
+  const colors = [
+    "#ffd700",
+    "#ff6b6b",
+    "#4ecdc4",
+    "#45b7d1",
+    "#96ceb4",
+    "#ffeaa7",
+    "#dfe6e9",
+    "#74b9ff",
+    "#a29bfe",
+    "#fd79a8",
+    "#fdcb6e",
+    "#6c5ce7",
+    "#00b894",
+    "#e17055",
+    "#fab1a0",
+  ];
+
+  let hash = 0;
+  for (let i = 0; i < activity.length; i++) {
+    hash = activity.charCodeAt(i) + ((hash << 5) - hash);
+  }
+
+  const index = Math.abs(hash) % colors.length;
+  return colors[index];
 };
 
 // Custom hook for dialog management
@@ -50,38 +82,31 @@ const useDialogState = () => {
 };
 
 // Custom hook for drag and drop with throttling
-const useDragAndDrop = (taskTimings, setTaskTimings, dates, fetchTaskTimings) => {
-  const dispatch = useDispatch();
+const useDragAndDrop = (taskTimings, setTaskTimings, dates, fetchTaskTimings, filteredTimingsByDate) => {
   const dragStateRef = useRef({
     isDragging: false,
     dragData: null
   });
 
-  // Use refs to track if we've already triggered navigation
   const navigationTriggeredRef = useRef({
     previous: false,
     next: false
   });
 
-  // Throttled navigation handler
   const handleDragNavigation = useMemo(
     () =>
       throttle((direction, handleDayClick) => {
-        // Check if navigation was already triggered
         if (direction === 'previous' && navigationTriggeredRef.current.previous) return;
         if (direction === 'next' && navigationTriggeredRef.current.next) return;
 
-        // Mark as triggered
         if (direction === 'previous') {
           navigationTriggeredRef.current.previous = true;
         } else {
           navigationTriggeredRef.current.next = true;
         }
 
-        // Call the navigation handler
         handleDayClick();
 
-        // Reset after a delay
         setTimeout(() => {
           if (direction === 'previous') {
             navigationTriggeredRef.current.previous = false;
@@ -99,47 +124,29 @@ const useDragAndDrop = (taskTimings, setTaskTimings, dates, fetchTaskTimings) =>
     return `${h < 10 ? "0" + h : h} : ${m < 10 ? "0" + m : m}`;
   }, []);
 
-  const dragAndDropApi = useCallback(async (existingTaskId, existingActivity, newDate) => {
+  const seconds2decimalHours = useCallback((ss) => {
+    const hours = ss / 3600;
+    return hours.toFixed(1);
+  }, []);
+
+  const dragAndDropApi = async (existingTaskId, existingActivity, newDate, shouldExtend, employeeId, sourceDate) => {
     try {
       const response = await axios.post(
         `${process.env.REACT_APP_API_BASE_URL}/drag-and-drop`,
         {
           taskId: existingTaskId,
           activity: existingActivity,
-          targetDate: newDate
+          targetDate: newDate,
+          extend: shouldExtend,
+          employeeId: employeeId,
+          sourceDate: sourceDate
         }
       );
       return response;
     } catch (error) {
-      return error;
+      return error.response;
     }
-  }, []);
-
-  const movePlannedTiming = useCallback((dragData, targetDateIndex) => {
-    setTaskTimings(prevTimings => {
-      const updatedTimings = JSON.parse(JSON.stringify(prevTimings));
-      const sourceDateIndex = dragData.sourceDateIndex;
-      const sourceDateTimings = updatedTimings[sourceDateIndex];
-
-      const timingIndex = sourceDateTimings.findIndex(
-        t => t.id === dragData.timing.id
-      );
-
-      if (timingIndex !== -1) {
-        const [movedTiming] = sourceDateTimings.splice(timingIndex, 1);
-        movedTiming.tasktimeemp = dates[targetDateIndex].date;
-
-        if (!updatedTimings[targetDateIndex]) {
-          updatedTimings[targetDateIndex] = [];
-        }
-        updatedTimings[targetDateIndex].push(movedTiming);
-        updatedTimings[targetDateIndex].sort((a, b) =>
-          a.nickname?.localeCompare(b.nickname || '') || 0
-        );
-      }
-      return updatedTimings;
-    });
-  }, [dates, setTaskTimings]);
+  };
 
   const handlePlannedDragStart = useCallback((e, timing, dateIndex) => {
     e.stopPropagation();
@@ -182,15 +189,12 @@ const useDragAndDrop = (taskTimings, setTaskTimings, dates, fetchTaskTimings) =>
     e.dataTransfer.dropEffect = "move";
   }, []);
 
-  // Throttled drag handler for edge detection - FIXED VERSION
   const handleDragging = useMemo(
     () =>
       throttle((e, handlePreviousDayClick, handleNextDayClick) => {
         e.preventDefault();
         const xPosition = e.screenX;
 
-        // Only trigger navigation, don't fetch timings here
-        // The parent component will handle fetching when dates change
         if (xPosition >= 252 && xPosition <= 482) {
           handleDragNavigation('previous', handlePreviousDayClick);
         }
@@ -202,7 +206,7 @@ const useDragAndDrop = (taskTimings, setTaskTimings, dates, fetchTaskTimings) =>
     [handleDragNavigation]
   );
 
-  const handlePlannedDrop = useCallback(async (e, targetDate, targetDateIndex, handlePreviousDayClick, handleNextDayClick) => {
+  const handlePlannedDrop = async (e, targetDate, targetDateIndex, handlePreviousDayClick, handleNextDayClick) => {
     e.preventDefault();
     e.stopPropagation();
 
@@ -213,44 +217,86 @@ const useDragAndDrop = (taskTimings, setTaskTimings, dates, fetchTaskTimings) =>
       const newDate = targetDate.ymdDate;
       const existingActivity = dragData.timing.Activity;
       const existingTaskId = dragData.timing.taskid;
+      const employeeId = dragData.timing.empid;
 
-
-      if(existingActivity.length === 0)
-      {
+      if (existingActivity.length === 0) {
         toast.warn("Enter the activity for this task");
         return;
       }
+
+      const sourceDate = dragData.sourceDate;
+      let selectTask = {};
+      let shouldExtend = false;
+      let dragDataTaskId = dragData.timing.id;
+
+      for (let i = 0; i < taskTimings.length; i++) {
+        const taskTimingsTaskId = taskTimings[i][0]?.id;
+        if (taskTimingsTaskId === dragDataTaskId) {
+          selectTask = taskTimings[i][0];
+        }
+      }
+
+      const taskLog = selectTask?.tasklog;
 
       if (dragData.type === "planned") {
         if (dragData.sourceDateIndex === targetDateIndex) {
           return;
         }
 
-
-
-        const dragAndDropResponse = await dragAndDropApi(
-          existingTaskId,
-          existingActivity,
-          newDate
-        );
-
-        if (dragAndDropResponse.status !== 200) {
-          toast.error(dragAndDropResponse?.data?.message);
-          return;
+        if (taskLog?.length > 0) {
+          shouldExtend = window.confirm("Do you want to extend this task?");
         }
 
-        movePlannedTiming(dragData, targetDateIndex);
+        let dragAndDropResponse;
+        if (shouldExtend) {
+          dragAndDropResponse = await dragAndDropApi(
+            existingTaskId,
+            existingActivity,
+            newDate,
+            shouldExtend,
+            employeeId,
+            sourceDate
+          );
 
-        // Fetch timings after successful drop
-        await fetchTaskTimings();
+          if (dragAndDropResponse?.status === 201) {
+            toast.success(dragAndDropResponse?.data?.message);
+            await fetchTaskTimings();
+            return;
+          }
+
+          if (dragAndDropResponse?.status === 409) {
+            toast.warn(dragAndDropResponse?.data?.message);
+            await fetchTaskTimings();
+            return;
+          }
+        } else {
+          dragAndDropResponse = await dragAndDropApi(
+            existingTaskId,
+            existingActivity,
+            newDate,
+            shouldExtend,
+            employeeId,
+            sourceDate
+          );
+          if (dragAndDropResponse?.status === 200) {
+            toast.success(dragAndDropResponse?.data?.message);
+            await fetchTaskTimings();
+            return;
+          }
+
+          if (dragAndDropResponse?.status === 409) {
+            toast.warn(dragAndDropResponse?.data?.message);
+            await fetchTaskTimings();
+            return;
+          }
+        }
       }
 
       dragStateRef.current = { isDragging: false, dragData: null };
     } catch (error) {
-      console.error("Error handling planned drop:", error);
       toast.error("Error moving timing. Please try again.");
     }
-  }, [dragAndDropApi, movePlannedTiming, fetchTaskTimings]);
+  };
 
   return {
     handlePlannedDragStart,
@@ -259,9 +305,68 @@ const useDragAndDrop = (taskTimings, setTaskTimings, dates, fetchTaskTimings) =>
     handlePlannedDrop,
     handleDragging,
     seconds2hrmin,
+    seconds2decimalHours,
     isDragging: dragStateRef.current.isDragging
   };
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STAGGERED SPAN LAYOUT HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+const SPAN_HEIGHT = 20;
+const SPAN_GAP = 4;
+const SPAN_ROW_STRIDE = SPAN_HEIGHT + SPAN_GAP;
+
+function computeSpanRows(activitySpans) {
+  const allSpans = [];
+
+  activitySpans.forEach((dateSpans, dateIndex) => {
+    dateSpans.forEach((span) => {
+      if (!span.isStart) return;
+      allSpans.push({
+        dateIndex,
+        activity: span.activity,
+        end: dateIndex + span.spanLength - 1,
+        spanLength: span.spanLength
+      });
+    });
+  });
+
+  allSpans.sort((a, b) => {
+    if (a.dateIndex !== b.dateIndex) return a.dateIndex - b.dateIndex;
+    return a.end - b.end;
+  });
+
+  const rowEndAt = [];
+  const rowMap = new Map();
+
+  allSpans.forEach(({ dateIndex, activity, end }) => {
+    let assigned = -1;
+    for (let row = 0; row < rowEndAt.length; row++) {
+      if (rowEndAt[row] < dateIndex) {
+        assigned = row;
+        break;
+      }
+    }
+    if (assigned === -1) {
+      assigned = rowEndAt.length;
+      rowEndAt.push(-1);
+    }
+    rowEndAt[assigned] = end;
+    rowMap.set(`${dateIndex}__${activity}`, assigned);
+  });
+
+  return rowMap;
+}
+
+function maxRowCount(rowMap) {
+  let max = 0;
+  rowMap.forEach((row) => { if (row + 1 > max) max = row + 1; });
+  return max;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 const IndividualTaskView = ({
   project,
@@ -295,19 +400,23 @@ const IndividualTaskView = ({
     time: ""
   });
 
-  const isArchiveValue = useSelector(
-    state => state.task_overview.isArchiveView
-  );
-  const editAssignTaskMode = useSelector(
-    state => state.task_overview.editAssignTask
-  );
+  const location = useLocation();
+
+  const isEmployeeOverviewTab = location.pathname.startsWith("/employeeOverview");
+  const employeeNickname = employee.Nickname;
+  const isArchiveValue = useSelector(state => state.task_overview.isArchiveView);
+  const editAssignTaskMode = useSelector(state => state.task_overview.editAssignTask);
   const dispatch = useDispatch();
   const userData = useMemo(() => getUserDataFromToken(), []);
 
-  // Ref to track if initial fetch is done
   const initialFetchDoneRef = useRef(false);
 
-  // Format date utility
+  // ── FIX 1: Reset editAssignTask on mount so no stale Redux state
+  //    carries over from a previous interaction or navigation. ──
+  useEffect(() => {
+    dispatch(setEditAssignTask(false));
+  }, [dispatch]);
+
   const formatDate = useCallback((timestamp) => {
     const date = new Date(timestamp);
     const offset = date.getTimezoneOffset();
@@ -315,7 +424,6 @@ const IndividualTaskView = ({
     return adjustedDate.toISOString().split("T")[0];
   }, []);
 
-  // Fetch task details with useCallback
   const fetchTaskDetails = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
@@ -330,7 +438,6 @@ const IndividualTaskView = ({
     }
   }, [task.taskId]);
 
-  // Fetch task timings with useCallback
   const fetchTaskTimings = useCallback(async () => {
     try {
       setLoading(true);
@@ -361,17 +468,7 @@ const IndividualTaskView = ({
     }
   }, [dates, project.projectName, employee.id, userData.id, userData.Type, isArchiveValue]);
 
-  // Initialize drag and drop hook
-  const {
-    handlePlannedDragStart,
-    handlePlannedDragEnd,
-    handlePlannedDragOver,
-    handlePlannedDrop,
-    handleDragging,
-    seconds2hrmin
-  } = useDragAndDrop(taskTimings, setTaskTimings, dates, fetchTaskTimings);
-
-  // Memoized filtered timings
+  // All timings filtered by taskId
   const filteredTimingsByDate = useMemo(() => {
     return dates.map((_, index) => {
       const timings = taskTimings[index] || [];
@@ -379,24 +476,120 @@ const IndividualTaskView = ({
     });
   }, [taskTimings, dates, task.taskId]);
 
-  // Effects
+  // Timings further filtered by employeeNickname when on employee overview tab
+  const displayTimingsByDate = useMemo(() => {
+    if (!isEmployeeOverviewTab) return filteredTimingsByDate;
+    return filteredTimingsByDate.map(timings =>
+      timings.filter(timing => timing.nickname === employeeNickname)
+    );
+  }, [filteredTimingsByDate, isEmployeeOverviewTab, employeeNickname]);
+
+  const {
+    handlePlannedDragStart,
+    handlePlannedDragEnd,
+    handlePlannedDragOver,
+    handlePlannedDrop,
+    handleDragging,
+    seconds2hrmin,
+    seconds2decimalHours
+  } = useDragAndDrop(taskTimings, setTaskTimings, dates, fetchTaskTimings, filteredTimingsByDate);
+
+  const activitySpans = useMemo(() => {
+    const spansByDate = [];
+
+    for (let i = 0; i < displayTimingsByDate.length; i++) {
+      const timings = displayTimingsByDate[i];
+      const dateSpans = [];
+
+      if (timings.length === 0) {
+        spansByDate.push([]);
+        continue;
+      }
+
+      const activitiesInDate = {};
+      timings.forEach(timing => {
+        if (!activitiesInDate[timing.Activity]) {
+          activitiesInDate[timing.Activity] = [];
+        }
+        activitiesInDate[timing.Activity].push(timing);
+      });
+
+      Object.keys(activitiesInDate).forEach(activity => {
+        const prevDateTimings = i > 0 ? displayTimingsByDate[i - 1] : [];
+        const prevHasSameActivity = prevDateTimings.some(t => t.Activity === activity);
+
+        if (!prevHasSameActivity) {
+          let spanLength = 1;
+          let totalPlanned = 0;
+          let totalActual = 0;
+
+          activitiesInDate[activity].forEach(timing => {
+            totalPlanned += timing.planned || 0;
+            totalActual += secondsToRoundedHours(timing.actual) || 0;
+          });
+
+          for (let j = i + 1; j < displayTimingsByDate.length; j++) {
+            const nextActivityTimings = displayTimingsByDate[j].filter(t => t.Activity === activity);
+
+            if (nextActivityTimings.length > 0) {
+              spanLength++;
+              nextActivityTimings.forEach(timing => {
+                totalPlanned += timing.planned || 0;
+                totalActual += secondsToRoundedHours(timing.actual) || 0;
+              });
+            } else {
+              break;
+            }
+          }
+
+          if (spanLength > 1) {
+            dateSpans.push({
+              activity,
+              spanLength,
+              isStart: true,
+              totalPlanned,
+              totalActual,
+              color: getActivityColor(activity)
+            });
+          }
+        } else {
+          dateSpans.push({
+            activity,
+            spanLength: 0,
+            isStart: false,
+            totalPlanned: 0,
+            totalActual: 0,
+            color: getActivityColor(activity)
+          });
+        }
+      });
+
+      spansByDate.push(dateSpans);
+    }
+
+    return spansByDate;
+  }, [displayTimingsByDate]);
+
+  const spanRowMap = useMemo(() => computeSpanRows(activitySpans), [activitySpans]);
+  const totalSpanRows = useMemo(() => maxRowCount(spanRowMap), [spanRowMap]);
+
+  const spansAreaHeight = totalSpanRows > 0
+    ? totalSpanRows * SPAN_ROW_STRIDE + 4
+    : 0;
+
   useEffect(() => {
     fetchTaskDetails();
   }, [fetchTaskDetails]);
 
-  // Only fetch timings when dates actually change, not on every render
   useEffect(() => {
-    // Skip initial fetch if already done
     if (!initialFetchDoneRef.current) {
       initialFetchDoneRef.current = true;
       fetchTaskTimings();
     } else {
-      // This will run when dates change
       fetchTaskTimings();
     }
-  }, [fetchTaskTimings, dates]); // Add dates to dependency array
+  }, [fetchTaskTimings, dates]);
 
-  // Memoized handlers
   const handleToggleShowTimeComplete = useCallback((e) => {
     e.stopPropagation();
     setLocalShowTimeDetails(prev => !prev);
@@ -444,17 +637,19 @@ const IndividualTaskView = ({
     toggleDialog("taskComplete", false);
   }, [toggleDialog]);
 
+  // ── FIX 2: Single open handler with explicit isEdit flag.
+  //    dispatch(setEditAssignTask(isEdit)) always sets the value explicitly —
+  //    true for chip clicks (edit mode), false for cell clicks (new assignment).
+  //    This prevents stale true state from persisting after closing AssignTaskDialog. ──
   const handleOpenAssignTaskDialog = useCallback((
     empid = "",
     tasktimeemp = null,
     Activity = "",
     timingId = "",
-    currentDate = null
+    currentDate = null,
+    isEdit = false
   ) => {
-    if (tasktimeemp !== null) {
-      dispatch(setEditAssignTask(true));
-    }
-
+    dispatch(setEditAssignTask(isEdit)); // always set explicitly — never just conditionally
     setAssignState({
       project: project.projectName,
       task: task.taskId,
@@ -463,16 +658,16 @@ const IndividualTaskView = ({
       activity: Activity,
       time: timingId
     });
-
     toggleDialog("assignTask", true);
   }, [project.projectName, task.taskId, dates, dispatch, formatDate, toggleDialog]);
 
+  // ── FIX 3: Single close handler for both dialogs.
+  //    Always resets Redux editAssignTask to false on close. ──
   const handleCloseAssignTaskDialog = useCallback(() => {
     dispatch(setEditAssignTask(false));
     toggleDialog("assignTask", false);
   }, [dispatch, toggleDialog]);
 
-  // Memoized task header class
   const taskHeaderClass = useMemo(() =>
     `m-0 py-1 text-center font-weight-bold text-white ${getTaskStatusColor(
       task.taskStatus,
@@ -481,7 +676,6 @@ const IndividualTaskView = ({
     [task.taskStatus, task.taskApproved]
   );
 
-  // Memoized task name display
   const displayTaskName = useMemo(() =>
     task.taskName.length > 39
       ? `${task.taskName.slice(0, 39)}...`
@@ -489,7 +683,6 @@ const IndividualTaskView = ({
     [task.taskName]
   );
 
-  // Memoized time details display
   const timeDetailsDisplay = useMemo(() => {
     if (!localShowTimeDetails) return null;
 
@@ -701,7 +894,11 @@ const IndividualTaskView = ({
             />
           )}
 
-          {dialogs.assignTask && !isArchiveValue && editAssignTaskMode ? (
+          {/* ── FIX 4: Both blocks correctly gate on dialogs.assignTask.
+               - editAssignTaskMode=true  → chip was clicked → open AssignTaskDialog (edit existing)
+               - editAssignTaskMode=false → cell was clicked → open AssignMultipleTaskDialog (new)
+               - One shared close handler resets Redux state to false every time. ── */}
+          {dialogs.assignTask && !isArchiveValue && editAssignTaskMode && (
             <AssignTaskDialog
               open={dialogs.assignTask}
               onClose={handleCloseAssignTaskDialog}
@@ -714,21 +911,21 @@ const IndividualTaskView = ({
               onSaveFetchProjects={onSaveFetchProjects}
               task={task}
             />
-          ) : (
-            dialogs.assignTask && !isArchiveValue && (
-              <AssignMultipleTaskDialog
-                open={dialogs.assignTask}
-                onClose={handleCloseAssignTaskDialog}
-                projectData={assignState.project}
-                taskData={assignState.task}
-                empid={assignState.empName}
-                tasktimeemp={assignState.date}
-                Activity={assignState.activity}
-                timingId={assignState.time}
-                onSaveFetchProjects={onSaveFetchProjects}
-                task={task}
-              />
-            )
+          )}
+
+          {dialogs.assignTask && !isArchiveValue && !editAssignTaskMode && (
+            <AssignMultipleTaskDialog
+              open={dialogs.assignTask}
+              onClose={handleCloseAssignTaskDialog}
+              projectData={assignState.project}
+              taskData={assignState.task}
+              empid={assignState.empName}
+              tasktimeemp={assignState.date}
+              Activity={assignState.activity}
+              timingId={assignState.time}
+              onSaveFetchProjects={onSaveFetchProjects}
+              task={task}
+            />
           )}
         </div>
 
@@ -740,7 +937,7 @@ const IndividualTaskView = ({
         >
           <table style={{ tableLayout: "fixed", borderCollapse: "collapse" }}>
             <tbody>
-              {/* Planned Timings Row */}
+              {/* ── Planned Timings Row ─────────────────────────────────── */}
               <tr>
                 <td
                   title="Planned Timings"
@@ -755,77 +952,184 @@ const IndividualTaskView = ({
                 >
                   P
                 </td>
-                {dates.map((date, i) => (
-                  <td
-                    key={i}
-                    onDragOver={handlePlannedDragOver}
-                    onDrop={(e) => handlePlannedDrop(e, date, i, handlePreviousDayClick, handleNextDayClick)}
-                    style={{
-                      width: `${100 / dates.length}%`,
-                      minWidth: tableWidth * 0.99,
-                      backgroundColor: "gray",
-                      color: "white",
-                      borderStyle: "none solid solid none",
-                      textAlign: "center",
-                      fontWeight: "800",
-                      fontSize: "13px",
-                      position: "relative",
-                      userSelect: "none"
-                    }}
-                    onClick={() => {
-                      const timingsForThisDate = filteredTimingsByDate[i];
-                      const firstTiming = timingsForThisDate[0];
 
-                      if (firstTiming) {
-                        handleOpenAssignTaskDialog(
-                          firstTiming.empid,
-                          firstTiming.tasktimeemp,
-                          firstTiming.Activity,
-                          firstTiming.planned
-                        );
-                      } else {
-                        handleOpenAssignTaskDialog("", null, "", "", date.date);
+                {dates.map((date, i) => {
+                  const spans = activitySpans[i] || [];
+                  const startSpans = spans.filter(s => s.isStart);
+
+                  return (
+                    <td
+                      key={i}
+                      onDragOver={handlePlannedDragOver}
+                      onDrop={(e) =>
+                        handlePlannedDrop(
+                          e, date, i,
+                          handlePreviousDayClick,
+                          handleNextDayClick
+                        )
                       }
-                    }}
-                  >
-                    {loading && (
-                      <div style={loadingOverlayStyle}>
-                        Loading...
-                      </div>
-                    )}
-                    {!loading && filteredTimingsByDate[i].map((timing, index, arr) => (
-                      <React.Fragment key={timing.id}>
-                        <span
-                          style={plannedTimingStyle}
-                          draggable={!loading}
-                          onDrag={(e) => handleDragging(e, handlePreviousDayClick, handleNextDayClick)}
-                          onDragStart={(e) => handlePlannedDragStart(e, timing, i)}
-                          onDragEnd={handlePlannedDragEnd}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenAssignTaskDialog(
-                              timing.empid,
-                              timing.tasktimeemp,
-                              timing.Activity,
-                              timing.planned
-                            );
-                          }}
-                        >
-                          <span>{timing.nickname}</span>
-                          <span style={plannedTimeStyle}>
-                            {seconds2hrmin(timing.planned)}
-                          </span>
-                        </span>
-                        {index < arr.length - 1 && (
-                          <span style={separatorStyle}>|</span>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </td>
-                ))}
+                      style={{
+                        width: `${100 / dates.length}%`,
+                        minWidth: tableWidth * 0.99,
+                        backgroundColor: "gray",
+                        color: "white",
+                        borderStyle: "none solid solid none",
+                        textAlign: "center",
+                        fontWeight: "800",
+                        fontSize: "13px",
+                        paddingTop: spansAreaHeight > 0
+                          ? `${spansAreaHeight}px`
+                          : "0px",
+                        position: "relative",
+                        userSelect: "none",
+                        verticalAlign: "top"
+                      }}
+                      onClick={() => {
+                        // ── Cell click: isEdit=false → always opens AssignMultipleTaskDialog ──
+                        const timingsForThisDate = displayTimingsByDate[i];
+                        const firstTiming = timingsForThisDate[0];
+
+                        if (firstTiming) {
+                          handleOpenAssignTaskDialog(
+                            firstTiming.empid,
+                            firstTiming.tasktimeemp,
+                            firstTiming.Activity,
+                            firstTiming.planned,
+                            null,
+                            false // isEdit=false → AssignMultipleTaskDialog
+                          );
+                        } else {
+                          handleOpenAssignTaskDialog("", null, "", "", date.date, false);
+                        }
+                      }}
+                    >
+                      {loading && (
+                        <div style={loadingOverlayStyle}>Loading...</div>
+                      )}
+
+                      {/* ── Staggered span bars ── */}
+                      {!loading && startSpans.map((span, spanIndex) => {
+                        const row = spanRowMap.get(`${i}__${span.activity}`) ?? spanIndex;
+                        const topOffset = row * SPAN_ROW_STRIDE;
+
+                        let remainingDays = 1;
+                        for (let j = i + 1; j < i + span.spanLength; j++) {
+                          if (j >= displayTimingsByDate.length) break;
+
+                          const hasActivity = displayTimingsByDate[j].some(
+                            t => t.Activity === span.activity
+                          );
+
+                          if (hasActivity) {
+                            remainingDays++;
+                          } else {
+                            break;
+                          }
+                        }
+
+                        if (remainingDays <= 1) return null;
+
+                        const width = `${remainingDays * 100}%`;
+
+                        return (
+                          <div
+                            key={`span-${i}-${spanIndex}-${span.activity}`}
+                            title={`Activity: ${span.activity} (${span.spanLength} days) — Planned: ${seconds2decimalHours(span.totalPlanned)}h | Actual: ${span.totalActual}h`}
+                            style={{
+                              position: "absolute",
+                              left: 0,
+                              top: topOffset,
+                              height: `${SPAN_HEIGHT}px`,
+                              width: width,
+                              backgroundColor: span.color || getActivityColor(span.activity),
+                              borderRadius: "9px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "flex-start",
+                              padding: "0 8px",
+                              overflow: "hidden",
+                              color: "white",
+                              fontSize: "10px",
+                              fontWeight: "bold",
+                              textShadow: "0 0 2px rgba(0,0,0,0.5)",
+                              boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                              zIndex: 3,
+                              pointerEvents: "none",
+                              animation: "spanFadeIn 0.2s ease-out",
+                              borderRight: remainingDays > 1 ? "1px dashed rgba(255,255,255,0.5)" : "none",
+                              opacity: 1
+                            }}
+                          >
+                            <span style={{
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              maxWidth: "100%"
+                            }}>
+                              ({span.totalActual}h) {span.activity?.split(" ").length > 6
+                                ? span.activity.split(" ").slice(0, 6).join(" ") + "..."
+                                : span.activity}
+
+                              {remainingDays > 1 && (
+                                <span style={{ marginLeft: "4px", fontSize: "8px", opacity: 0.8 }}>
+                                  → {remainingDays}d
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        );
+                      })}
+
+                      {/* ── Per-timing drag handles ── */}
+                      {!loading &&
+                        displayTimingsByDate[i].map((timing, index, arr) => (
+                          <div
+                            key={timing.id}
+                            style={{ position: "relative", zIndex: 2 }}
+                          >
+                            <span
+                              style={plannedTimingStyle}
+                              draggable={!loading}
+                              onDrag={(e) =>
+                                handleDragging(
+                                  e,
+                                  handlePreviousDayClick,
+                                  handleNextDayClick
+                                )
+                              }
+                              onDragStart={(e) =>
+                                handlePlannedDragStart(e, timing, i)
+                              }
+                              onDragEnd={handlePlannedDragEnd}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // ── Chip click: isEdit=true → opens AssignTaskDialog ──
+                                handleOpenAssignTaskDialog(
+                                  timing.empid,
+                                  timing.tasktimeemp,
+                                  timing.Activity,
+                                  timing.planned,
+                                  null,
+                                  true // isEdit=true → AssignTaskDialog
+                                );
+                              }}
+                            >
+                              <span>{timing.nickname}</span>
+                              <span style={plannedTimeStyle}>
+                                {seconds2hrmin(timing.planned)}
+                              </span>
+                            </span>
+                            {index < arr.length - 1 && (
+                              <span style={separatorStyle}>|</span>
+                            )}
+                          </div>
+                        ))}
+                    </td>
+                  );
+                })}
               </tr>
 
-              {/* Actual Timings Row */}
+              {/* ── Actual Timings Row ──────────────────────────────────── */}
               <tr>
                 <td
                   title="Actual Timings"
@@ -837,44 +1141,75 @@ const IndividualTaskView = ({
                   <td
                     key={i}
                     onDragOver={handlePlannedDragOver}
-                    onDrop={(e) => handlePlannedDrop(e, date, i, handlePreviousDayClick, handleNextDayClick)}
-                    style={actualTimingCellStyle(tableWidth, dates.length)}
+                    onDrop={(e) =>
+                      handlePlannedDrop(
+                        e, date, i,
+                        handlePreviousDayClick,
+                        handleNextDayClick
+                      )
+                    }
+                    style={{
+                      width: `${100 / dates.length}%`,
+                      minWidth: tableWidth * 0.99,
+                      backgroundColor: "white",
+                      border: "1px solid gray",
+                      textAlign: "center",
+                      fontWeight: "800",
+                      fontSize: "13px",
+                      position: "relative"
+                    }}
                   >
                     {loading && (
-                      <div style={loadingOverlayStyle}>
-                        Loading...
-                      </div>
+                      <div style={loadingOverlayStyle}>Loading...</div>
                     )}
-                    {!loading && filteredTimingsByDate[i].map((timing, index, arr) => (
-                      <React.Fragment key={timing.id}>
-                        <span
-                          draggable={!loading}
-                          onDragStart={(e) => handlePlannedDragStart(e, timing, i)}
-                          onDragEnd={handlePlannedDragEnd}
-                          onDragOver={handlePlannedDragOver}
-                          onClick={() =>
-                            handleOpenTaskCompleteDialog(
-                              timing.actual,
-                              timing.id,
-                              timing.tasklog,
-                              timing.Status
-                            )
-                          }
-                          style={actualTimingSpanStyle}
-                        >
-                          <span style={{ color: "#1cc88a", fontWeight: "600" }}>
-                            {timing.nickname}
+                    {!loading &&
+                      displayTimingsByDate[i].map((timing, index, arr) => (
+                        <React.Fragment key={timing.id}>
+                          <span
+                            draggable={!loading}
+                            onDragStart={(e) =>
+                              handlePlannedDragStart(e, timing, i)
+                            }
+                            onDragEnd={handlePlannedDragEnd}
+                            onDragOver={handlePlannedDragOver}
+                            onClick={() =>
+                              handleOpenTaskCompleteDialog(
+                                timing.actual,
+                                timing.id,
+                                timing.tasklog,
+                                timing.Status
+                              )
+                            }
+                            style={{
+                              display: "inline-block",
+                              padding: "2px 6px",
+                              borderRadius: "4px",
+                              backgroundColor: "rgba(0,0,0,0.03)",
+                              margin: "2px",
+                              border: "1px solid rgba(0,0,0,0.1)",
+                              transition: "all 0.2s",
+                              cursor: "pointer"
+                            }}
+                          >
+                            <span style={{ color: "#1cc88a", fontWeight: "600" }}>
+                              {timing.nickname}
+                            </span>
+                            :{" "}
+                            <span style={{
+                              color: "#333",
+                              fontWeight: "bold",
+                              backgroundColor: "rgba(28,200,138,0.1)",
+                              padding: "1px 4px",
+                              borderRadius: "3px"
+                            }}>
+                              {seconds2hrmin(timing.actual)}
+                            </span>
                           </span>
-                          :{" "}
-                          <span style={actualTimeStyle}>
-                            {seconds2hrmin(timing.actual)}
-                          </span>
-                        </span>
-                        {index < arr.length - 1 && (
-                          <span style={actualSeparatorStyle}>|</span>
-                        )}
-                      </React.Fragment>
-                    ))}
+                          {index < arr.length - 1 && (
+                            <span style={{ margin: "0 8px", color: "#999" }}>|</span>
+                          )}
+                        </React.Fragment>
+                      ))}
                   </td>
                 ))}
               </tr>
@@ -882,11 +1217,19 @@ const IndividualTaskView = ({
           </table>
         </div>
       </div>
+
+      <style>{`
+        @keyframes spanFadeIn {
+          from { opacity: 0; transform: scaleX(0.95); }
+          to   { opacity: 1; transform: scaleX(1); }
+        }
+      `}</style>
     </div>
   );
 };
 
-// Extracted styles for better performance
+// ── Extracted styles ─────────────────────────────────────────────────────────
+
 const loadingOverlayStyle = {
   position: "absolute",
   top: 0,
@@ -927,41 +1270,6 @@ const plannedTimeStyle = {
 const separatorStyle = {
   margin: "0 4px",
   color: "rgba(255,255,255,0.5)"
-};
-
-const actualTimingCellStyle = (tableWidth, datesLength) => ({
-  width: `${100 / datesLength}%`,
-  minWidth: tableWidth * 0.99,
-  backgroundColor: "white",
-  border: "1px solid gray",
-  textAlign: "center",
-  fontWeight: "800",
-  fontSize: "13px",
-  position: "relative"
-});
-
-const actualTimingSpanStyle = {
-  display: "inline-block",
-  padding: "2px 6px",
-  borderRadius: "4px",
-  backgroundColor: "rgba(0,0,0,0.03)",
-  margin: "2px",
-  border: "1px solid rgba(0,0,0,0.1)",
-  transition: "all 0.2s",
-  cursor: "pointer"
-};
-
-const actualTimeStyle = {
-  color: "#333",
-  fontWeight: "bold",
-  backgroundColor: "rgba(28,200,138,0.1)",
-  padding: "1px 4px",
-  borderRadius: "3px"
-};
-
-const actualSeparatorStyle = {
-  margin: "0 8px",
-  color: "#999"
 };
 
 export default IndividualTaskView;
