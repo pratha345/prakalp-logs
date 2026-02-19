@@ -24,6 +24,7 @@ import { toast } from "react-toastify";
 import { Buffer } from "buffer";
 import LogoutPopup from "../../components/Navbar/Dropdown/Logout/LogoutPopup";
 import AdminManagementModal from "./AdminManagementModal";
+import { Password } from "@mui/icons-material";
 
 const Profile = () => {
   const [activeButton, setActiveButton] = useState(null);
@@ -367,10 +368,18 @@ const Profile = () => {
 
     const updateUserId = selectedEmployeeId || userId;
 
+
+    if(password !== confirmPassword)
+    {
+      toast.error("Password and confirm password do not match.");
+      return;
+    }
+
     const payload = {
       id: updateUserId,
       name: name,
       Email: email,
+      Password: password,
       location: location,
       Offices: office,
       Type: type
@@ -826,70 +835,67 @@ const Profile = () => {
                     </div>
 
 
-                    {/* Password */}
-                    {emailuse === 0 && (
-                      <>
-                        {/* Password */}
-                        <div style={{ marginBottom: 0 }}> {/* remove spacing */}
-                          <label
-                            className="form-control-label"
-                            style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                    <>
+                      {/* Password */}
+                      <div style={{ marginBottom: 0 }}> {/* remove spacing */}
+                        <label
+                          className="form-control-label"
+                          style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                        >
+                          Password
+                        </label>
+                        <div className="input-group input-group-sm">
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            className="form-control form-control-sm"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            disabled={!isEditMode || !isOwnProfile() || isLoading}
+                            style={{
+                              backgroundColor: !isOwnProfile() ? "#e9ecef" : "white",
+                              borderRadius: 0,      // rectangular
+                              padding: "4px 8px",
+                              fontSize: "0.85rem"
+                            }}
+                          />
+                          <button
+                            className="btn btn-outline-secondary btn-sm"
+                            type="button"
+                            onClick={togglePasswordVisibility}
+                            disabled={!isEditMode || !isOwnProfile() || isLoading}
+                            style={{ borderRadius: 0 }} // button also rectangular
                           >
-                            Password
-                          </label>
-                          <div className="input-group input-group-sm">
-                            <input
-                              type={showPassword ? "text" : "password"}
-                              className="form-control form-control-sm"
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              disabled={!isEditMode || !isOwnProfile() || isLoading}
-                              style={{
-                                backgroundColor: !isOwnProfile() ? "#e9ecef" : "white",
-                                borderRadius: 0,      // rectangular
-                                padding: "4px 8px",
-                                fontSize: "0.85rem"
-                              }}
-                            />
-                            <button
-                              className="btn btn-outline-secondary btn-sm"
-                              type="button"
-                              onClick={togglePasswordVisibility}
-                              disabled={!isEditMode || !isOwnProfile() || isLoading}
-                              style={{ borderRadius: 0 }} // button also rectangular
-                            >
-                              <FontAwesomeIcon icon={passwordIcon} />
-                            </button>
-                          </div>
+                            <FontAwesomeIcon icon={passwordIcon} />
+                          </button>
                         </div>
+                      </div>
 
-                        {/* Confirm Password */}
-                        <div style={{ marginBottom: 0 }}>
-                          <label
-                            className="form-control-label"
-                            style={{ marginBottom: "2px", fontSize: "0.85rem" }}
-                          >
-                            Confirm Password
-                          </label>
-                          <div className="input-group input-group-sm">
-                            <input
-                              type="password"
-                              className="form-control form-control-sm"
-                              value={confirmPassword}
-                              onChange={(e) => setConfirmPassword(e.target.value)}
-                              disabled={!isEditMode || !isOwnProfile() || isLoading}
-                              style={{
-                                backgroundColor: !isOwnProfile() ? "#e9ecef" : "white",
-                                borderRadius: 0,      // rectangular
-                                padding: "4px 8px",
-                                fontSize: "0.85rem"
-                              }}
-                            />
-                          </div>
+                      {/* Confirm Password */}
+                      <div style={{ marginBottom: 0 }}>
+                        <label
+                          className="form-control-label"
+                          style={{ marginBottom: "2px", fontSize: "0.85rem" }}
+                        >
+                          Confirm Password
+                        </label>
+                        <div className="input-group input-group-sm">
+                          <input
+                            type="password"
+                            className="form-control form-control-sm"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            disabled={!isEditMode || !isOwnProfile() || isLoading}
+                            style={{
+                              backgroundColor: !isOwnProfile() ? "#e9ecef" : "white",
+                              borderRadius: 0,      // rectangular
+                              padding: "4px 8px",
+                              fontSize: "0.85rem"
+                            }}
+                          />
                         </div>
-                      </>
+                      </div>
+                    </>
 
-                    )}
                   </div>
                 </div>
                 <div>
